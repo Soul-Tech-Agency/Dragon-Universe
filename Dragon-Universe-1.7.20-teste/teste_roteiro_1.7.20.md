@@ -309,38 +309,38 @@ Os itens marcados com 📜 se conferem no ContentLog. Use um mundo novo, salvo q
 ### Guardas (log novo, 38792e0)
 - [s] Casa do Yamcha: 📜 `[Landmarks] yamcha_house: garrison: 2/2`, com 2 Ladrão-Urso no térreo
 - [n] Torre Red Ribbon: 📜 `red_ribbon_tower: garrison: 3/3`, com 2 Battle Jacket nas portas e 1 no topo, sem erro no log
-- [ ] Base do Freeza (planeta Freeza): 📜 `frieza_army_base: garrison: 5/5`, com os 5 soldados em ~2 s
-- [ ] Se aparecer `missing (no standing room)`: mandar print do lugar e a linha do log
-- [ ] Matar os guardas e ficar por perto: eles não voltam antes de 30 min de jogo
+- [n] Base do Freeza (planeta Freeza): 📜 `frieza_army_base: garrison: 5/5`, com os 5 soldados em ~2 s
+- [ok] Se aparecer `missing (no standing room)`: mandar print do lugar e a linha do log
+- [n] Matar os guardas e ficar por perto: eles não voltam antes de 30 min de jogo
 
 ### Vilas de Namek (log novo, 125d0f7)
-- [ ] Ir a Namek e andar até uma vila; ficar a até 40 blocos do centro dela, com a vila já construída
-- [ ] 📜 `[Namek] village cx,cz (x, y, z): 5/5 namekian(s)`, e os namekianos aparecem em até 5 s depois dessa linha
-- [ ] Sair e voltar à mesma vila: não aparecem mais namekianos e a linha não se repete
+- [n] Ir a Namek e andar até uma vila; ficar a até 40 blocos do centro dela, com a vila já construída
+- [n] 📜 `[Namek] village cx,cz (x, y, z): 5/5 namekian(s)`, e os namekianos aparecem em até 5 s depois dessa linha
+- [?] Sair e voltar à mesma vila: não aparecem mais namekianos e a linha não se repete
 
 ### Bills e Whis (recriação)
-- [ ] Planeta do Bills, mundo novo: Bills e Whis à mesa
-- [ ] `/event entity @e[type=dbe:beerus] dbe:despawn` 6 vezes, esperando cada um voltar: depois da 5ª ele para de ser recriado e o log avisa `creation stopped for now`
-- [ ] Fazer o mesmo com `dbe:whis`
-- [ ] Reabrir o mundo: os dois voltam ao normal, 1 de cada
+- [S] Planeta do Bills, mundo novo: Bills e Whis à mesa
+- [?] `/event entity @e[type=dbe:beerus] dbe:despawn` 6 vezes, esperando cada um voltar: depois da 5ª ele para de ser recriado e o log avisa `creation stopped for now`
+- [?] Fazer o mesmo com `dbe:whis`
+- [s] Reabrir o mundo: os dois voltam ao normal, 1 de cada
 
 ### Kaioshin
-- [ ] Ir ao Planeta Kaioshin e voar para longe: o terreno é gerado à frente, e o tick não passa de ~50 ms (o "Tick: média" da sonda)
-- [ ] Cair num buraco de chunk não gerado: o jogador volta à superfície, ou à chegada se não houver chão, sem ficar teleportando em laço
-- [ ] 📜 Se aparecer `is marked complete but its terrain marker is missing`, a linha aparece 1 vez por chunk na sessão, não em repetição
-- [ ] (Operador, numa CÓPIA do mundo) rodar o `/scriptevent dbe:kaioshin_repair preview {...}` que esse aviso sugere e depois `apply <token>`
-  - [ ] A mensagem diz `1 chunk generation markers restored`
-  - [ ] 📜 Aparece `terrain marker restored after the reviewed repair`
-  - [ ] Ao voltar à sessão, o aviso não aparece de novo para esse chunk
+- [s] Ir ao Planeta Kaioshin e voar para longe: o terreno é gerado à frente, e o tick não passa de ~50 ms (o "Tick: média" da sonda)
+- [s] Cair num buraco de chunk não gerado: o jogador volta à superfície, ou à chegada se não houver chão, sem ficar teleportando em laço
+- [?] 📜 Se aparecer `is marked complete but its terrain marker is missing`, a linha aparece 1 vez por chunk na sessão, não em repetição
+- [?] (Operador, numa CÓPIA do mundo) rodar o `/scriptevent dbe:kaioshin_repair preview {...}` que esse aviso sugere e depois `apply <token>`
+  - [?] A mensagem diz `1 chunk generation markers restored`
+  - [?] 📜 Aparece `terrain marker restored after the reviewed repair`
+  - [?] Ao voltar à sessão, o aviso não aparece de novo para esse chunk
 
 ### Desempenho e sonda (pacote com `CONFIG.DEBUG_PERF = true`)
-- [ ] Depois de `/reload`: 📜 `[perf] sonda de desempenho instalada`
-- [ ] Rodar `/scriptevent dbe:perf start`, jogar 2 min e rodar `/scriptevent dbe:perf report`
-  - [ ] O report tem a linha `relógio: N tarefas, X ticks despachados (de T), Y execuções`, com N > 0 e X ≤ T
-  - [ ] A linha dos contadores mostra `trySetProperty …/s` ao lado de `setProperty …/s`; voando parado, `trySetProperty` fica perto de 0
-- [ ] Mundo novo, só no Overworld: a linha `interval(1) terrain_repair.js` fica ≤ 2 ms/tick e a média do tick fica abaixo de 50 ms
-- [ ] Viagem a um planeta: os jobs aparecem como `terreno espaço/planetas (...)`, e a viagem chega
-- [ ] Ficar perto de marcos ainda não construídos no Overworld: nenhuma linha `world_landmarks.js` passa de ~2 ms/tick
+- [?] Depois de `/reload`: 📜 `[perf] sonda de desempenho instalada`
+- [?] Rodar `/scriptevent dbe:perf start`, jogar 2 min e rodar `/scriptevent dbe:perf report`
+  - [?] O report tem a linha `relógio: N tarefas, X ticks despachados (de T), Y execuções`, com N > 0 e X ≤ T
+  - [?] A linha dos contadores mostra `trySetProperty …/s` ao lado de `setProperty …/s`; voando parado, `trySetProperty` fica perto de 0
+- [?] Mundo novo, só no Overworld: a linha `interval(1) terrain_repair.js` fica ≤ 2 ms/tick e a média do tick fica abaixo de 50 ms
+- [?] Viagem a um planeta: os jobs aparecem como `terreno espaço/planetas (...)`, e a viagem chega
+- [?] Ficar perto de marcos ainda não construídos no Overworld: nenhuma linha `world_landmarks.js` passa de ~2 ms/tick
 
 ## Observações para ler o resultado
 - **Habilidades:** a tela mostra todas as suas habilidades. Primeiro vêm as que sobem de nível, depois as que estão no máximo e por fim as de nível único ("Aprendida", com ✓). Com o voo aprendido, o Voo aparece no topo com o custo. Na troca de raça, as habilidades padrão da raça antiga saem. Em personagens antigos, a Absorção sai de quem não é Majin. O Poder de Cura fica com todos, porque o Senhor Kaioh vendia essa habilidade até a 1.7.0. Trocando de raça no meio do jogo, pode sobrar um ícone velho na barra lateral até você sair e entrar de novo: avise se acontecer.
