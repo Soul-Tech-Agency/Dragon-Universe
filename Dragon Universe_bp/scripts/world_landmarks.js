@@ -141,14 +141,18 @@ const grid = (prefix, widths, depths) => {
 // near. Troops only: a boss as guard would be born weak and complete its saga step (quests count every kill of the type).
 const GARRISON_EVERY = 36000; // 30 min
 const GARRISON_TYPES = new Set(["dbe:frieza_soldier", "dbe:battle_jacket", "dbe:bear_thief"]);
+// minecraft:collision_box of each guard (entities/opponents/*): a guard is only put where its whole box fits, never in a wall.
+// tools/check-garrison.mjs checks this table against the JSON and the points of the specs against the structures.
+const GARRISON_BOX = { "dbe:frieza_soldier": { width: 0.6, height: 1.9 }, "dbe:battle_jacket": { width: 2.5, height: 5.5 }, "dbe:bear_thief": { width: 1.5, height: 2.5 } };
 
 const SPECS = [
   { key: "piccolo_house", dim: "overworld", size: { x: 42, y: 27, z: 23 }, pieces: single("dbe:landmarks/piccolo_house", { x: 42, z: 23 }), biomes: LAND, maxRange: 8, foundation: "minecraft:dirt", skirt: PICCOLO_SKIRT, followUp: touchUp("piccolo_house") },
   { key: "yamcha_house", dim: "overworld", size: { x: 26, y: 45, z: 25 }, pieces: single("dbe:landmarks/yamcha_house", { x: 26, z: 25 }), biomes: ["minecraft:desert"], maxRange: 8, foundation: "minecraft:sandstone", floor: YAMCHA_FLOOR, skirt: YAMCHA_SKIRT, followUp: touchUp("yamcha_house"),
-    garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:bear_thief", n: 1, at: [13, 1, 12] }, { type: "dbe:bear_thief", n: 1, at: [8, 1, 18] }] } }, // ground floor
+    garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:bear_thief", n: 1, at: [13, 1, 13] }, { type: "dbe:bear_thief", n: 1, at: [8, 1, 18] }] } }, // ground floor
   { key: "red_ribbon_tower", dim: "overworld", size: { x: 33, y: 65, z: 32 }, pieces: single("dbe:landmarks/red_ribbon_tower", { x: 33, z: 32 }), biomes: LAND, maxRange: 8, foundation: "minecraft:dirt",
-    // 2 at the doors (north and south), 1 on the floor of the top (y=48)
-    garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [16, 1, 1] }, { type: "dbe:battle_jacket", n: 1, at: [17, 1, 28] }, { type: "dbe:battle_jacket", n: 1, at: [10, 48, 14] }] } },
+    // 2 outside the south piston door (x=17-18, z=29), one on each side; the inside is too narrow for a Battle Jacket.
+    // The 3rd entry (top) stays with n: 0: the index of an entry is in the tags of its guards (dbe_garrison:<key>:<i>).
+    garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [15, 1, 33] }, { type: "dbe:battle_jacket", n: 1, at: [20, 1, 33] }, { type: "dbe:battle_jacket", n: 0, at: [10, 48, 14] }] } },
   { key: "frieza_army_base", dim: "frieza", size: { x: 59, y: 46, z: 59 }, pieces: single("dbe:landmarks/frieza_army_base", { x: 59, z: 59 }), maxRange: 7, foundation: "dbe:frieza_soil", floor: FRIEZA_FLOOR, followUp: touchUp("frieza_army_base"),
     garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:frieza_soldier", n: 5, at: [23, 1, 23], spread: 4 }] } }, // ground floor, a corner of the yard (off the stage)
   { key: "guru_house", dim: "namek", size: { x: 91, y: 105, z: 91 }, pieces: grid("dbe:landmarks/guru_house_", [64, 27], [64, 27]), maxRange: 12, foundation: "dbe:namek_stone",
@@ -1058,9 +1062,10 @@ function garrisonPoint(dim, spot, mob) {
     const ox = attempt && spread ? Math.round((Math.random() * 2 - 1) * spread) : 0;
     const oz = attempt && spread ? Math.round((Math.random() * 2 - 1) * spread) : 0;
     const base = { x: spot.x + mob.at[0] + ox + 0.5, y: spot.y + mob.at[1], z: spot.z + mob.at[2] + oz + 0.5 };
-    for (const dy of [0, 1, -1, 2, 3]) {
+    // -2 and -3: a point outside the footprint stands on the terrain, which can be a little below the landmark floor
+    for (const dy of [0, 1, -1, 2, -2, 3, -3]) {
       const p = { ...base, y: base.y + dy };
-      if (isSafeStanding(dim, p)) return p;
+      if (isSafeStanding(dim, p, GARRISON_BOX[mob.type])) return p;
     }
     if (!spread) break;
   }

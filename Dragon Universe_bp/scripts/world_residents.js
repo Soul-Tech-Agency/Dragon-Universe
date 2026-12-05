@@ -27,35 +27,15 @@ const SETTLE = 60; // ticks the area must stay ready, with a player near, before
 const DRIFT = 3; // blocks away from its place before a resident is moved back
 
 /**
- * Bills and Whis. Until the palace exists: at the free side of the table with the cake in the dining room (bills_3: dark
- * oak floor at y=129, table at z=-13, ~12 blocks from the arrival). Once both palace pieces are placed (bills_planet.js
- * pieces 5 and 6, saved in dbe:bills_planet_pieces): on the terrace, Bills on his purple seat at the west end of the table,
- * Whis on the light blue one at the east end, facing each other. The copies in the dining room are moved up (by tag, no
- * new ones).
+ * Bills and Whis (1.7.21, user's decision: no palace, the island with the tree): outside, on the grass under the tree, just
+ * north of the way up from the dining room (the opening at x -8..-2, z 18..23), side by side and facing it (south), so who
+ * comes up sees them. Ground y = 140 (dbe:namek_grass), 6+ blocks free above. The copies of older worlds (dining room,
+ * palace terrace) are moved here by their tag, no new ones.
  */
-const BILLS_SPOTS = {
-  beerus: { x: -2.5, y: 130, z: -10.5, yaw: 180 },
-  whis: { x: 0.5, y: 130, z: -10.5, yaw: 180 },
+const BILLS_OUTSIDE = {
+  beerus: { x: -7.5, y: 141, z: 15.5 },
+  whis: { x: -3.5, y: 141, z: 15.5 },
 };
-const BILLS_TERRACE = {
-  beerus: { x: 3.5, y: 142, z: 22.5, yaw: -90 },
-  whis: { x: 11.5, y: 142, z: 22.5, yaw: 90 },
-};
-const BILLS_PIECES_PROP = "dbe:bills_planet_pieces"; // stateProp of bills_planet.js, read only
-const PALACE_PIECES = [5, 6];
-let piecesCache = { raw: undefined, palace: false };
-function palaceReady() {
-  const raw = world.getDynamicProperty(BILLS_PIECES_PROP);
-  if (raw !== piecesCache.raw) {
-    let placed = [];
-    try {
-      placed = typeof raw === "string" ? JSON.parse(raw) : [];
-    } catch {}
-    piecesCache = { raw, palace: PALACE_PIECES.every((i) => placed.includes(i)) };
-  }
-  return piecesCache.palace;
-}
-const billsSpot = (who) => () => (palaceReady() ? BILLS_TERRACE[who] : BILLS_SPOTS[who]);
 
 const residents = [];
 const types = new Set();
@@ -268,8 +248,8 @@ function report(player) {
   }
 }
 
-addResident({ id: "bills_beerus", type: "dbe:beerus", dim: "dbe:bills_planet", at: billsSpot("beerus") });
-addResident({ id: "bills_whis", type: "dbe:whis", dim: "dbe:bills_planet", at: billsSpot("whis") });
+addResident({ id: "bills_beerus", type: "dbe:beerus", dim: "dbe:bills_planet", at: BILLS_OUTSIDE.beerus, yaw: 0 });
+addResident({ id: "bills_whis", type: "dbe:whis", dim: "dbe:bills_planet", at: BILLS_OUTSIDE.whis, yaw: 0 });
 
 // The fish of the aquarium next to the dining room (water at x -9..-1, z -21..-18, y 131..134; bills_1/bills_3). They were
 // saved in bills_3 and doubled on every rebuild; now they are residents. adopt: in older worlds the fish already in the

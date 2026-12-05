@@ -201,13 +201,17 @@ const earthHazards = new Set(["minecraft:lava", "minecraft:flowing_lava", "minec
   "minecraft:magma", "minecraft:cactus", "minecraft:campfire", "minecraft:soul_campfire", "minecraft:powder_snow",
   "minecraft:sweet_berry_bush", "minecraft:wither_rose", "minecraft:pointed_dripstone", "minecraft:web"]);
 
-export function isSafeStanding(dimension, location) {
+// box: the collision box of who stands there ({ width, height } of minecraft:collision_box); a player when not given.
+// Every block column under the box needs a floor and every block it touches must be free.
+export function isSafeStanding(dimension, location, box = { width: 0.6, height: 1.8 }) {
   const point = { x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z) };
-  const headY = Math.floor(location.y + 1.8 - 0.0001);
+  const headY = Math.floor(location.y + box.height - 0.0001);
+  const half = box.width / 2 - 0.0001;
   const range = dimension.heightRange;
   if (range && (point.y - 1 < range.min || headY >= range.max)) return false;
-  for (const x of new Set([Math.floor(location.x - 0.2999), Math.floor(location.x + 0.2999)])) {
-    for (const z of new Set([Math.floor(location.z - 0.2999), Math.floor(location.z + 0.2999)])) {
+  const cells = (c) => { const out = []; for (let v = Math.floor(c - half); v <= Math.floor(c + half); v++) out.push(v); return out; };
+  for (const x of cells(location.x)) {
+    for (const z of cells(location.z)) {
       const floor = dimension.getBlock({ x, y: point.y - 1, z });
       if (!floor?.isSolid || floor.isLiquid || earthHazards.has(floor.typeId)) return false;
       for (let y = point.y; y <= headY; y++) {
