@@ -26,8 +26,10 @@ const distXZ = (x, z, p) => Math.hypot(Math.max(p.x - x, 0, x - (p.x + p.sx)), M
 
 /**
  * label, dimId, item, events { go, back, rebuild? }, spawn, rotation?, fogTag, fogId? (default dbe:fog_space), originProp, stateProp, fallY,
- * pieces [{ id, x, y, z, sx, sy, sz, afterMigration? }] (afterMigration: placed only once the migration is done and every
- *   other piece is placed, so a build added on top never goes down before what it covers), arrivalRadius, loadRadius, arrivalClear? { height }, arrivalFloor?, protectBlocks?, removeMobs?
+ * pieces [{ id, x, y, z, sx, sy, sz, afterMigration?, retired? }] (afterMigration: placed only once the migration is done and every
+ *   other piece is placed, so a build added on top never goes down before what it covers; retired: never placed again and
+ *   left out of the migration, but kept in the list, because the index of a piece is what dbe:<stateProp> saves),
+ *   arrivalRadius, loadRadius, arrivalClear? { height }, arrivalFloor?, protectBlocks?, removeMobs?
  * rebuildWarning?: what the rebuild command says before asking for confirmation.
  * migration? { prop, version, piece: function* (dim, piece) }: pieces already placed when the files changed are updated in
  *   the world, one per turn, while a player is in the dimension; prop = version once all are done (a world with nothing
@@ -60,11 +62,15 @@ export function createSpaceArena(cfg) {
 
   const savePlaced = () => world.setDynamicProperty(cfg.stateProp, JSON.stringify([...placed]));
 
-  /** A piece marked afterMigration waits for the migration and for all the pieces without the mark. */
+  /** Every piece in use is placed (a retired one does not count, placed or not). */
+  const allPlaced = () => cfg.pieces.every((p, i) => p.retired || loadPlaced().has(i));
+
+  /** A retired piece waits for ever; one marked afterMigration waits for the migration and for all the pieces without the mark. */
   function waiting(index) {
+    if (cfg.pieces[index].retired) return true;
     if (!cfg.pieces[index].afterMigration) return false;
     if (cfg.migration && (migrating || world.getDynamicProperty(cfg.migration.prop) !== cfg.migration.version)) return true;
-    return cfg.pieces.some((p, i) => !p.afterMigration && !loadPlaced().has(i));
+    return cfg.pieces.some((p, i) => !p.afterMigration && !p.retired && !loadPlaced().has(i));
   }
 
   async function placePiece(dim, index) {
@@ -251,11 +257,12 @@ export function createSpaceArena(cfg) {
   function startMigration() {
     if (!cfg.migration) return;
     if (world.getDynamicProperty(cfg.migration.prop) === cfg.migration.version) return;
-    if (!loadPlaced().size) {
+    const todo = [...loadPlaced()].filter((i) => cfg.pieces[i] && !cfg.pieces[i].retired);
+    if (!todo.length) {
       world.setDynamicProperty(cfg.migration.prop, cfg.migration.version);
       return;
     }
-    migrating = new Set(placed);
+    migrating = new Set(todo);
     console.warn("[" + cfg.label + "] updating " + migrating.size + " placed piece(s) to version " + cfg.migration.version);
   }
 
@@ -315,9 +322,9 @@ export function createSpaceArena(cfg) {
       const players = dim.getPlayers();
       if (!players.length) return;
       migrateTurn = !migrateTurn;
-      if ((migrateTurn || loadPlaced().size >= cfg.pieces.length) && migrateNearby(dim, players)) return;
+      if ((migrateTurn || allPlaced()) && migrateNearby(dim, players)) return;
     }
-    if (loadPlaced().size >= cfg.pieces.length) return;
+    if (allPlaced()) return;
     const dim = world.getDimension(cfg.dimId);
     const players = dim.getPlayers();
     if (!players.length) return;
