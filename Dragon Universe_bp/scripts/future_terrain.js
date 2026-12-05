@@ -234,7 +234,7 @@ function safeStanding(dimension, x, y, z) {
 }
 
 // Faixa de cada etapa na porcentagem única da espera: a geração é a parte longa. "loading" fica em 0%.
-const CITY_STAGE_SPAN = { loading: [0, 0], preflight: [0, 10], generation: [10, 85], verify: [85, 98], placement: [98, 100] };
+const CITY_STAGE_SPAN = { loading: [0, 0], preflight: [0, 10], generation: [10, 85], verify: [85, 98], placement: [98, 99] }; // 100% só no fim (ready)
 function cityPercent(progress) {
   const [from, to] = CITY_STAGE_SPAN[progress?.stage] ?? [0, 0];
   const share = progress?.total > 0 ? Math.min(1, progress.done / progress.total) : 0;

@@ -100,7 +100,10 @@ const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verif
   const s = scenario({ stages: STAGES });
   const { cityPercent: c, travelPercent: t } = s.m;
   check("cityPercent: faixas das etapas", c({ stage: "loading", done: 0, total: 0 }) === "0%" && c({ stage: "preflight", done: 210, total: 210 }) === "10%" &&
-    c({ stage: "generation", done: 105, total: 210 }) === "47%" && c({ stage: "verify", done: 210, total: 210 }) === "98%" && c({ stage: "placement", done: 210, total: 210 }) === "100%");
+    c({ stage: "generation", done: 105, total: 210 }) === "47%" && c({ stage: "verify", done: 210, total: 210 }) === "98%" && c({ stage: "placement", done: 210, total: 210 }) === "99%");
+  const s2 = scenario({ stages: STAGES });
+  await s2.m.waitForCity(s2.entity);
+  check("100% só no fim (ready): antes dele o máximo é 99%", s2.bar.at(-1) === "100%" && s2.bar.slice(0, -1).every((v) => pct(v) <= 99), s2.bar.slice(-3).join(" "));
   check("travelPercent: limites (0/0, acima do total)", t(0, 0) === "0%" && t(3, 9) === "33%" && t(12, 9) === "100%" && t(-1, 9) === "0%");
   let threw = false;
   try { s.m.showTravelProgress({ onScreenDisplay: { setActionBar() { throw new Error("saiu"); } } }, "k", "1%"); s.m.showTravelProgress(undefined, "k", "1%"); } catch { threw = true; }
