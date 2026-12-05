@@ -1026,8 +1026,8 @@
  },
  "pc": {
   "type": "panel",
-  "size": [400, 240],
-  "max_size": ["100% - 8px", "100% - 8px"],
+  "size": ["100% - 8px", "100% - 8px"],
+  "max_size": [400, 240],
   "anchor_from": "center",
   "anchor_to": "center",
   "layer": 1,

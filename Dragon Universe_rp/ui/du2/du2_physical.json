@@ -171,8 +171,8 @@
  },
  "pc": {
   "type": "panel",
-  "size": [450, 252],
-  "max_size": ["100% - 8px", "100% - 8px"],
+  "size": ["100% - 8px", "100% - 8px"],
+  "max_size": [450, 252],
   "anchor_from": "center",
   "anchor_to": "center",
   "layer": 1,

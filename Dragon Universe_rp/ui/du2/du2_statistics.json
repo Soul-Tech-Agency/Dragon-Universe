@@ -8,8 +8,8 @@
  },
  "pc": {
   "type": "panel",
-  "size": [450, 252],
-  "max_size": ["100% - 8px", "100% - 8px"],
+  "size": ["100% - 8px", "100% - 8px"],
+  "max_size": [450, 252],
   "anchor_from": "center",
   "anchor_to": "center",
   "layer": 1,
@@ -2076,7 +2076,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}},
          {
@@ -2141,7 +2141,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}},
          {
@@ -2206,7 +2206,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}},
          {
@@ -2480,7 +2480,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}},
          {
@@ -2545,7 +2545,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}},
          {
@@ -2610,7 +2610,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}},
          {
@@ -2884,7 +2884,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}},
          {
@@ -2949,7 +2949,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}},
          {
@@ -3014,7 +3014,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}},
          {
@@ -3288,7 +3288,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}},
          {
@@ -3353,7 +3353,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}},
          {
@@ -3418,7 +3418,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}},
          {
@@ -3692,7 +3692,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}},
          {
@@ -3757,7 +3757,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}},
          {
@@ -3822,7 +3822,7 @@
       {
        "x": {
         "type": "panel",
-        "size": [20, 16],
+        "size": [20, "100% - 4px"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}},
          {
@@ -4056,12 +4056,13 @@
  "h78": {
   "type": "stack_panel",
   "orientation": "vertical",
-  "size": ["100%", "100%c"],
+  "size": ["100%", "fill"],
   "controls": [
    {
     "attr_constitution": {
      "type": "panel",
-     "size": ["100%", 20],
+     "size": ["100%", "20% - 2px"],
+     "max_size": ["100%", 20],
      "controls": [
       {
        "button_host": {
@@ -4079,7 +4080,8 @@
    {
     "attr_dexterity": {
      "type": "panel",
-     "size": ["100%", 20],
+     "size": ["100%", "20% - 2px"],
+     "max_size": ["100%", 20],
      "controls": [
       {
        "button_host": {
@@ -4097,7 +4099,8 @@
    {
     "attr_spirit": {
      "type": "panel",
-     "size": ["100%", 20],
+     "size": ["100%", "20% - 2px"],
+     "max_size": ["100%", 20],
      "controls": [
       {
        "button_host": {
@@ -4115,7 +4118,8 @@
    {
     "attr_strength": {
      "type": "panel",
-     "size": ["100%", 20],
+     "size": ["100%", "20% - 2px"],
+     "max_size": ["100%", 20],
      "controls": [
       {
        "button_host": {
@@ -4133,7 +4137,8 @@
    {
     "attr_willpower": {
      "type": "panel",
-     "size": ["100%", 20],
+     "size": ["100%", "20% - 2px"],
+     "max_size": ["100%", 20],
      "controls": [
       {
        "button_host": {

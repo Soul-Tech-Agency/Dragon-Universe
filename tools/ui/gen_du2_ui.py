@@ -606,10 +606,10 @@ def segmented(w, h):
     ])
 
 
-def attr_row(k, h, mobile):
+def attr_row(k, h, mobile, gap=2):
     idx = 14 + k
     attr = ATTRS[k]
-    plus_w, plus_h = (26, h - 3) if mobile else (20, h - 4)
+    plus_w, plus_h = (26, h - 3) if mobile else (20, "100% - 4px")
 
     def face(row_tex, plus_tex):
         return [
@@ -637,10 +637,13 @@ def attr_row(k, h, mobile):
     if not mobile:
         overlay.append(c("cost", slot(42 + k, [36, "100%"], "weak", 0.8, "smooth", "right")))
     overlay += [pad(3 + plus_w + 2)]
-    return P(["100%", h], [
+    # PC: 1/5 da altura que sobra na coluna, até h (em 1280x720 com escala 3, h fixo passava 4 px da borda)
+    size = ["100%", h] if mobile else ["100%", f"20% - {gap}px"]
+    extra = {} if mobile else {"max_size": ["100%", h]}
+    return P(size, [
         c("button_host", host("b@common.button", button, ["100%", "100%"])),
         c("slots", H(["100%", "100%"], overlay, layer=5)),
-    ])
+    ], **extra)
 
 
 def attr_rows(h, gap, mobile):
@@ -648,8 +651,8 @@ def attr_rows(h, gap, mobile):
     for k in range(5):
         if k:
             items.append(c("gap", P(["100%", gap])))
-        items.append(c(f"attr_{ATTRS[k]}", attr_row(k, h, mobile)))
-    return V(["100%", "100%c"], items)
+        items.append(c(f"attr_{ATTRS[k]}", attr_row(k, h, mobile, gap)))
+    return V(["100%", "100%c" if mobile else "fill"], items)
 
 
 def player_render(size, offset):
@@ -726,7 +729,7 @@ pc_right = V([98, "100%"], [
     c("info", info_button(20)),
 ])
 
-st["pc"] = frame([450, 252], ["100% - 8px", "100% - 8px"], 24, [bp_pill(66)], 18, [
+st["pc"] = frame(["100% - 8px", "100% - 8px"], [450, 252], 24, [bp_pill(66)], 18, [
     c("row", H(["100%", "100%"], [
         c("nav@du2.nav_pc", {}),
         c("content", P(["fill", "100%"], [c("inner", H(["100% - 12px", "100% - 10px"], [
@@ -857,7 +860,7 @@ def race_card_pc(k):
                             anchor_from="top_middle", anchor_to="top_middle")),
             ])),
         ]
-    return form_button(4 + k, [56, 34], {"default": face("race_card"), "hover": face("race_card_hover"),
+    return form_button(4 + k, ["12.5% - 3px", 34], {"default": face("race_card"), "hover": face("race_card_hover"),
                                           "pressed": face("race_card_pressed")})
 
 
@@ -879,7 +882,8 @@ def race_strip(mobile):
         if k:
             items.append(pad(2 if mobile else 3))
         items.append(c(f"race_{k}@common.button", race_icon_mobile(k) if mobile else race_card_pc(k)))
-    return H(["100%c", 24 if mobile else 34], items, collection_name=COL,
+    # PC: a faixa tem a largura do painel e cada card 1/8 dela (race_card_pc); o celular segue com ícones fixos
+    return H(["100%c" if mobile else "100% - 8px", 24 if mobile else 34], items, collection_name=COL,
              anchor_from="left_middle" if mobile else "center", anchor_to="left_middle" if mobile else "center")
 
 
@@ -1030,7 +1034,7 @@ rc["pc_scroll_content"] = V(["100%", "100%c"], [
     pad("100%", 2),
 ])
 
-rc["pc"] = frame([480, 266], ["100% - 8px", "100% - 8px"], 24, [
+rc["pc"] = frame(["100% - 8px", "100% - 8px"], [480, 266], 24, [
     step("1", "ui.dbe.du2.step_race", True, 50), connector(),
     step("2", "ui.dbe.du2.step_look", False, 74), connector(),
     step("3", "ui.dbe.du2.step_start", False, 66),
@@ -1240,7 +1244,7 @@ def screen_root(nsd, form_name):
 def tab_screen(nsd, form_name, content):
     """Tela com a barra de abas. content(mobile) -> lista de controles da área de conteúdo."""
     screen_root(nsd, form_name)
-    nsd["pc"] = frame([450, 252], ["100% - 8px", "100% - 8px"], 24, [], 18, [
+    nsd["pc"] = frame(["100% - 8px", "100% - 8px"], [450, 252], 24, [], 18, [
         c("row", H(["100%", "100%"], [
             c("nav@du2.nav_pc", {}),
             c("content", P(["fill", "100%"], [c("inner", P(["100% - 12px", "100% - 10px"], content(False),
@@ -1423,7 +1427,7 @@ def quest_detail_rows():
 def detail_screen(nsd, form_name, bottom):
     """Tela sem abas: Voltar na barra de título, texto com rolagem e botões embaixo."""
     screen_root(nsd, form_name)
-    for m, (size, mx, th, inset, bh) in {"pc": ([400, 240], ["100% - 8px", "100% - 8px"], 24, 12, 22),
+    for m, (size, mx, th, inset, bh) in {"pc": (["100% - 8px", "100% - 8px"], [400, 240], 24, 12, 22),
                                           "mobile": (["100% - 6px", "100% - 6px"], [480, 270], 20, 8, 22)}.items():
         nsd[m] = frame(size, mx, th, [], 22 if m == "mobile" else 18, [
             c("inner", V([f"100% - {inset}px", f"100% - {inset - 2}px"], [
@@ -1646,7 +1650,7 @@ def custom_screen(form_name, title_left, first_idx, rows, with_confirm):
             c("right", P(["fill", "100%"], [options_area(form_name + "_opts_" + m,
                                                          arrow_pair_rows(first_idx, rows, row_h, arrow_w, first_idx + 2 * rows), mobile)])),
         ], anchor_from="center", anchor_to="center"))]
-        size, mx = ([400, 240], ["100% - 8px", "100% - 8px"]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
+        size, mx = (["100% - 8px", "100% - 8px"], [400, 240]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
         cu[form_name + "_" + m] = frame(size, mx, th, [], 22 if mobile else 18, body,
                                         left=back_button(24, th - 4 if th >= 24 else th) if title_left else None)
     cu[form_name + "@du2.root"] = {"controls": [
@@ -1836,7 +1840,7 @@ def mental_confirm(mobile):
         ])),
         pad("100%", 4), c("foot", foot),
     ], anchor_from="center", anchor_to="center"))]
-    size, mx = ([400, 240], ["100% - 8px", "100% - 8px"]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
+    size, mx = (["100% - 8px", "100% - 8px"], [400, 240]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
     return frame(size, mx, th_, [], 22 if mobile else 18, body, left=back_button(24, th_ - 4 if th_ >= 24 else th_))
 
 
