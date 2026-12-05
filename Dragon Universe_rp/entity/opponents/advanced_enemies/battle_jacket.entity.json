@@ -23,6 +23,9 @@
 				"kienzan_loop": "skill.kienzan_loop"
             },
             "scripts": {
+                "initialize": [
+                    "v.ki_blast_hand = 0.0;"
+                ],
                 "pre_animation": [
                     // colors
                     "v.color_0_value = q.property('dbe:color_0');",
@@ -53,10 +56,11 @@
                     "v.ki_attack_color1.g = (math.floor(math.mod(v.ki_attack_color1.value, 1000000) / 1000) - 100) / 255;",
                     "v.ki_attack_color1.b = (math.mod(v.ki_attack_color1.value, 1000) - 100) / 255;",
                     // common
+                    "v.charging_attack = q.property('dbe:charging_attack');",
                     "v.is_attacking = v.attack_time;",
                     "v.is_idle = !q.ground_speed;",
                     "v.is_sprinting = q.property('dbe:aura_boost') && !v.is_attacking;",
-                    "v.is_walking = q.ground_speed && !v.is_dashing;"
+                    "v.is_walking = q.ground_speed && !v.is_sprinting;"
                 ],
                 "animate": [
                     "attack_controller",
