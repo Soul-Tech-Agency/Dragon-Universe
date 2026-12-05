@@ -18,7 +18,7 @@ const check = (name, ok, detail = "") => {
 };
 
 const safety = read("travel_safety.js");
-const helpers = safety.match(/export const TRAVEL_PROGRESS_TICKS[\s\S]*?\n}\n/)?.[0];
+const helpers = safety.match(/export const TRAVEL_PROGRESS_TICKS[\s\S]*?(?=export const travelOrigin)/)?.[0];
 if (!helpers) throw new Error("helpers de progresso não encontrados em travel_safety.js");
 const future = read("future_terrain.js");
 const waitCode = future.match(/const CITY_STAGE_SPAN[\s\S]*?\nasync function waitForCity\(entity\) \{[\s\S]*?\n}\n/)?.[0];
@@ -31,7 +31,7 @@ function load(env) {
     const waitForCityStep = (outcome) => env.step(outcome, { get: () => cityProgress, set: (v) => { cityProgress = v; } });
     ${helpers.replace(/export /g, "")}
     ${waitCode}
-    return { waitForCity, cityPercent, travelPercent, showTravelProgress, TRAVEL_PROGRESS_TICKS,
+    return { waitForCity, cityPercent, travelPercent, showTravelProgress, isTravelProgressShown, TRAVEL_PROGRESS_TICKS,
       start(progress, activity) { cityPromise = Promise.resolve(); cityActivity = activity; cityProgress = progress; } };`;
   return new Function("env", body)(env);
 }
@@ -41,7 +41,7 @@ function scenario({ stages, failWith, settledAtStart = false }) {
   const clock = { tick: 0 };
   const chat = [], bar = [], deferrals = [];
   const entity = {
-    isValid: true, dimension: { id: "minecraft:overworld" }, location: { x: 0, y: 64, z: 0 },
+    id: "-1", isValid: true, dimension: { id: "minecraft:overworld" }, location: { x: 0, y: 64, z: 0 },
     sendMessage: (m) => chat.push(m.translate),
     onScreenDisplay: { setActionBar: (m) => bar.push(m.with[0]) },
   };
@@ -105,6 +105,30 @@ const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verif
   let threw = false;
   try { s.m.showTravelProgress({ onScreenDisplay: { setActionBar() { throw new Error("saiu"); } } }, "k", "1%"); s.m.showTravelProgress(undefined, "k", "1%"); } catch { threw = true; }
   check("showTravelProgress: jogador que saiu não lança", !threw);
+}
+
+// k1 (core/21_menus.js), HUD de texto na actionbar a cada 20 ticks: com missão ativa ele escrevia por cima da %.
+{
+  const menus = fs.readFileSync(path.join(SCRIPTS, "core", "21_menus.js"), "utf8").replace(/\r\n/g, "\n");
+  const k1Code = menus.match(/\nfunction k1\(sG\) \{[\s\S]*?\n}\n(?=var k2)/)?.[0];
+  check("21_menus.js: k1 encontrado", !!k1Code);
+  const clock = { tick: 1000 };
+  const m = load({ system: { get currentTick() { return clock.tick; } } });
+  const k1 = new Function("kG", "duIsTravelProgressShown", k1Code + "\nreturn k1;")({ TRAINING_HUD_ACTIONBAR: false }, m.isTravelProgressShown);
+  const bar = [];
+  const player = { id: "7", onScreenDisplay: { setActionBar: (v) => bar.push(v) } };
+  const other = { id: "8", onScreenDisplay: { setActionBar: (v) => bar.push(["outro", v]) } };
+  const dbe = (p) => ({ player: p, concentrationTraining: { isTraining: false }, kiSense: { canSenseKi: false }, title: { reloadTitles() {} },
+    quests: { getActiveQuests: () => [{}], describeQuests: () => ({ rawtext: [{ text: "missão" }] }) } });
+  k1(dbe(player));
+  check("k1 com missão ativa e sem viagem: escreve a missão", bar.length === 1 && Array.isArray(bar[0]));
+  bar.length = 0;
+  m.showTravelProgress(player, "dbe.future.progress", "37%");
+  for (let t = 0; t < 3; t++) { clock.tick += 20; k1(dbe(player)); k1(dbe(other)); } // ticks +20, +40, +60
+  check("k1 com missão ativa durante a %: não escreve para quem viaja (só a %)", bar.length === 4 && bar[0].with?.[0] === "37%" && bar.slice(1).every((v) => v[0] === "outro"), JSON.stringify(bar));
+  bar.length = 0;
+  clock.tick += 20; k1(dbe(player));
+  check("k1 volta a escrever 2 intervalos (80 ticks) depois da última %", bar.length === 1, String(bar.length));
 }
 
 // namek/hell/space: o aviso de progresso vai pelo helper, nunca pelo chat.

@@ -15,7 +15,7 @@ import { jC, jE, jG } from "./18_wishes.js";
 import { jW } from "./20_shop_dialogues.js";
 import { aM, aN, aO, aQ, bM } from "./01_util.js";
 import { hj } from "./13_ki_attack_hud_level.js";
-import { isTravelPending as duIsTravelPending } from "../travel_safety.js";
+import { isTravelPending as duIsTravelPending, isTravelProgressShown as duIsTravelProgressShown } from "../travel_safety.js";
 import { jK } from "./19_ki_explosion.js";
 import { ib } from "./16_damage.js";
 import { gX } from "./12_quests.js";
@@ -99,7 +99,7 @@ function k1(sG) {
   }
   sL.getActiveQuests().length && sN.push(...sL.describeQuests().rawtext),
     sH.isTraining && kG.TRAINING_HUD_ACTIONBAR && sN.push(...sH.getDescription().rawtext), // painel no HUD (§11)
-    sN.length && sK.onScreenDisplay.setActionBar(sN);
+    sN.length && !duIsTravelProgressShown(sK) && sK.onScreenDisplay.setActionBar(sN); // a % da viagem tem a vez
 }
 var k2 = ["dbe:menu", "dbe:functions", "dbe:techniques"],
   k3 = { "dbe:change_hair": "select_hair", "dbe:functions": "main_functions" },
