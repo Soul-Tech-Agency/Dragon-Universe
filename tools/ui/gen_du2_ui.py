@@ -1255,7 +1255,7 @@ def scroll_area(nsd, name, controls, collection=None):
     return c("s@common.scrolling_panel", scroll(nsd["namespace"] + "." + name))
 
 
-# ---- Habilidades (kD): 10 = Transformações; 11 = pontos "pts;<n>" (ícone skill_points); 12+ = habilidades
+# ---- Habilidades (kD): 10 = Transformações (não desenhado desde a 1.7.21); 11 = pontos "pts;<n>" (ícone skill_points); 12+ = habilidades
 # (CONTRATO.md §10.5). Script antigo: pontos no body e habilidades a partir do 11.
 sk = {"namespace": "du2_skills"}
 PTS = has_prefix("pts;")
@@ -1284,12 +1284,9 @@ def skills_content(mobile):
         c("scroll", P(["100%", "fill"], [scroll_area(sk, "scroll_" + m, [
             c("points", skill_points_header(14)), body_label(), pad("100%", 4),
             c("list", factory_list("du2_skills.row_" + m))], COL)])),
-        pad("100%", 4),
-        c("bottom", H(["100%", 22], [
-            c("fill", P(["fill", "100%"])),
-            c("transformations", plain_button(10, 130, 22, "btn_secondary", "tab_transformations", "gold")),
-        ])),
     ]))]
+# Sem o atalho "Transformações" embaixo (decisão do usuário, 05/12): a aba lateral (botão 7) já abre a tela. O script
+# ainda manda o botão 10; a lista o esconde (SKILL_HIDE) e nenhum controle o desenha.
 
 
 tab_screen(sk, "skills_form", skills_content)
