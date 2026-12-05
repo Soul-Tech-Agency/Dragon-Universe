@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
 import zlib from "node:zlib";
+import { scanFlags, enableFlags } from "./lib/debug-flags.mjs";
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
 const packs = ["Dragon Universe_bp", "Dragon Universe_rp"];
@@ -28,20 +29,7 @@ if (unknown.length) {
 const debugArg = args.find((a) => a === "--debug" || a.startsWith("--debug="));
 const debugOnly = debugArg?.startsWith("--debug=") ? new Set(debugArg.slice(8).split(",").filter(Boolean)) : undefined;
 
-// Uma linha de flag: "export const DU_TRAVEL_TIMING = false;" ou "DEBUG_PERF: false," (comentário no fim é permitido).
-const FLAG_LINE = /^(\s*(?:export\s+)?(?:const\s+)?)(DU_TRAVEL_TIMING|DEBUG_[A-Z0-9_]+)(\s*[:=]\s*)(true|false)\b/;
 const isFlagScript = (rel) => rel.startsWith("Dragon Universe_bp/scripts/") && rel.endsWith(".js");
-function scanFlags(rel, text) {
-  const found = [];
-  text.split(/\r?\n/).forEach((line, i) => {
-    const m = line.match(FLAG_LINE);
-    if (m) found.push({ rel, line: i + 1, name: m[2], value: m[4] === "true" });
-  });
-  return found;
-}
-function enableFlags(text) {
-  return text.replace(new RegExp(FLAG_LINE.source, "gm"), (all, pre, name, sep) => (!debugOnly || debugOnly.has(name) ? pre + name + sep + "true" : all));
-}
 
 const CRC = new Int32Array(256).map((_, n) => {
   let c = n;
@@ -66,11 +54,11 @@ function listFiles(dir, base = dir) {
 
 const files = packs.flatMap((pack) => listFiles(path.join(root, pack)));
 const relOf = (file) => path.relative(root, file).split(path.sep).join("/");
-const flags = files.filter((f) => isFlagScript(relOf(f))).flatMap((f) => scanFlags(relOf(f), fs.readFileSync(f, "utf8")));
-const on = flags.filter((f) => f.value);
+const flags = files.filter((f) => isFlagScript(relOf(f))).flatMap((f) => scanFlags(fs.readFileSync(f, "utf8")).map((flag) => ({ ...flag, rel: relOf(f) })));
+const on = flags.filter((f) => f.on);
 if (on.length) {
   console.error("Flag de depuração ligado no código (deixe false e use --debug para o pacote de depuração):");
-  for (const f of on) console.error(`  ${f.rel}:${f.line} ${f.name} = true`);
+  for (const f of on) console.error(`  ${f.rel}:${f.line} ${f.name} = ${f.value}`);
   process.exit(1);
 }
 if (debugOnly) {
@@ -91,7 +79,7 @@ let offset = 0;
     const name = Buffer.from(rel, "utf8");
     let data = fs.readFileSync(file);
     if (debugArg && isFlagScript(rel)) {
-      const text = data.toString("utf8"), changed = enableFlags(text);
+      const text = data.toString("utf8"), changed = enableFlags(text, debugOnly);
       if (changed !== text) data = Buffer.from(changed, "utf8");
     }
     const packed = zlib.deflateRawSync(data, { level: 9 });
