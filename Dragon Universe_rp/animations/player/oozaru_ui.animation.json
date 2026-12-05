@@ -4,8 +4,12 @@
 		"animation.player.oozaru_ui_scale": {
 			"loop": true,
 			"bones": {
+				// Prévias de UI: um pouco maior que o jogador base (decisão 7) e erguido para dentro do quadro.
+				// A escala encolhe a partir dos pés, mas a prévia enquadra pelo tamanho da entidade (minecraft:scale 2),
+				// então sem o position o Oozaru fica abaixo do quadro (teste 1.7.20). Valores a calibrar no jogo.
 				"root": {
-					"scale": 0.33
+					"position": [ 0, 11, 0 ],
+					"scale": 0.37
 				}
 			}
 		}
