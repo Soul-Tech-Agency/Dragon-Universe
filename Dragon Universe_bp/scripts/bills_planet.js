@@ -21,7 +21,8 @@ import { BILLS_TREE_RUNS } from "./data/bills_tree_cells.js";
  * place, once (dbe:bills_planet_version = 3), only in the cells the palace placed or the tree had: a cell gets the block of
  * the island piece again only if it still holds what the palace put there (any of its types in that cell; water first, so
  * the pond never runs) or, in a tree cell, what the removal left (air, grass at y = 140). A block a player put anywhere else
- * stays, and nothing outside those cells is touched. A world that never had the palace nor the removal is left as it is.
+ * stays, and nothing outside those cells is touched. A world that never had the palace nor the removal is left as it is;
+ * a piece of a removal that stopped half way (version not saved) is told by its tree cells (95%+ empty).
  * Idempotent: a cell that already holds the island block is skipped, so a closed world just starts again.
  */
 const PIECES_PROP = "dbe:bills_planet_pieces";
@@ -35,6 +36,7 @@ const PALACE = [
 // block entity data is not read from a structure by script: the one sign the palace took ((5,133,8), the old bills_3) gets
 // its text back by hand
 const SIGNS = [{ x: 5, y: 133, z: 8, text: "cozinha" }];
+const REMOVED_SHARE = 0.95;
 const WATER = new Set(["minecraft:water", "minecraft:flowing_water"]);
 
 function savedPieces() {
@@ -68,9 +70,27 @@ function* restoreTree(dim, p) {
   if (!island) throw new Error("structure " + p.id + " not found");
   const placed = savedPieces();
   const palaces = PALACE.filter((q) => placed.has(q.index));
-  const treeRemoved = palaces.length > 0 || mc.world.getDynamicProperty(VERSION_PROP) === 2;
-  if (!palaces.length && !treeRemoved) return;
   const inside = (x, y, z) => x >= p.x && x < p.x + p.sx && y >= p.y && y < p.y + p.sy && z >= p.z && z < p.z + p.sz;
+  let n = 0;
+  let treeRemoved = palaces.length > 0 || mc.world.getDynamicProperty(VERSION_PROP) === 2;
+  if (!treeRemoved) {
+    // the migration to version 2 may have stopped half way (a closed world): its pieces have no tree but the version was
+    // never saved. A piece counts as cut by it when at least REMOVED_SHARE of its tree cells hold air (grass at y = 140);
+    // a player cutting the tree by hand leaves much more of it, and that piece is left as it is.
+    let cells = 0, gone = 0;
+    for (const [x, z, y0, y1] of BILLS_TREE_RUNS) {
+      for (let y = y0; y <= y1; y++) {
+        if (!inside(x, y, z)) continue;
+        cells++;
+        const type = dim.getBlock({ x, y, z })?.typeId;
+        if (type === "minecraft:air" || (y === TREE_GROUND_Y && type === "dbe:namek_grass")) gone++;
+      }
+      if (++n % 64 === 0) yield;
+    }
+    treeRemoved = cells > 0 && gone >= cells * REMOVED_SHARE;
+    if (treeRemoved) console.warn("[Bills' planet] " + p.id + ": " + gone + "/" + cells + " tree cells empty (removal stopped half way); tree put back");
+  }
+  if (!palaces.length && !treeRemoved) return;
   const stale = new Map(); // "x,y,z" -> Set of the types that mean "untouched since the palace / the removal"
   const add = (x, y, z, type) => {
     const key = x + "," + y + "," + z;
@@ -84,7 +104,6 @@ function* restoreTree(dim, p) {
     box.x0 = Math.min(box.x0, x); box.y0 = Math.min(box.y0, y); box.z0 = Math.min(box.z0, z);
     box.x1 = Math.max(box.x1, x); box.y1 = Math.max(box.y1, y); box.z1 = Math.max(box.z1, z);
   };
-  let n = 0;
   for (const q of palaces) {
     const palace = sm.get(q.id);
     if (!palace) throw new Error("structure " + q.id + " not found");
@@ -109,11 +128,10 @@ function* restoreTree(dim, p) {
     }
   }
   if (!stale.size) return;
-  moveOut(dim, box);
   // water first: with the pond gone before its banks, no water runs out of it
   const cells = [...stale.entries()];
   const order = [...cells.filter(([, set]) => set.has("minecraft:water")), ...cells.filter(([, set]) => !set.has("minecraft:water"))];
-  let restored = 0;
+  let restored = 0, moved = false;
   for (const [key, set] of order) {
     if (++n % 64 === 0) yield;
     const [x, y, z] = key.split(",").map(Number);
@@ -123,6 +141,10 @@ function* restoreTree(dim, p) {
     if (!block) throw new Error("block " + key + " not loaded");
     const target = want ?? mc.BlockPermutation.resolve("minecraft:air");
     if (!set.has(block.typeId) || block.permutation.matches(target.type.id, target.getAllStates())) continue;
+    if (!moved) {
+      moveOut(dim, box); // only once a cell really changes (nobody is moved when there is nothing to put back)
+      moved = true;
+    }
     block.setPermutation(target);
     if (block.isWaterlogged && !island.getIsWaterlogged?.(local)) block.setWaterlogged(false);
     restored++;
