@@ -1,5 +1,5 @@
 import { world, system, BlockVolume, CommandPermissionLevel, CustomCommandParamType, CustomCommandStatus } from "@minecraft/server";
-import { acquireLoadedArea, releaseLoadedArea, registerTravelPreparation, movedFromOrigin, isSafeStanding } from "./travel_safety.js";
+import { acquireLoadedArea, releaseLoadedArea, registerTravelPreparation, movedFromOrigin, isSafeStanding, TRAVEL_PROGRESS_TICKS, travelPercent, showTravelProgress } from "./travel_safety.js";
 import { fillAirColumn, runTerrainJob, emptyChunk, findUnexpectedBlock, registerTerrainRepair, registerTerrainOwnership } from "./terrain_repair.js";
 import { every } from "./core/scheduler.js";
 
@@ -233,6 +233,14 @@ function safeStanding(dimension, x, y, z) {
   return floor?.isSolid && !floor.isLiquid && feet && head && !feet.isSolid && !feet.isLiquid && !head.isSolid && !head.isLiquid;
 }
 
+// Faixa de cada etapa na porcentagem única da espera: a geração é a parte longa. "loading" fica em 0%.
+const CITY_STAGE_SPAN = { loading: [0, 0], preflight: [0, 10], generation: [10, 85], verify: [85, 98], placement: [98, 100] };
+function cityPercent(progress) {
+  const [from, to] = CITY_STAGE_SPAN[progress?.stage] ?? [0, 0];
+  const share = progress?.total > 0 ? Math.min(1, progress.done / progress.total) : 0;
+  return travelPercent(from + (to - from) * share, 100);
+}
+
 async function waitForCity(entity) {
   const shared = cityPromise;
   if (!shared) return;
@@ -246,6 +254,9 @@ async function waitForCity(entity) {
       throw error;
     }
   };
+  // Só quem chega a esperar vê as mensagens: 1 linha no chat ao começar, a porcentagem na actionbar e 1 linha no fim.
+  const waited = !outcome.settled;
+  if (entity && waited) try { entity.sendMessage({ translate: "dbe.future.start" }); } catch {}
   let noticeAt = system.currentTick;
   while (!outcome.settled) {
     checkOrigin();
@@ -257,8 +268,8 @@ async function waitForCity(entity) {
       throw error;
     }
     if (entity && cityProgress && system.currentTick >= noticeAt) {
-      try { entity.sendMessage({ translate: "dbe.future.progress." + cityProgress.stage, with: [String(cityProgress.done), String(cityProgress.total), activity.lastChunk] }); } catch {}
-      noticeAt = system.currentTick + 100;
+      showTravelProgress(entity, "dbe.future.progress", cityPercent(cityProgress));
+      noticeAt = system.currentTick + TRAVEL_PROGRESS_TICKS;
     }
     await waitForCityStep(outcome);
   }
@@ -266,6 +277,9 @@ async function waitForCity(entity) {
   if (outcome.failed) {
     if (!(outcome.error instanceof FutureCityPreservationError)) throw outcome.error;
     reportCityDeferral(entity, outcome.error);
+  } else if (entity && waited) {
+    showTravelProgress(entity, "dbe.future.progress", "100%");
+    try { entity.sendMessage({ translate: "dbe.future.ready" }); } catch {}
   }
 }
 

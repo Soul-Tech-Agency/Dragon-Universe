@@ -105,7 +105,7 @@ Resto:
 ## 7. Cidade do Futuro (mundo novo)
 
 - [ ] Mundo novo: até a primeira viagem ao Futuro, o jogo não fica pesado à toa (com a sonda: nenhuma linha "terreno Futuro").
-- [ ] Primeira viagem ao Futuro: aparecem mensagens de progresso ("Gerando o terreno do Futuro…"); espere parado. Leva alguns minutos (uns 3 a 5 no PC).
+- [ ] Primeira viagem ao Futuro: aparece a porcentagem acima da barra de itens ("Preparando o Futuro… N%"); espere parado. Leva alguns minutos (uns 3 a 5 no PC).
 - [ ] Ao chegar, você está em chão firme, com a cidade pronta.
 - [ ] Sair do lugar durante a espera cancela só a espera; tentar de novo continua de onde parou.
 - [ ] Segunda viagem ao Futuro: rápida, sem esperar a cidade de novo.

@@ -1,4 +1,4 @@
-import { acquireLoadedArea, releaseLoadedArea, safeTeleport, travelOrigin, safeReturnToEarth, reportTravelFailure, physicalDestinationId } from "./travel_safety.js";
+import { acquireLoadedArea, releaseLoadedArea, safeTeleport, travelOrigin, safeReturnToEarth, reportTravelFailure, physicalDestinationId, TRAVEL_PROGRESS_TICKS, travelPercent, showTravelProgress } from "./travel_safety.js";
 /**
  * Hell dimension (dbe:hell)
  *
@@ -435,7 +435,6 @@ function removeArea(id) {
 // Arrival only needs the 3x3 around the landing chunk; the scan generates TERRAIN_RADIUS and decorates DECOR_RADIUS
 // after arrival. Preparing 7x7 + 5x5 up front kept the player waiting with no feedback.
 const OFFSETS_ARRIVAL = offsetsWithin(1);
-const PROGRESS_TICKS = 100;
 
 async function prepareArea(dim, cx, cz, player) {
   const id = await acquireLoadedArea(dim,
@@ -443,13 +442,13 @@ async function prepareArea(dim, cx, cz, player) {
     { x: (cx + 2) * 16 - 1, y: MIN_Y, z: (cz + 2) * 16 - 1 },
     "hell_dimension.js: destination preparation");
   try {
-    let done = 0, noticeAt = system.currentTick + PROGRESS_TICKS;
+    let done = 0, noticeAt = system.currentTick + TRAVEL_PROGRESS_TICKS;
     for (const [dx, dz] of OFFSETS_ARRIVAL) {
       if (chunkState(dim, cx + dx, cz + dz) === 0) await runExclusive((function* () { if (chunkState(dim, cx + dx, cz + dz) === 0) yield* terrainJob(dim, cx + dx, cz + dz); })(), "t" + dx + "," + dz, true);
       done++;
       if (player && system.currentTick >= noticeAt) {
-        noticeAt = system.currentTick + PROGRESS_TICKS;
-        try { player.sendMessage({ translate: "dbe.space.progress", with: [String(done), String(OFFSETS_ARRIVAL.length)] }); } catch (e) { /* player left */ }
+        noticeAt = system.currentTick + TRAVEL_PROGRESS_TICKS;
+        showTravelProgress(player, "dbe.space.progress", travelPercent(done, OFFSETS_ARRIVAL.length));
       }
     }
     // Only the landing chunk is decorated before arrival; its neighbours were generated above.
