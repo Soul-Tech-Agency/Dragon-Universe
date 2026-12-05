@@ -15,7 +15,13 @@ que aconteceu e, se der, mande um print.
   demorar, aparece "Preparando o local de chegada… N%" acima da barra de itens, nunca no chat.
 - [ ] Em espanhol e em inglês os textos aparecem traduzidos (nenhum "dbe.future…" na tela).
 
-## 2. Barra lateral de técnicas (bbe8167)
+## 2. Log de tempo de viagem
+
+- [ ] Pacote normal: viajar para um planeta e para o Kaioshin; o Content Log não tem nenhuma linha "[Timing]".
+- [ ] Pacote de depuração (-debug.mcaddon): a mesma viagem escreve as linhas "[Timing]" e a sonda (/scriptevent dbe:perf
+  start) funciona.
+
+## 3. Barra lateral de técnicas (bbe8167)
 
 - [ ] Majin com a Absorção selecionada como último slot troca para Saiyajin sem sair do mundo: o slot da Absorção some
   da barra e a seleção fica num slot que existe.
