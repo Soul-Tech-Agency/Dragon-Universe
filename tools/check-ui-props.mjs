@@ -3,7 +3,8 @@
 // "conditional" (collection_index no stack_panel: só com collection_name no pai direto, Content Log da 1.7.20).
 // Motivo: o jogo só avisa no Content Log ("Unknown property [collection_index]" num label, "[collection_name]" num
 // panel) e segue sem a propriedade. Nos testes de 23/11 (1.7.18 e 1.7.19) isso deixou telas inteiras vazias.
-// Também falha com expressão (source_property_name) que usa #form_button_text sem "'§r' + " na frente: texto que
+// Também falha com "not" dentro do operando de outro "not" (teste da 1.7.20: o jogo leu "(not (not E))" como "(not E)", e
+// textos sumiram ou duplicaram em todas as telas du2). E falha com expressão (source_property_name) que usa #form_button_text sem "'§r' + " na frente: texto que
 // começa com dígito vira número na expressão, e a subtração ou a comparação dá vazio ou falso (teste da 1.7.19).
 // Uso: node tools/check-ui-props.mjs [pasta ui ...]   (sem argumentos: Dragon Universe_rp/ui)
 import fs from "node:fs";
@@ -78,11 +79,38 @@ export async function run(dirs = []) {
   const bad = new Map(); // "arquivo: tipo.prop" -> { count, example }
   const rawText = new Map(); // "arquivo: expressão" -> { count, example }
   const RAW = /#form_button_text(?![A-Za-z0-9_])/g;
+  // "not" dentro do operando de outro "not": o jogo avalia errado (teste da 1.7.20: "(not (not E))" deu "(not E)").
+  const nestedNot = new Map(); // "arquivo: expressão" -> { count, example }
+  const NOT = /\bnot\b/g;
+  const hasNestedNot = (expr) => {
+    const e = expr.replace(/'[^']*'/g, "''"); // texto entre aspas não conta
+    for (const m of e.matchAll(NOT)) {
+      let i = m.index + 3;
+      while (e[i] === " ") i++;
+      let end = i;
+      if (e[i] === "(") {
+        for (let depth = 0; end < e.length; end++) {
+          if (e[end] === "(") depth++;
+          else if (e[end] === ")" && --depth === 0) break;
+        }
+      } else {
+        while (end < e.length && /[#$A-Za-z0-9_.]/.test(e[end])) end++;
+      }
+      if (/\bnot\b/.test(e.slice(i, end + 1))) return true;
+    }
+    return false;
+  };
   const checkBindings = (node, file, where) => {
     if (!Array.isArray(node.bindings)) return;
     for (const b of node.bindings) {
       const expr = b && typeof b.source_property_name === "string" ? b.source_property_name : null;
       if (!expr) continue;
+      if (hasNestedNot(expr)) {
+        const id = `${rel(file)}: ${expr}`;
+        const r = nestedNot.get(id) ?? { count: 0, example: where };
+        r.count++;
+        nestedNot.set(id, r);
+      }
       for (const m of expr.matchAll(RAW)) {
         if (expr.slice(Math.max(0, m.index - 7), m.index) === "'§r' + ") continue;
         const id = `${rel(file)}: ${expr}`;
@@ -126,6 +154,9 @@ export async function run(dirs = []) {
   }
   for (const [id, { count, example }] of conditionalBad) {
     report.error("Propriedade fora do contexto em que o jogo aceita (avisa \"Unknown property\" no Content Log)", `${id} — ${count}× (ex.: ${example})`);
+  }
+  for (const [id, { count, example }] of nestedNot) {
+    report.error("Expressão com \"not\" dentro de outro \"not\" (o jogo avalia errado; use De Morgan com and)", `${id} — ${count}× (ex.: ${example})`);
   }
   for (const [id, { count, example }] of rawText) {
     report.error("Expressão com #form_button_text sem \"'§r' + \" (texto com dígito no começo vira número)", `${id} — ${count}× (ex.: ${example})`);

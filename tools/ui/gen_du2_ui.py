@@ -124,6 +124,44 @@ def view(expr, target="#visible", source=None):
 SR = "('§r' + #form_button_text)"
 
 
+# Nada de "not" dentro de outro "not" (teste da 1.7.20, 04/12): o jogo avaliou "(not (not E))" como "(not E)", o
+# INACTIVE virou igual ao ACTIVE (rótulos sem '*' sumiram, com '*' duplicaram) e "(not (A or (not B)))" deixou à vista
+# todas as linhas de Treino e Habilidades (as abas inclusive). O vanilla não tem nenhum not aninhado. Regra: "not" só
+# sobre uma comparação simples; para negar um "ou", use none_of (De Morgan, com "and"). check-ui-props falha se sobrar.
+def _top_level_ops(expr):
+    """True se a expressão tem and/or fora de parênteses internos (ignorando o par externo)."""
+    inner = expr[1:-1] if expr.startswith("(") and expr.endswith(")") else expr
+    depth, q = 0, False
+    for i, ch in enumerate(inner):
+        if ch == "'":
+            q = not q
+        elif not q and ch == "(":
+            depth += 1
+        elif not q and ch == ")":
+            depth -= 1
+        elif not q and depth == 0 and (inner.startswith(" or ", i) or inner.startswith(" and ", i)):
+            return True
+    return False
+
+
+def neg(expr):
+    """Negação de uma comparação simples ou de uma já negada ("(not X)" -> "X"), sem aninhar not."""
+    assert not _top_level_ops(expr), "neg() só aceita comparação simples; para and/or use none_of(): " + expr
+    if expr.startswith("(not ") and expr.endswith(")"):
+        return expr[5:-1]
+    assert " not " not in expr and not expr.startswith("not "), "not aninhado: " + expr
+    return f"(not {expr})"
+
+
+def any_of(*terms):
+    return "(" + " or ".join(terms) + ")"
+
+
+def none_of(*terms):
+    """Nenhum dos termos (De Morgan): (not A) and (not B)..., cada termo uma comparação simples ou já negada."""
+    return "(" + " and ".join(neg(t) for t in terms) + ")"
+
+
 def eq(v):
     """Texto do botão é exatamente v."""
     return f"({SR} = '§r{v}')"
@@ -132,6 +170,11 @@ def eq(v):
 def has_prefix(p):
     """Texto do botão começa com p."""
     return f"(not (({SR} - '§r{p}') = {SR}))"
+
+
+def no_prefix(p):
+    """Texto do botão não começa com p (o mesmo que neg(has_prefix(p)))."""
+    return f"(({SR} - '§r{p}') = {SR})"
 
 
 def contains(sub):
@@ -145,7 +188,7 @@ def strip_prefix(p):
 
 
 EMPTY = eq("")
-NONEMPTY = f"(not {EMPTY})"
+NONEMPTY = neg(EMPTY)
 
 
 def text_direct():
@@ -207,10 +250,9 @@ def tinted_icon(size, tints, **kw):
     """Ícone do botão com a cor escolhida pelo caminho (CONTRATO.md §10: cor fixa por ícone).
     tints: [(nome do ícone, chave de cor)]. Ícone fora da tabela aparece branco; sem ícone, nada."""
     tex = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-    known = " or ".join(tex_is(n) for n, _ in tints)
     imgs = [c("i_" + n, img("", size, col, bindings=coll_tex() + [tex, view(tex_is(n))])) for n, col in tints]
     imgs.append(c("i_other", img("", size, "white", bindings=coll_tex() + [
-        tex, view(f"(not ((#form_button_texture = '') or {known}))")])))
+        tex, view(none_of("(#form_button_texture = '')", *(tex_is(n) for n, _ in tints)))])))
     return P(size, imgs, **kw)
 
 
@@ -222,12 +264,12 @@ LOCK_TINTS = [("lock", "weak")]
 SKILL_TINTS = [("skill_max", "gold"), ("check", "cyan")]
 # linha de habilidade sem "+": no máximo (ícone skill_max) ou de nível único, só leitura (ícone check, 1.7.20). O
 # contains() cobre o script sem iconPatch (a chave vem no texto do botão).
-NO_PLUS = ("(" + contains("maximized_skill") + " or " + contains("learned_skill") + " or "
-           + tex_is("skill_max") + " or " + tex_is("check") + ")")
+NO_PLUS_TERMS = (contains("maximized_skill"), contains("learned_skill"), tex_is("skill_max"), tex_is("check"))
+PLUS = none_of(*NO_PLUS_TERMS)
 
 
 ACTIVE = has_prefix("*")
-INACTIVE = f"(not {ACTIVE})"
+INACTIVE = no_prefix("*")
 
 
 def form_button(idx, size, faces, hide_empty=True, sound=True, vis=None, **kw):
@@ -1080,7 +1122,7 @@ rc["mobile"] = frame(["100% - 6px", "100% - 6px"], [480, 270], 20, [
 
 # --------------------------------------------------------------------------- telas com abas e listas
 
-HIDDEN_ITEM = EMPTY + " or " + eq("ui.dbe.backButton")
+HIDDEN_ITEM = (EMPTY, eq("ui.dbe.backButton"))  # termos: a linha some se qualquer um valer
 
 
 def body_label(color="desc"):
@@ -1090,7 +1132,7 @@ def body_label(color="desc"):
 def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_icons=None, tints=None):
     """Item de factory: linha com fundo, texto do botão e ícone opcional (cadeado do script) ou "+".
     key_icons: [(chave do texto, ícone, cor)] = ícone à esquerda quando o texto é igual à chave."""
-    hide = HIDDEN_ITEM + (" or " + extra_hide if extra_hide else "")
+    hide = HIDDEN_ITEM + tuple(extra_hide or ())
     anchor = "left_middle" if lines == 1 else "top_left"
 
     def content():
@@ -1127,12 +1169,11 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
         if icon:
             row += [pad(4), centered(16, tinted_icon([16, 16], LOCK_TINTS))]
         if plus:
-            # sem "+" (NO_PLUS): no máximo ou só leitura; no lugar, o ícone skill_max ou check
+            # "+" só quando não é NO_PLUS_TERMS (no máximo ou só leitura); no lugar, o ícone skill_max ou check
             tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-            maxed = NO_PLUS
             row += [pad(4), c("plus", P([20, "100%"], [
                 c("b", P([20, h - 6], [c("i", img(I + "plus", [8, 8], "gold"))],
-                         bindings=[coll_text(), tex_b, view("(not " + maxed + ")")])),
+                         bindings=[coll_text(), tex_b, view(PLUS)])),
                 c("max", tinted_icon([12, 12], SKILL_TINTS)),
             ]))]
         row += [pad(5)]
@@ -1140,8 +1181,7 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
 
     def plus_visible():
         tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-        maxed = NO_PLUS
-        return [coll_text(), tex_b, view("(not " + maxed + ")")]
+        return [coll_text(), tex_b, view(PLUS)]
 
     def face(tex, plus_tex):
         """Face do botão: só fundos. O fundo do "+" fica no mesmo lugar da linha de conteúdo."""
@@ -1160,7 +1200,7 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
     button["controls"].append(c("content", P(["100%", "100%"], [c("row", content())], layer=1)))
     return P(["100%", h + gap], [c("b@common.button", button)],
              bindings=[{"binding_type": "collection_details", "binding_collection_name": COL},
-                       coll_text(), view("(not (" + hide + "))")])
+                       coll_text(), view(none_of(*hide))])
 
 
 def factory_list(item_ref):
@@ -1219,7 +1259,7 @@ def scroll_area(nsd, name, controls, collection=None):
 # (CONTRATO.md §10.5). Script antigo: pontos no body e habilidades a partir do 11.
 sk = {"namespace": "du2_skills"}
 PTS = has_prefix("pts;")
-SKILL_HIDE = eq("ui.dbe.skills.button.transformations") + " or " + PTS
+SKILL_HIDE = (eq("ui.dbe.skills.button.transformations"), PTS)
 sk["row_pc"] = list_item(20, plus=True, extra_hide=SKILL_HIDE)
 sk["row_mobile"] = list_item(22, plus=True, extra_hide=SKILL_HIDE)
 
@@ -1294,7 +1334,7 @@ def action_button(idx, w, h, key_icons):
         ]))]
     btn = form_button(idx, [w, h], {"default": face("btn_primary"), "hover": face("btn_primary_hover"),
                                     "pressed": face("btn_primary_pressed")},
-                      vis=f"(not ({EMPTY} or {eq('ui.dbe.backButton')}))")
+                      vis=none_of(EMPTY, eq("ui.dbe.backButton")))
     return host("b@common.button", btn, [w, h])
 
 
@@ -1436,8 +1476,8 @@ TRAIN_ICONS = [("ui.dbe.training.button.shadow_dummy", "train_shadow", "cyan"),
 TRAIN_TINTS = [("train_shadow", "cyan"), ("train_concentration", "gold"), ("train_physical", "orange"),
                ("train_mental", "purple"), ("train_stop", "red"), ("clock", "soft"), ("lock", "weak")]
 MUL = has_prefix("mul;")
-tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=MUL)
-tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=MUL)
+tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
+tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
 
 
 def training_content(mobile):
@@ -1456,8 +1496,8 @@ ph = {"namespace": "du2_physical"}
 DAY_P = has_prefix("day;")
 PHYS_TINTS = [("train_physical", "orange"), ("lock", "weak"), ("clock", "soft"), ("check", "green"),
               ("close", "weak")]
-ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS, extra_hide=DAY_P)
-ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS, extra_hide=DAY_P)
+ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
+ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
 
 
 def physical_list_content(mobile):
@@ -1689,8 +1729,8 @@ def write(name, data):
 mt = {"namespace": "du2_mental"}
 DAY = has_prefix("day;")
 MENTAL_TINTS = [("lock", "weak"), ("quest_done", "green"), ("train_mental", "purple")]
-mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS, extra_hide=DAY)
-mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS, extra_hide=DAY)
+mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
+mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
 
 
 def mental_daily_header(h):

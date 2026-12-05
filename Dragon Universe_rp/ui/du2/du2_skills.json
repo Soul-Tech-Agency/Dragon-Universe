@@ -12,7 +12,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((('§r' + #form_button_text) = '§r') or (('§r' + #form_button_text) = '§rui.dbe.backButton') or (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations') or (not ((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text)))))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and (not (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations')) and ((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text)))",
     "target_property_name": "#visible"
    }
   ],
@@ -113,7 +113,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((('§r' + #form_button_text) = '§r') or (('§r' + #form_button_text) = '§rui.dbe.backButton') or (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations') or (not ((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text)))))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and (not (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations')) and ((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text)))",
     "target_property_name": "#visible"
    }
   ],
@@ -453,7 +453,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -475,7 +475,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -497,7 +497,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -554,7 +554,7 @@
       },
       {
        "binding_type": "view",
-       "source_property_name": "(not (not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))))",
+       "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
        "target_property_name": "#visible"
       }
      ],
@@ -581,7 +581,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -676,7 +676,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((#form_button_texture = '') or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "((not (#form_button_texture = '')) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ]
@@ -726,7 +726,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -748,7 +748,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -770,7 +770,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -792,7 +792,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((not ((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))) or (not ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))) or (#form_button_texture = 'textures/ui/du2/icons/skill_max') or (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
     "target_property_name": "#visible"
    }
   ],
@@ -984,7 +984,7 @@
       },
       {
        "binding_type": "view",
-       "source_property_name": "(not (not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))))",
+       "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
        "target_property_name": "#visible"
       }
      ],

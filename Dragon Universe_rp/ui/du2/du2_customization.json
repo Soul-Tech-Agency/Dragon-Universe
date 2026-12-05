@@ -421,7 +421,7 @@
       },
       {
        "binding_type": "view",
-       "source_property_name": "(not (not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))))",
+       "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
        "target_property_name": "#visible"
       }
      ],
