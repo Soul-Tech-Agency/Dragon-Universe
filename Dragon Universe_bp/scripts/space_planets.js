@@ -1,4 +1,4 @@
-import { acquireLoadedArea, releaseLoadedArea, safeTeleport, travelOrigin, isTravelPending, safeReturnToEarth, reportTravelFailure, isSafeStanding, duringTravelPreparation } from "./travel_safety.js";
+import { acquireLoadedArea, releaseLoadedArea, safeTeleport, travelOrigin, isTravelPending, safeReturnToEarth, reportTravelFailure, isSafeStanding, duringTravelPreparation, TRAVEL_PROGRESS_TICKS, travelPercent, showTravelProgress } from "./travel_safety.js";
 import { fillAirColumn, emptyChunk, findUnexpectedBlock, queriesReportAir, runTerrainJob, registerTerrainOwnership, registerTerrainRepair } from "./terrain_repair.js";
 /**
  * Space system: Orbital Station + extra planets (Vegeta, Frieza Planet, Yardrat, Kaioshin).
@@ -1988,7 +1988,6 @@ function removeArea(id) {
 // the player waiting for minutes; the full 3x3 (9 chunks in series) still took 45-90 s on the first trip.
 const PLANET_ARRIVAL_RADIUS = 1;
 const ARRIVAL_MARGIN = 8;
-const PROGRESS_TICKS = 100;
 
 async function prepareArea(W, dim, cx, cz, player, timing, landing) {
   const rad = W.kind === "space" ? W.prep : PLANET_ARRIVAL_RADIUS;
@@ -2004,12 +2003,12 @@ async function prepareArea(W, dim, cx, cz, player, timing, landing) {
     // Planets: only the chunks the landing area touches, inside the loaded 3x3 (ARRIVAL_MARGIN < 16).
     const near = (v, c) => chunkOf(v - ARRIVAL_MARGIN) <= c && c <= chunkOf(v + ARRIVAL_MARGIN);
     const chunks = W.kind === "planet" && landing ? offsets(rad).filter(([dx, dz]) => near(landing.x, cx + dx) && near(landing.z, cz + dz)) : offsets(rad);
-    let done = 0, noticeAt = system.currentTick + PROGRESS_TICKS;
+    let done = 0, noticeAt = system.currentTick + TRAVEL_PROGRESS_TICKS;
     const progress = () => {
       done++;
       if (!player || system.currentTick < noticeAt) return;
-      noticeAt = system.currentTick + PROGRESS_TICKS;
-      try { player.sendMessage(tr("dbe.space.progress", { text: String(done) }, { text: String(chunks.length) })); } catch (e) { /* player left */ }
+      noticeAt = system.currentTick + TRAVEL_PROGRESS_TICKS;
+      showTravelProgress(player, "dbe.space.progress", travelPercent(done, chunks.length));
     };
     for (const [dx, dz] of chunks) {
       const nx = cx + dx, nz = cz + dz;

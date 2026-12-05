@@ -1,9 +1,9 @@
-// TEMPORARY measurement for the travel test package (planets and Kaioshin). Not for release.
-// Release: set DU_TRAVEL_TIMING = false (every call becomes a no-op), or delete this file and its imports
-// (grep "travel_timing" / "timing?."). Lines go to the Content Log with the prefix [Timing].
+// Measurement for the travel debug package (planets and Kaioshin). Lines go to the Content Log with the prefix [Timing].
+// Off in the code and in the normal package (every call is a no-op), like CONFIG.DEBUG_PERF / DEBUG_DAMAGE:
+// tools/package-addon.mjs refuses a normal package with it true, and `--debug` turns it on only in the packaged copy.
 import { system } from "@minecraft/server";
 
-export const DU_TRAVEL_TIMING = true;
+export const DU_TRAVEL_TIMING = false;
 
 let serial = 0;
 

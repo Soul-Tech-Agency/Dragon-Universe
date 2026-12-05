@@ -22,6 +22,27 @@ export async function duringTravelPreparation(work) {
     preparingTrips--;
   }
 }
+// Progresso da preparação de uma viagem (decisão do usuário, 05/12): uma linha na actionbar, reescrita no mesmo
+// lugar a cada TRAVEL_PROGRESS_TICKS, com uma porcentagem só (sem contagem de áreas nem coordenadas). Erros, avisos
+// e adiamentos continuam no chat. O "%" vai no argumento para a .lang não precisar escapá-lo.
+export const TRAVEL_PROGRESS_TICKS = 40;
+export const travelPercent = (done, total) => (total > 0 ? Math.max(0, Math.min(100, Math.floor((done * 100) / total))) : 0) + "%";
+// Enquanto a porcentagem está na tela, o HUD de texto da actionbar (k1, core/21_menus.js) não escreve para esse
+// jogador: marca por jogador até o tick X, renovada a cada escrita (2 intervalos, para cobrir o refresh e o 100%).
+const progressUntil = new Map();
+export function showTravelProgress(entity, translate, percent) {
+  try {
+    entity.onScreenDisplay.setActionBar({ translate, with: [percent] });
+    progressUntil.set(entity.id, system.currentTick + 2 * TRAVEL_PROGRESS_TICKS);
+  } catch { /* player left */ }
+}
+export function isTravelProgressShown(entity) {
+  const until = progressUntil.get(entity.id);
+  if (until === undefined) return false;
+  if (system.currentTick < until) return true;
+  progressUntil.delete(entity.id);
+  return false;
+}
 export const travelOrigin = (entity) => ({ dimension: entity.dimension.id, ...entity.location });
 export const physicalDestinationId = (id) => id === "dbe:kaioshin" ? "dbe:kai" : id;
 // Walking away cancels a pending trip; falling or flying vertically while the destination is prepared does not.
