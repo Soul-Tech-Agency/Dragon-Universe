@@ -166,6 +166,11 @@ var hj = class extends cF {
       if (this.dbeEntity instanceof late.hN) {
         let { title: sG } = this.dbeEntity,
           sH = this.getEquippedSkills();
+        // a lista pode encolher (troca de raça, /dbe:removeskill): o índice volta para dentro dela e os slots que
+        // sobraram da lista maior saem do título (as chaves são escritas em sequência a partir do 0).
+        this.selectedSlotIndex = Math.max(0, Math.min(this.selectedSlotIndex, sH.length - 1));
+        for (let sK = sH.length; sG.titlesMap.has("technique_slot_" + sK); sK++) sG.setTitle("technique_slot_" + sK, void 0);
+        sH.length || !sG.titlesMap.has("selected_technique_index") || sG.setTitle("selected_technique_index", void 0);
         sH.length &&
           (sG.setTitle("selected_technique_index", this.selectedSlotIndex),
           sH.forEach(({ id: sI }, sK) => {

@@ -121,6 +121,8 @@ Resto:
 - [ ] Personagem antigo que era Majin e trocou de raça antes desta versão (mundo antigo): ao entrar, a Absorção some
   (aparece no Content Log uma linha "[Race] … removed skills of a previous race: absorption"); o Poder de Cura continua.
   Sair e entrar de novo: nada muda e a linha não aparece de novo.
+- [ ] Barra lateral de técnicas: Majin com a Absorção selecionada como último slot troca para Saiyajin sem sair do
+  mundo: o slot da Absorção some da barra e a seleção fica num slot que existe.
 
 ## 9. Geral
 
