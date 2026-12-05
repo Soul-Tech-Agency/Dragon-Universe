@@ -8,6 +8,7 @@ import { run as checkRefs } from "./check-refs.mjs";
 import { run as checkData } from "./check-data.mjs";
 import { run as checkSyntax } from "./check-syntax.mjs";
 import { run as checkUiProps } from "./check-ui-props.mjs";
+import { run as checkMolangVars } from "./check-molang-vars.mjs";
 
 const CHECKS = [
   ["validate-json", validateJson],
@@ -15,6 +16,7 @@ const CHECKS = [
   ["check-data", checkData],
   ["check-syntax", checkSyntax],
   ["check-ui-props", checkUiProps],
+  ["check-molang-vars", () => checkMolangVars()],
 ];
 
 const results = [];
@@ -32,7 +34,7 @@ for (const [name, fn] of CHECKS) {
 
 console.log("\n=== Resumo ===");
 for (const [name, r] of results) {
-  console.log(`  ${r.failed() ? "FALHOU" : "ok    "}  ${name.padEnd(14)} ${String(r.errors).padStart(3)} erro(s)  ${String(r.warnings).padStart(3)} aviso(s)`);
+  console.log(`  ${r.failed() ? "FALHOU" : "ok    "}  ${name.padEnd(17)} ${String(r.errors).padStart(3)} erro(s)  ${String(r.warnings).padStart(3)} aviso(s)`);
 }
 const failed = results.some(([, r]) => r.failed());
 const total = results.reduce((n, [, r]) => n + r.errors, 0);
