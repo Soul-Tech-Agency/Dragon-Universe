@@ -41,10 +41,47 @@
      "type": "stack_panel",
      "orientation": "vertical",
      "size": ["100%", "100%c"],
+     "collection_name": "form_buttons",
      "controls": [
-      {"row0@du2_select_race.h13": {}},
-      {"pad": {"type": "panel", "size": ["100%", 2]}},
-      {"row1@du2_select_race.h26": {}}
+      {
+       "row0": {
+        "type": "stack_panel",
+        "orientation": "horizontal",
+        "size": ["100%", 16],
+        "controls": [{"b0@du2_select_race.h5": {}}, {"b1@du2_select_race.h10": {}}, {"b2@du2_select_race.h15": {}}]
+       }
+      },
+      {
+       "more": {
+        "type": "panel",
+        "size": ["100%", 18],
+        "collection_index": 23,
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [
+         {
+          "row1": {
+           "type": "stack_panel",
+           "orientation": "horizontal",
+           "size": ["100%", 16],
+           "controls": [{"b3@du2_select_race.h20": {}}, {"b4@du2_select_race.h25": {}}, {"b5@du2_select_race.h30": {}}],
+           "anchor_from": "bottom_middle",
+           "anchor_to": "bottom_middle"
+          }
+         }
+        ]
+       }
+      }
      ]
     }
    },
@@ -68,7 +105,7 @@
            "anchor_to": "left_middle",
            "controls": [
             {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-            {"row@du2_select_race.h28": {}}
+            {"row@du2_select_race.h32": {}}
            ]
           }
          }
@@ -88,7 +125,7 @@
            "anchor_to": "left_middle",
            "controls": [
             {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-            {"row@du2_select_race.h30": {}}
+            {"row@du2_select_race.h34": {}}
            ]
           }
          }
@@ -108,7 +145,7 @@
            "anchor_to": "left_middle",
            "controls": [
             {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-            {"row@du2_select_race.h32": {}}
+            {"row@du2_select_race.h36": {}}
            ]
           }
          }
@@ -138,7 +175,7 @@
      "size": ["100%", "100%c"],
      "collection_name": "form_buttons",
      "clips_children": true,
-     "controls": [{"s@du2_select_race.h33": {}}]
+     "controls": [{"s@du2_select_race.h37": {}}]
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 4]}},
@@ -161,7 +198,7 @@
      "size": ["100%", "100%c"],
      "collection_name": "form_buttons",
      "clips_children": true,
-     "controls": [{"s@du2_select_race.h34": {}}]
+     "controls": [{"s@du2_select_race.h38": {}}]
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 2]}}
@@ -188,11 +225,11 @@
         "size": ["100%", 24],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/title_bar", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h38": {}}
+         {"row@du2_select_race.h42": {}}
         ]
        }
       },
-      {"body": {"type": "panel", "size": ["100%", "fill"], "controls": [{"col@du2_select_race.h75": {}}]}}
+      {"body": {"type": "panel", "size": ["100%", "fill"], "controls": [{"col@du2_select_race.h79": {}}]}}
      ]
     }
    }
@@ -233,7 +270,7 @@
      "size": ["100%", "100%c"],
      "collection_name": "form_buttons",
      "clips_children": true,
-     "controls": [{"s@du2_select_race.h33": {}}]
+     "controls": [{"s@du2_select_race.h37": {}}]
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 5]}},
@@ -255,7 +292,7 @@
      "size": ["100%", "100%c"],
      "collection_name": "form_buttons",
      "clips_children": true,
-     "controls": [{"s@du2_select_race.h34": {}}]
+     "controls": [{"s@du2_select_race.h38": {}}]
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 2]}}
@@ -282,7 +319,7 @@
         "size": ["100%", 20],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/title_bar", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h76": {}}
+         {"row@du2_select_race.h80": {}}
         ]
        }
       },
@@ -297,7 +334,7 @@
            "orientation": "horizontal",
            "size": ["100%", "100%"],
            "controls": [
-            {"preview@du2_select_race.h78": {}},
+            {"preview@du2_select_race.h82": {}},
             {
              "cell": {
               "type": "panel",
@@ -316,7 +353,7 @@
              }
             },
             {
-             "info": {"type": "panel", "size": ["fill", "100%"], "controls": [{"in@du2_select_race.h123": {}}]}
+             "info": {"type": "panel", "size": ["fill", "100%"], "controls": [{"in@du2_select_race.h132": {}}]}
             }
            ]
           }
@@ -573,6 +610,46 @@
  },
  "h5": {
   "type": "collection_panel",
+  "size": ["33.33%", 16],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 20,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h4": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h6": {
+  "type": "collection_panel",
   "size": [9, 9],
   "collection_name": "form_buttons",
   "controls": [
@@ -704,7 +781,7 @@
    }
   ]
  },
- "h6": {
+ "h7": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 21,
@@ -745,7 +822,7 @@
    }
   ]
  },
- "h7": {
+ "h8": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 27,
@@ -786,20 +863,20 @@
    }
   ]
  },
- "h8": {
+ "h9": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h5": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h6": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h6": {}}]
+     "controls": [{"s@du2_select_race.h7": {}}]
     }
    },
    {
@@ -807,13 +884,53 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h7": {}}]
+     "controls": [{"s@du2_select_race.h8": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h9": {
+ "h10": {
+  "type": "collection_panel",
+  "size": ["33.33%", 16],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 21,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h9": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h11": {
   "type": "collection_panel",
   "size": [9, 9],
   "collection_name": "form_buttons",
@@ -946,7 +1063,7 @@
    }
   ]
  },
- "h10": {
+ "h12": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 22,
@@ -987,7 +1104,7 @@
    }
   ]
  },
- "h11": {
+ "h13": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 28,
@@ -1028,20 +1145,20 @@
    }
   ]
  },
- "h12": {
+ "h14": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h9": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h11": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h10": {}}]
+     "controls": [{"s@du2_select_race.h12": {}}]
     }
    },
    {
@@ -1049,43 +1166,34 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h11": {}}]
+     "controls": [{"s@du2_select_race.h13": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h13": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", 16],
+ "h15": {
+  "type": "collection_panel",
+  "size": ["33.33%", 16],
+  "collection_name": "form_buttons",
   "controls": [
    {
-    "b0": {
+    "s": {
      "type": "panel",
-     "size": ["33.33%", 16],
-     "bindings": null,
-     "controls": [
+     "size": ["100%", "100%"],
+     "collection_index": 22,
+     "bindings": [
       {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h4": {}}
-        ]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
       }
-     ]
-    }
-   },
-   {
-    "b1": {
-     "type": "panel",
-     "size": ["33.33%", 16],
-     "bindings": null,
+     ],
      "controls": [
       {
        "chip": {
@@ -1095,28 +1203,7 @@
         "anchor_to": "left_middle",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h8": {}}
-        ]
-       }
-      }
-     ]
-    }
-   },
-   {
-    "b2": {
-     "type": "panel",
-     "size": ["33.33%", 16],
-     "bindings": null,
-     "controls": [
-      {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h12": {}}
+         {"row@du2_select_race.h14": {}}
         ]
        }
       }
@@ -1125,7 +1212,7 @@
    }
   ]
  },
- "h14": {
+ "h16": {
   "type": "collection_panel",
   "size": [9, 9],
   "collection_name": "form_buttons",
@@ -1258,7 +1345,7 @@
    }
   ]
  },
- "h15": {
+ "h17": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 23,
@@ -1299,7 +1386,7 @@
    }
   ]
  },
- "h16": {
+ "h18": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 29,
@@ -1340,20 +1427,20 @@
    }
   ]
  },
- "h17": {
+ "h19": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h14": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h16": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h15": {}}]
+     "controls": [{"s@du2_select_race.h17": {}}]
     }
    },
    {
@@ -1361,13 +1448,53 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h16": {}}]
+     "controls": [{"s@du2_select_race.h18": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h18": {
+ "h20": {
+  "type": "collection_panel",
+  "size": ["33.33%", 16],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 23,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h19": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h21": {
   "type": "collection_panel",
   "size": [9, 9],
   "collection_name": "form_buttons",
@@ -1500,7 +1627,7 @@
    }
   ]
  },
- "h19": {
+ "h22": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 24,
@@ -1541,7 +1668,7 @@
    }
   ]
  },
- "h20": {
+ "h23": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 30,
@@ -1582,20 +1709,20 @@
    }
   ]
  },
- "h21": {
+ "h24": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h18": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h21": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h19": {}}]
+     "controls": [{"s@du2_select_race.h22": {}}]
     }
    },
    {
@@ -1603,13 +1730,53 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h20": {}}]
+     "controls": [{"s@du2_select_race.h23": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h22": {
+ "h25": {
+  "type": "collection_panel",
+  "size": ["33.33%", 16],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 24,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h24": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h26": {
   "type": "collection_panel",
   "size": [9, 9],
   "collection_name": "form_buttons",
@@ -1742,7 +1909,7 @@
    }
   ]
  },
- "h23": {
+ "h27": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 25,
@@ -1783,7 +1950,7 @@
    }
   ]
  },
- "h24": {
+ "h28": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 31,
@@ -1824,20 +1991,20 @@
    }
   ]
  },
- "h25": {
+ "h29": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h22": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h26": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h23": {}}]
+     "controls": [{"s@du2_select_race.h27": {}}]
     }
    },
    {
@@ -1845,43 +2012,34 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h24": {}}]
+     "controls": [{"s@du2_select_race.h28": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h26": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", 16],
+ "h30": {
+  "type": "collection_panel",
+  "size": ["33.33%", 16],
+  "collection_name": "form_buttons",
   "controls": [
    {
-    "b3": {
+    "s": {
      "type": "panel",
-     "size": ["33.33%", 16],
-     "bindings": null,
-     "controls": [
+     "size": ["100%", "100%"],
+     "collection_index": 25,
+     "bindings": [
       {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h17": {}}
-        ]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
       }
-     ]
-    }
-   },
-   {
-    "b4": {
-     "type": "panel",
-     "size": ["33.33%", 16],
-     "bindings": null,
+     ],
      "controls": [
       {
        "chip": {
@@ -1891,28 +2049,7 @@
         "anchor_to": "left_middle",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h21": {}}
-        ]
-       }
-      }
-     ]
-    }
-   },
-   {
-    "b5": {
-     "type": "panel",
-     "size": ["33.33%", 16],
-     "bindings": null,
-     "controls": [
-      {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h25": {}}
+         {"row@du2_select_race.h29": {}}
         ]
        }
       }
@@ -1921,7 +2058,7 @@
    }
   ]
  },
- "h27": {
+ "h31": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 13,
@@ -1961,7 +2098,7 @@
    }
   ]
  },
- "h28": {
+ "h32": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2014,13 +2151,13 @@
      "type": "collection_panel",
      "size": [28, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h27": {}}]
+     "controls": [{"s@du2_select_race.h31": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [4, "100%"]}}
   ]
  },
- "h29": {
+ "h33": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 14,
@@ -2060,7 +2197,7 @@
    }
   ]
  },
- "h30": {
+ "h34": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2113,13 +2250,13 @@
      "type": "collection_panel",
      "size": [28, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h29": {}}]
+     "controls": [{"s@du2_select_race.h33": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [4, "100%"]}}
   ]
  },
- "h31": {
+ "h35": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 15,
@@ -2159,7 +2296,7 @@
    }
   ]
  },
- "h32": {
+ "h36": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2212,13 +2349,13 @@
      "type": "collection_panel",
      "size": [28, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h31": {}}]
+     "controls": [{"s@du2_select_race.h35": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [4, "100%"]}}
   ]
  },
- "h33": {
+ "h37": {
   "type": "panel",
   "size": ["100%", "100%c"],
   "collection_index": 16,
@@ -2257,7 +2394,7 @@
    }
   ]
  },
- "h34": {
+ "h38": {
   "type": "panel",
   "size": ["100%", "100%c"],
   "collection_index": 17,
@@ -2296,7 +2433,7 @@
    }
   ]
  },
- "h35": {
+ "h39": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2362,7 +2499,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h36": {
+ "h40": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2428,7 +2565,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h37": {
+ "h41": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2494,7 +2631,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h38": {
+ "h42": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2523,7 +2660,7 @@
         "anchor_to": "center",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/pill_gold", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h35": {}}
+         {"row@du2_select_race.h39": {}}
         ]
        }
       }
@@ -2560,7 +2697,7 @@
         "anchor_to": "center",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/pill_dark", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h36": {}}
+         {"row@du2_select_race.h40": {}}
         ]
        }
       }
@@ -2597,7 +2734,7 @@
         "anchor_to": "center",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/pill_dark", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h37": {}}
+         {"row@du2_select_race.h41": {}}
         ]
        }
       }
@@ -2615,7 +2752,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h39": {
+ "h43": {
   "type": "image",
   "texture": "",
   "size": [12, 12],
@@ -2645,7 +2782,7 @@
    }
   ]
  },
- "h40": {
+ "h44": {
   "type": "image",
   "texture": "",
   "size": [12, 12],
@@ -2675,7 +2812,7 @@
    }
   ]
  },
- "h41": {
+ "h45": {
   "type": "panel",
   "size": [16, 16],
   "controls": [
@@ -2717,13 +2854,13 @@
      ]
     }
    },
-   {"i_off@du2_select_race.h39": {}},
-   {"i_on@du2_select_race.h40": {}}
+   {"i_off@du2_select_race.h43": {}},
+   {"i_on@du2_select_race.h44": {}}
   ],
   "anchor_from": "center",
   "anchor_to": "center"
  },
- "h42": {
+ "h46": {
   "type": "label",
   "text": "#du2_text",
   "size": ["100%", 10],
@@ -2750,7 +2887,7 @@
    }
   ]
  },
- "h43": {
+ "h47": {
   "type": "panel",
   "size": ["100% - 4px", 9],
   "clips_children": true,
@@ -2786,13 +2923,13 @@
         ]
        }
       },
-      {"on@du2_select_race.h42": {}}
+      {"on@du2_select_race.h46": {}}
      ]
     }
    }
   ]
  },
- "h44": {
+ "h48": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -2841,15 +2978,15 @@
      "size": ["100%", "100%"],
      "controls": [
       {"pad": {"type": "panel", "size": ["100%", 3]}},
-      {"cell": {"type": "panel", "size": ["100%", 16], "controls": [{"x@du2_select_race.h41": {}}]}},
+      {"cell": {"type": "panel", "size": ["100%", 16], "controls": [{"x@du2_select_race.h45": {}}]}},
       {"pad": {"type": "panel", "size": ["100%", 2]}},
-      {"name@du2_select_race.h43": {}}
+      {"name@du2_select_race.h47": {}}
      ]
     }
    }
   ]
  },
- "h45": {
+ "h49": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -2898,15 +3035,15 @@
      "size": ["100%", "100%"],
      "controls": [
       {"pad": {"type": "panel", "size": ["100%", 3]}},
-      {"cell": {"type": "panel", "size": ["100%", 16], "controls": [{"x@du2_select_race.h41": {}}]}},
+      {"cell": {"type": "panel", "size": ["100%", 16], "controls": [{"x@du2_select_race.h45": {}}]}},
       {"pad": {"type": "panel", "size": ["100%", 2]}},
-      {"name@du2_select_race.h43": {}}
+      {"name@du2_select_race.h47": {}}
      ]
     }
    }
   ]
  },
- "h46": {
+ "h50": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -2955,15 +3092,15 @@
      "size": ["100%", "100%"],
      "controls": [
       {"pad": {"type": "panel", "size": ["100%", 3]}},
-      {"cell": {"type": "panel", "size": ["100%", 16], "controls": [{"x@du2_select_race.h41": {}}]}},
+      {"cell": {"type": "panel", "size": ["100%", 16], "controls": [{"x@du2_select_race.h45": {}}]}},
       {"pad": {"type": "panel", "size": ["100%", 2]}},
-      {"name@du2_select_race.h43": {}}
+      {"name@du2_select_race.h47": {}}
      ]
     }
    }
   ]
  },
- "h47@common.button": {
+ "h51@common.button": {
   "size": [56, 34],
   "collection_index": 4,
   "$pressed_button_name": "button.form_button_click",
@@ -2971,113 +3108,9 @@
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h48@common.button": {
-  "size": [56, 34],
-  "collection_index": 5,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h49@common.button": {
-  "size": [56, 34],
-  "collection_index": 6,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h50@common.button": {
-  "size": [56, 34],
-  "collection_index": 7,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h51@common.button": {
-  "size": [56, 34],
-  "collection_index": 8,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -3095,15 +3128,15 @@
  },
  "h52@common.button": {
   "size": [56, 34],
-  "collection_index": 9,
+  "collection_index": 5,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -3121,15 +3154,15 @@
  },
  "h53@common.button": {
   "size": [56, 34],
-  "collection_index": 10,
+  "collection_index": 6,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -3147,15 +3180,15 @@
  },
  "h54@common.button": {
   "size": [56, 34],
-  "collection_index": 11,
+  "collection_index": 7,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h44": {}},
-   {"hover@du2_select_race.h45": {}},
-   {"pressed@du2_select_race.h46": {}}
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -3171,7 +3204,111 @@
    }
   ]
  },
- "h55": {
+ "h55@common.button": {
+  "size": [56, 34],
+  "collection_index": 8,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h56@common.button": {
+  "size": [56, 34],
+  "collection_index": 9,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h57@common.button": {
+  "size": [56, 34],
+  "collection_index": 10,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h58@common.button": {
+  "size": [56, 34],
+  "collection_index": 11,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h48": {}},
+   {"hover@du2_select_race.h49": {}},
+   {"pressed@du2_select_race.h50": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h59": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%c", 34],
@@ -3179,24 +3316,24 @@
   "anchor_from": "center",
   "anchor_to": "center",
   "controls": [
-   {"race_0@du2_select_race.h47": {}},
+   {"race_0@du2_select_race.h51": {}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"race_1@du2_select_race.h48": {}},
+   {"race_1@du2_select_race.h52": {}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"race_2@du2_select_race.h49": {}},
+   {"race_2@du2_select_race.h53": {}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"race_3@du2_select_race.h50": {}},
+   {"race_3@du2_select_race.h54": {}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"race_4@du2_select_race.h51": {}},
+   {"race_4@du2_select_race.h55": {}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"race_5@du2_select_race.h52": {}},
+   {"race_5@du2_select_race.h56": {}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"race_6@du2_select_race.h53": {}},
+   {"race_6@du2_select_race.h57": {}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"race_7@du2_select_race.h54": {}}
+   {"race_7@du2_select_race.h58": {}}
   ]
  },
- "h56@common.button": {
+ "h60@common.button": {
   "size": [20, 30],
   "collection_index": 0,
   "$pressed_button_name": "button.form_button_click",
@@ -3270,7 +3407,7 @@
    }
   ]
  },
- "h57@common.button": {
+ "h61@common.button": {
   "size": [20, 30],
   "collection_index": 3,
   "$pressed_button_name": "button.form_button_click",
@@ -3344,7 +3481,7 @@
    }
   ]
  },
- "h58": {
+ "h62": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 18,
@@ -3385,7 +3522,7 @@
    }
   ]
  },
- "h59": {
+ "h63": {
   "type": "panel",
   "size": [136, "100%"],
   "clips_children": true,
@@ -3408,7 +3545,7 @@
      "type": "collection_panel",
      "size": [20, 30],
      "collection_name": "form_buttons",
-     "controls": [{"b@du2_select_race.h56": {}}],
+     "controls": [{"b@du2_select_race.h60": {}}],
      "anchor_from": "left_middle",
      "anchor_to": "left_middle",
      "offset": [4, 0],
@@ -3420,7 +3557,7 @@
      "type": "collection_panel",
      "size": [20, 30],
      "collection_name": "form_buttons",
-     "controls": [{"b@du2_select_race.h57": {}}],
+     "controls": [{"b@du2_select_race.h61": {}}],
      "anchor_from": "right_middle",
      "anchor_to": "right_middle",
      "offset": [-4, 0],
@@ -3457,7 +3594,7 @@
         "type": "collection_panel",
         "size": ["100% - 4px", "100%"],
         "collection_name": "form_buttons",
-        "controls": [{"s@du2_select_race.h58": {}}]
+        "controls": [{"s@du2_select_race.h62": {}}]
        }
       }
      ]
@@ -3465,7 +3602,7 @@
    }
   ]
  },
- "h60": {
+ "h64": {
   "type": "panel",
   "size": [18, 18],
   "anchor_from": "center",
@@ -3506,7 +3643,7 @@
    }
   ]
  },
- "h61": {
+ "h65": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 19,
@@ -3528,7 +3665,7 @@
     "t": {
      "type": "label",
      "text": "#form_button_text",
-     "size": ["100%", 10],
+     "size": ["100%", 12],
      "color": [1.0, 1.0, 1.0],
      "font_type": "MinecraftTen",
      "shadow": false,
@@ -3547,7 +3684,7 @@
    }
   ]
  },
- "h62": {
+ "h66": {
   "type": "label",
   "text": "#du2_text",
   "size": ["100%", 10],
@@ -3575,7 +3712,7 @@
   "anchor_from": "left_middle",
   "anchor_to": "left_middle"
  },
- "h63": {
+ "h67": {
   "type": "panel",
   "size": ["100%", 10],
   "anchor_from": "left_middle",
@@ -3606,10 +3743,10 @@
      "anchor_to": "left_middle"
     }
    },
-   {"on@du2_select_race.h62": {}}
+   {"on@du2_select_race.h66": {}}
   ]
  },
- "h64": {
+ "h68": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -3646,7 +3783,7 @@
         "type": "panel",
         "size": [50, "100%"],
         "clips_children": true,
-        "controls": [{"l@du2_select_race.h63": {}}]
+        "controls": [{"l@du2_select_race.h67": {}}]
        }
       }
      ]
@@ -3654,7 +3791,7 @@
    }
   ]
  },
- "h65": {
+ "h69": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -3691,7 +3828,7 @@
         "type": "panel",
         "size": [50, "100%"],
         "clips_children": true,
-        "controls": [{"l@du2_select_race.h63": {}}]
+        "controls": [{"l@du2_select_race.h67": {}}]
        }
       }
      ]
@@ -3699,7 +3836,7 @@
    }
   ]
  },
- "h66": {
+ "h70": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -3736,7 +3873,7 @@
         "type": "panel",
         "size": [50, "100%"],
         "clips_children": true,
-        "controls": [{"l@du2_select_race.h63": {}}]
+        "controls": [{"l@du2_select_race.h67": {}}]
        }
       }
      ]
@@ -3744,7 +3881,7 @@
    }
   ]
  },
- "h67@common.button": {
+ "h71@common.button": {
   "size": [84, 22],
   "collection_index": 2,
   "$pressed_button_name": "button.form_button_click",
@@ -3752,9 +3889,9 @@
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h64": {}},
-   {"hover@du2_select_race.h65": {}},
-   {"pressed@du2_select_race.h66": {}}
+   {"default@du2_select_race.h68": {}},
+   {"hover@du2_select_race.h69": {}},
+   {"pressed@du2_select_race.h70": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -3770,7 +3907,7 @@
    }
   ]
  },
- "h68": {
+ "h72": {
   "type": "label",
   "text": "#du2_text",
   "size": ["100%", 10],
@@ -3798,7 +3935,7 @@
   "anchor_from": "center",
   "anchor_to": "center"
  },
- "h69": {
+ "h73": {
   "type": "panel",
   "size": ["100%", 10],
   "anchor_from": "center",
@@ -3829,10 +3966,10 @@
      "anchor_to": "center"
     }
    },
-   {"on@du2_select_race.h68": {}}
+   {"on@du2_select_race.h72": {}}
   ]
  },
- "h70": {
+ "h74": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -3849,7 +3986,7 @@
         "type": "panel",
         "size": ["fill", "100%"],
         "clips_children": true,
-        "controls": [{"l@du2_select_race.h69": {}}]
+        "controls": [{"l@du2_select_race.h73": {}}]
        }
       },
       {"pad": {"type": "panel", "size": [3, "100%"]}},
@@ -3877,7 +4014,7 @@
    }
   ]
  },
- "h71": {
+ "h75": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -3894,7 +4031,7 @@
         "type": "panel",
         "size": ["fill", "100%"],
         "clips_children": true,
-        "controls": [{"l@du2_select_race.h69": {}}]
+        "controls": [{"l@du2_select_race.h73": {}}]
        }
       },
       {"pad": {"type": "panel", "size": [3, "100%"]}},
@@ -3922,7 +4059,7 @@
    }
   ]
  },
- "h72": {
+ "h76": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -3939,7 +4076,7 @@
         "type": "panel",
         "size": ["fill", "100%"],
         "clips_children": true,
-        "controls": [{"l@du2_select_race.h69": {}}]
+        "controls": [{"l@du2_select_race.h73": {}}]
        }
       },
       {"pad": {"type": "panel", "size": [3, "100%"]}},
@@ -3967,7 +4104,7 @@
    }
   ]
  },
- "h73@common.button": {
+ "h77@common.button": {
   "size": [150, 22],
   "collection_index": 1,
   "$pressed_button_name": "button.form_button_click",
@@ -3975,9 +4112,9 @@
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h70": {}},
-   {"hover@du2_select_race.h71": {}},
-   {"pressed@du2_select_race.h72": {}}
+   {"default@du2_select_race.h74": {}},
+   {"hover@du2_select_race.h75": {}},
+   {"pressed@du2_select_race.h76": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -3993,7 +4130,7 @@
    }
   ]
  },
- "h74": {
+ "h78": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100% - 12px", "100% - 10px"],
@@ -4006,14 +4143,14 @@
      "orientation": "horizontal",
      "size": ["100%", 20],
      "controls": [
-      {"icon": {"type": "panel", "size": [20, "100%"], "controls": [{"box@du2_select_race.h60": {}}]}},
+      {"icon": {"type": "panel", "size": [20, "100%"], "controls": [{"box@du2_select_race.h64": {}}]}},
       {"pad": {"type": "panel", "size": [5, "100%"]}},
       {
        "name": {
         "type": "collection_panel",
         "size": ["fill", "100%"],
         "collection_name": "form_buttons",
-        "controls": [{"s@du2_select_race.h61": {}}]
+        "controls": [{"s@du2_select_race.h65": {}}]
        }
       }
      ]
@@ -4054,7 +4191,7 @@
         "type": "collection_panel",
         "size": [84, 22],
         "collection_name": "form_buttons",
-        "controls": [{"b@du2_select_race.h67": {}}]
+        "controls": [{"b@du2_select_race.h71": {}}]
        }
       },
       {"pad": {"type": "panel", "size": [6, "100%"]}},
@@ -4063,7 +4200,7 @@
         "type": "collection_panel",
         "size": [150, 22],
         "collection_name": "form_buttons",
-        "controls": [{"b@du2_select_race.h73": {}}]
+        "controls": [{"b@du2_select_race.h77": {}}]
        }
       }
      ]
@@ -4071,7 +4208,7 @@
    }
   ]
  },
- "h75": {
+ "h79": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100%", "100%"],
@@ -4082,7 +4219,7 @@
      "size": ["100%", 40],
      "controls": [
       {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-      {"cards@du2_select_race.h55": {}}
+      {"cards@du2_select_race.h59": {}}
      ]
     }
    },
@@ -4092,7 +4229,7 @@
      "orientation": "horizontal",
      "size": ["100%", "fill"],
      "controls": [
-      {"preview@du2_select_race.h59": {}},
+      {"preview@du2_select_race.h63": {}},
       {
        "cell": {
         "type": "panel",
@@ -4110,13 +4247,13 @@
         ]
        }
       },
-      {"info": {"type": "panel", "size": ["fill", "100%"], "controls": [{"in@du2_select_race.h74": {}}]}}
+      {"info": {"type": "panel", "size": ["fill", "100%"], "controls": [{"in@du2_select_race.h78": {}}]}}
      ]
     }
    }
   ]
  },
- "h76": {
+ "h80": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -4175,7 +4312,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h77": {
+ "h81": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 18,
@@ -4215,7 +4352,7 @@
    }
   ]
  },
- "h78": {
+ "h82": {
   "type": "panel",
   "size": [118, "100%"],
   "clips_children": true,
@@ -4238,7 +4375,7 @@
      "type": "collection_panel",
      "size": [20, 30],
      "collection_name": "form_buttons",
-     "controls": [{"b@du2_select_race.h56": {}}],
+     "controls": [{"b@du2_select_race.h60": {}}],
      "anchor_from": "left_middle",
      "anchor_to": "left_middle",
      "offset": [4, 0],
@@ -4250,7 +4387,7 @@
      "type": "collection_panel",
      "size": [20, 30],
      "collection_name": "form_buttons",
-     "controls": [{"b@du2_select_race.h57": {}}],
+     "controls": [{"b@du2_select_race.h61": {}}],
      "anchor_from": "right_middle",
      "anchor_to": "right_middle",
      "offset": [-4, 0],
@@ -4271,7 +4408,7 @@
         "type": "collection_panel",
         "size": ["100%", "100%"],
         "collection_name": "form_buttons",
-        "controls": [{"s@du2_select_race.h77": {}}]
+        "controls": [{"s@du2_select_race.h81": {}}]
        }
       }
      ]
@@ -4279,7 +4416,7 @@
    }
   ]
  },
- "h79": {
+ "h83": {
   "type": "image",
   "texture": "",
   "size": [15, 15],
@@ -4309,7 +4446,7 @@
    }
   ]
  },
- "h80": {
+ "h84": {
   "type": "image",
   "texture": "",
   "size": [15, 15],
@@ -4339,7 +4476,7 @@
    }
   ]
  },
- "h81": {
+ "h85": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -4381,11 +4518,11 @@
      ]
     }
    },
-   {"i_off@du2_select_race.h79": {}},
-   {"i_on@du2_select_race.h80": {}}
+   {"i_off@du2_select_race.h83": {}},
+   {"i_on@du2_select_race.h84": {}}
   ]
  },
- "h82": {
+ "h86": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -4427,11 +4564,11 @@
      ]
     }
    },
-   {"i_off@du2_select_race.h79": {}},
-   {"i_on@du2_select_race.h80": {}}
+   {"i_off@du2_select_race.h83": {}},
+   {"i_on@du2_select_race.h84": {}}
   ]
  },
- "h83": {
+ "h87": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -4473,11 +4610,11 @@
      ]
     }
    },
-   {"i_off@du2_select_race.h79": {}},
-   {"i_on@du2_select_race.h80": {}}
+   {"i_off@du2_select_race.h83": {}},
+   {"i_on@du2_select_race.h84": {}}
   ]
  },
- "h84@common.button": {
+ "h88@common.button": {
   "size": [24, 24],
   "collection_index": 4,
   "$pressed_button_name": "button.form_button_click",
@@ -4485,113 +4622,9 @@
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h85@common.button": {
-  "size": [24, 24],
-  "collection_index": 5,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h86@common.button": {
-  "size": [24, 24],
-  "collection_index": 6,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h87@common.button": {
-  "size": [24, 24],
-  "collection_index": 7,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
-  ],
-  "bindings": [
-   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h88@common.button": {
-  "size": [24, 24],
-  "collection_index": 8,
-  "$pressed_button_name": "button.form_button_click",
-  "default_control": "default",
-  "hover_control": "hover",
-  "pressed_control": "pressed",
-  "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -4609,15 +4642,15 @@
  },
  "h89@common.button": {
   "size": [24, 24],
-  "collection_index": 9,
+  "collection_index": 5,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -4635,15 +4668,15 @@
  },
  "h90@common.button": {
   "size": [24, 24],
-  "collection_index": 10,
+  "collection_index": 6,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -4661,15 +4694,15 @@
  },
  "h91@common.button": {
   "size": [24, 24],
-  "collection_index": 11,
+  "collection_index": 7,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h81": {}},
-   {"hover@du2_select_race.h82": {}},
-   {"pressed@du2_select_race.h83": {}}
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -4685,7 +4718,111 @@
    }
   ]
  },
- "h92": {
+ "h92@common.button": {
+  "size": [24, 24],
+  "collection_index": 8,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h93@common.button": {
+  "size": [24, 24],
+  "collection_index": 9,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h94@common.button": {
+  "size": [24, 24],
+  "collection_index": 10,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h95@common.button": {
+  "size": [24, 24],
+  "collection_index": 11,
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {"default@du2_select_race.h85": {}},
+   {"hover@du2_select_race.h86": {}},
+   {"pressed@du2_select_race.h87": {}}
+  ],
+  "bindings": [
+   {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "h96": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%c", 24],
@@ -4693,24 +4830,24 @@
   "anchor_from": "left_middle",
   "anchor_to": "left_middle",
   "controls": [
-   {"race_0@du2_select_race.h84": {}},
+   {"race_0@du2_select_race.h88": {}},
    {"pad": {"type": "panel", "size": [2, "100%"]}},
-   {"race_1@du2_select_race.h85": {}},
+   {"race_1@du2_select_race.h89": {}},
    {"pad": {"type": "panel", "size": [2, "100%"]}},
-   {"race_2@du2_select_race.h86": {}},
+   {"race_2@du2_select_race.h90": {}},
    {"pad": {"type": "panel", "size": [2, "100%"]}},
-   {"race_3@du2_select_race.h87": {}},
+   {"race_3@du2_select_race.h91": {}},
    {"pad": {"type": "panel", "size": [2, "100%"]}},
-   {"race_4@du2_select_race.h88": {}},
+   {"race_4@du2_select_race.h92": {}},
    {"pad": {"type": "panel", "size": [2, "100%"]}},
-   {"race_5@du2_select_race.h89": {}},
+   {"race_5@du2_select_race.h93": {}},
    {"pad": {"type": "panel", "size": [2, "100%"]}},
-   {"race_6@du2_select_race.h90": {}},
+   {"race_6@du2_select_race.h94": {}},
    {"pad": {"type": "panel", "size": [2, "100%"]}},
-   {"race_7@du2_select_race.h91": {}}
+   {"race_7@du2_select_race.h95": {}}
   ]
  },
- "h93": {
+ "h97": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 19,
@@ -4750,7 +4887,7 @@
    }
   ]
  },
- "h94": {
+ "h98": {
   "type": "panel",
   "size": ["100%", "100%c"],
   "collection_index": 12,
@@ -4789,7 +4926,7 @@
    }
   ]
  },
- "h95": {
+ "h99": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 20,
@@ -4829,7 +4966,7 @@
    }
   ]
  },
- "h96": {
+ "h100": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 26,
@@ -4869,7 +5006,7 @@
    }
   ]
  },
- "h97": {
+ "h101": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -4882,7 +5019,7 @@
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h95": {}}]
+     "controls": [{"s@du2_select_race.h99": {}}]
     }
    },
    {
@@ -4890,13 +5027,53 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h96": {}}]
+     "controls": [{"s@du2_select_race.h100": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h98": {
+ "h102": {
+  "type": "collection_panel",
+  "size": ["33.33%", 15],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 20,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h101": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h103": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 21,
@@ -4936,7 +5113,7 @@
    }
   ]
  },
- "h99": {
+ "h104": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 27,
@@ -4976,20 +5153,20 @@
    }
   ]
  },
- "h100": {
+ "h105": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h5": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h6": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h98": {}}]
+     "controls": [{"s@du2_select_race.h103": {}}]
     }
    },
    {
@@ -4997,13 +5174,53 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h99": {}}]
+     "controls": [{"s@du2_select_race.h104": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h101": {
+ "h106": {
+  "type": "collection_panel",
+  "size": ["33.33%", 15],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 21,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h105": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h107": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 22,
@@ -5043,7 +5260,7 @@
    }
   ]
  },
- "h102": {
+ "h108": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 28,
@@ -5083,20 +5300,20 @@
    }
   ]
  },
- "h103": {
+ "h109": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h9": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h11": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["fill", "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h101": {}}]
+     "controls": [{"s@du2_select_race.h107": {}}]
     }
    },
    {
@@ -5104,43 +5321,34 @@
      "type": "collection_panel",
      "size": [26, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h102": {}}]
+     "controls": [{"s@du2_select_race.h108": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h104": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", 15],
+ "h110": {
+  "type": "collection_panel",
+  "size": ["33.33%", 15],
+  "collection_name": "form_buttons",
   "controls": [
    {
-    "b0": {
+    "s": {
      "type": "panel",
-     "size": ["33.33%", 15],
-     "bindings": null,
-     "controls": [
+     "size": ["100%", "100%"],
+     "collection_index": 22,
+     "bindings": [
       {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h97": {}}
-        ]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
       }
-     ]
-    }
-   },
-   {
-    "b1": {
-     "type": "panel",
-     "size": ["33.33%", 15],
-     "bindings": null,
+     ],
      "controls": [
       {
        "chip": {
@@ -5150,28 +5358,7 @@
         "anchor_to": "left_middle",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h100": {}}
-        ]
-       }
-      }
-     ]
-    }
-   },
-   {
-    "b2": {
-     "type": "panel",
-     "size": ["33.33%", 15],
-     "bindings": null,
-     "controls": [
-      {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h103": {}}
+         {"row@du2_select_race.h109": {}}
         ]
        }
       }
@@ -5180,7 +5367,7 @@
    }
   ]
  },
- "h105": {
+ "h111": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 23,
@@ -5220,224 +5407,10 @@
    }
   ]
  },
- "h106": {
-  "type": "panel",
-  "size": ["100%", "100% + 4px"],
-  "collection_index": 29,
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ],
-  "clips_children": true,
-  "controls": [
-   {
-    "t": {
-     "type": "label",
-     "text": "#form_button_text",
-     "size": ["100%", 10],
-     "color": [0.965, 0.725, 0.263],
-     "font_type": "smooth",
-     "shadow": false,
-     "text_alignment": "right",
-     "anchor_from": "left_middle",
-     "anchor_to": "left_middle",
-     "bindings": [
-      {
-       "binding_type": "collection",
-       "binding_collection_name": "form_buttons",
-       "binding_name": "#form_button_text"
-      }
-     ]
-    }
-   }
-  ]
- },
- "h107": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", "100%"],
-  "controls": [
-   {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h14": {}}]}},
-   {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {
-    "name": {
-     "type": "collection_panel",
-     "size": ["fill", "100%"],
-     "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h105": {}}]
-    }
-   },
-   {
-    "val": {
-     "type": "collection_panel",
-     "size": [26, "100%"],
-     "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h106": {}}]
-    }
-   },
-   {"pad": {"type": "panel", "size": [5, "100%"]}}
-  ]
- },
- "h108": {
-  "type": "panel",
-  "size": ["100%", "100% + 4px"],
-  "collection_index": 24,
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ],
-  "clips_children": true,
-  "controls": [
-   {
-    "t": {
-     "type": "label",
-     "text": "#form_button_text",
-     "size": ["100%", 10],
-     "color": [0.902, 0.925, 0.969],
-     "font_type": "smooth",
-     "shadow": false,
-     "text_alignment": "left",
-     "anchor_from": "left_middle",
-     "anchor_to": "left_middle",
-     "bindings": [
-      {
-       "binding_type": "collection",
-       "binding_collection_name": "form_buttons",
-       "binding_name": "#form_button_text"
-      }
-     ]
-    }
-   }
-  ]
- },
- "h109": {
-  "type": "panel",
-  "size": ["100%", "100% + 4px"],
-  "collection_index": 30,
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ],
-  "clips_children": true,
-  "controls": [
-   {
-    "t": {
-     "type": "label",
-     "text": "#form_button_text",
-     "size": ["100%", 10],
-     "color": [0.965, 0.725, 0.263],
-     "font_type": "smooth",
-     "shadow": false,
-     "text_alignment": "right",
-     "anchor_from": "left_middle",
-     "anchor_to": "left_middle",
-     "bindings": [
-      {
-       "binding_type": "collection",
-       "binding_collection_name": "form_buttons",
-       "binding_name": "#form_button_text"
-      }
-     ]
-    }
-   }
-  ]
- },
- "h110": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", "100%"],
-  "controls": [
-   {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h18": {}}]}},
-   {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {
-    "name": {
-     "type": "collection_panel",
-     "size": ["fill", "100%"],
-     "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h108": {}}]
-    }
-   },
-   {
-    "val": {
-     "type": "collection_panel",
-     "size": [26, "100%"],
-     "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h109": {}}]
-    }
-   },
-   {"pad": {"type": "panel", "size": [5, "100%"]}}
-  ]
- },
- "h111": {
-  "type": "panel",
-  "size": ["100%", "100% + 4px"],
-  "collection_index": 25,
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
-    "target_property_name": "#visible"
-   }
-  ],
-  "clips_children": true,
-  "controls": [
-   {
-    "t": {
-     "type": "label",
-     "text": "#form_button_text",
-     "size": ["100%", 10],
-     "color": [0.902, 0.925, 0.969],
-     "font_type": "smooth",
-     "shadow": false,
-     "text_alignment": "left",
-     "anchor_from": "left_middle",
-     "anchor_to": "left_middle",
-     "bindings": [
-      {
-       "binding_type": "collection",
-       "binding_collection_name": "form_buttons",
-       "binding_name": "#form_button_text"
-      }
-     ]
-    }
-   }
-  ]
- },
  "h112": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
-  "collection_index": 31,
+  "collection_index": 29,
   "bindings": [
    {
     "binding_type": "collection",
@@ -5480,7 +5453,7 @@
   "size": ["100%", "100%"],
   "controls": [
    {"pad": {"type": "panel", "size": [5, "100%"]}},
-   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h22": {}}]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h16": {}}]}},
    {"pad": {"type": "panel", "size": [3, "100%"]}},
    {
     "name": {
@@ -5502,57 +5475,27 @@
   ]
  },
  "h114": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", 15],
+  "type": "collection_panel",
+  "size": ["33.33%", 15],
+  "collection_name": "form_buttons",
   "controls": [
    {
-    "b3": {
+    "s": {
      "type": "panel",
-     "size": ["33.33%", 15],
-     "bindings": null,
-     "controls": [
+     "size": ["100%", "100%"],
+     "collection_index": 23,
+     "bindings": [
       {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h107": {}}
-        ]
-       }
-      }
-     ]
-    }
-   },
-   {
-    "b4": {
-     "type": "panel",
-     "size": ["33.33%", 15],
-     "bindings": null,
-     "controls": [
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
       {
-       "chip": {
-        "type": "panel",
-        "size": ["100% - 3px", "100%"],
-        "anchor_from": "left_middle",
-        "anchor_to": "left_middle",
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h110": {}}
-        ]
-       }
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
       }
-     ]
-    }
-   },
-   {
-    "b5": {
-     "type": "panel",
-     "size": ["33.33%", 15],
-     "bindings": null,
+     ],
      "controls": [
       {
        "chip": {
@@ -5572,6 +5515,347 @@
   ]
  },
  "h115": {
+  "type": "panel",
+  "size": ["100%", "100% + 4px"],
+  "collection_index": 24,
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "clips_children": true,
+  "controls": [
+   {
+    "t": {
+     "type": "label",
+     "text": "#form_button_text",
+     "size": ["100%", 10],
+     "color": [0.902, 0.925, 0.969],
+     "font_type": "smooth",
+     "shadow": false,
+     "text_alignment": "left",
+     "anchor_from": "left_middle",
+     "anchor_to": "left_middle",
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h116": {
+  "type": "panel",
+  "size": ["100%", "100% + 4px"],
+  "collection_index": 30,
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "clips_children": true,
+  "controls": [
+   {
+    "t": {
+     "type": "label",
+     "text": "#form_button_text",
+     "size": ["100%", 10],
+     "color": [0.965, 0.725, 0.263],
+     "font_type": "smooth",
+     "shadow": false,
+     "text_alignment": "right",
+     "anchor_from": "left_middle",
+     "anchor_to": "left_middle",
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h117": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"pad": {"type": "panel", "size": [5, "100%"]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h21": {}}]}},
+   {"pad": {"type": "panel", "size": [3, "100%"]}},
+   {
+    "name": {
+     "type": "collection_panel",
+     "size": ["fill", "100%"],
+     "collection_name": "form_buttons",
+     "controls": [{"s@du2_select_race.h115": {}}]
+    }
+   },
+   {
+    "val": {
+     "type": "collection_panel",
+     "size": [26, "100%"],
+     "collection_name": "form_buttons",
+     "controls": [{"s@du2_select_race.h116": {}}]
+    }
+   },
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
+ },
+ "h118": {
+  "type": "collection_panel",
+  "size": ["33.33%", 15],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 24,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h117": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h119": {
+  "type": "panel",
+  "size": ["100%", "100% + 4px"],
+  "collection_index": 25,
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "clips_children": true,
+  "controls": [
+   {
+    "t": {
+     "type": "label",
+     "text": "#form_button_text",
+     "size": ["100%", 10],
+     "color": [0.902, 0.925, 0.969],
+     "font_type": "smooth",
+     "shadow": false,
+     "text_alignment": "left",
+     "anchor_from": "left_middle",
+     "anchor_to": "left_middle",
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h120": {
+  "type": "panel",
+  "size": ["100%", "100% + 4px"],
+  "collection_index": 31,
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "clips_children": true,
+  "controls": [
+   {
+    "t": {
+     "type": "label",
+     "text": "#form_button_text",
+     "size": ["100%", 10],
+     "color": [0.965, 0.725, 0.263],
+     "font_type": "smooth",
+     "shadow": false,
+     "text_alignment": "right",
+     "anchor_from": "left_middle",
+     "anchor_to": "left_middle",
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h121": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"pad": {"type": "panel", "size": [5, "100%"]}},
+   {"icon": {"type": "panel", "size": [10, "100%"], "controls": [{"ih@du2_select_race.h26": {}}]}},
+   {"pad": {"type": "panel", "size": [3, "100%"]}},
+   {
+    "name": {
+     "type": "collection_panel",
+     "size": ["fill", "100%"],
+     "collection_name": "form_buttons",
+     "controls": [{"s@du2_select_race.h119": {}}]
+    }
+   },
+   {
+    "val": {
+     "type": "collection_panel",
+     "size": [26, "100%"],
+     "collection_name": "form_buttons",
+     "controls": [{"s@du2_select_race.h120": {}}]
+    }
+   },
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
+ },
+ "h122": {
+  "type": "collection_panel",
+  "size": ["33.33%", 15],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "s": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "collection_index": 25,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "chip": {
+        "type": "panel",
+        "size": ["100% - 3px", "100%"],
+        "anchor_from": "left_middle",
+        "anchor_to": "left_middle",
+        "controls": [
+         {"bg": {"type": "image", "texture": "textures/ui/du2/pill_blue", "size": ["100%", "100%"]}},
+         {"row@du2_select_race.h121": {}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h123": {
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": ["100%", "100%c"],
+  "collection_name": "form_buttons",
+  "controls": [
+   {
+    "row0": {
+     "type": "stack_panel",
+     "orientation": "horizontal",
+     "size": ["100%", 15],
+     "controls": [{"b0@du2_select_race.h102": {}}, {"b1@du2_select_race.h106": {}}, {"b2@du2_select_race.h110": {}}]
+    }
+   },
+   {
+    "more": {
+     "type": "panel",
+     "size": ["100%", 17],
+     "collection_index": 23,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (('§r' + #form_button_text) = '§r'))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "row1": {
+        "type": "stack_panel",
+        "orientation": "horizontal",
+        "size": ["100%", 15],
+        "controls": [{"b3@du2_select_race.h114": {}}, {"b4@du2_select_race.h118": {}}, {"b5@du2_select_race.h122": {}}],
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h124": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -5623,13 +5907,13 @@
      "type": "collection_panel",
      "size": [28, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h27": {}}]
+     "controls": [{"s@du2_select_race.h31": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [4, "100%"]}}
   ]
  },
- "h116": {
+ "h125": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -5681,13 +5965,13 @@
      "type": "collection_panel",
      "size": [28, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h29": {}}]
+     "controls": [{"s@du2_select_race.h33": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [4, "100%"]}}
   ]
  },
- "h117": {
+ "h126": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -5739,13 +6023,13 @@
      "type": "collection_panel",
      "size": [28, "100%"],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h31": {}}]
+     "controls": [{"s@du2_select_race.h35": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [4, "100%"]}}
   ]
  },
- "h118": {
+ "h127": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 20],
@@ -5763,7 +6047,7 @@
         "anchor_to": "left_middle",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h115": {}}
+         {"row@du2_select_race.h124": {}}
         ]
        }
       }
@@ -5783,7 +6067,7 @@
         "anchor_to": "left_middle",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h116": {}}
+         {"row@du2_select_race.h125": {}}
         ]
        }
       }
@@ -5803,7 +6087,7 @@
         "anchor_to": "left_middle",
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-         {"row@du2_select_race.h117": {}}
+         {"row@du2_select_race.h126": {}}
         ]
        }
       }
@@ -5812,7 +6096,7 @@
    }
   ]
  },
- "h119": {
+ "h128": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100%", "100%"],
@@ -5825,14 +6109,14 @@
    }
   ],
   "controls": [
-   {"races": {"type": "panel", "size": ["100%", 24], "controls": [{"strip@du2_select_race.h92": {}}]}},
+   {"races": {"type": "panel", "size": ["100%", 24], "controls": [{"strip@du2_select_race.h96": {}}]}},
    {"pad": {"type": "panel", "size": ["100%", 3]}},
    {
     "name": {
      "type": "collection_panel",
      "size": ["100%", 12],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_select_race.h93": {}}]
+     "controls": [{"s@du2_select_race.h97": {}}]
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 1]}},
@@ -5848,30 +6132,19 @@
         "size": ["100%", "100%c"],
         "collection_name": "form_buttons",
         "clips_children": true,
-        "controls": [{"s@du2_select_race.h94": {}}]
+        "controls": [{"s@du2_select_race.h98": {}}]
        }
       }
      ]
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 2]}},
-   {
-    "bonus": {
-     "type": "stack_panel",
-     "orientation": "vertical",
-     "size": ["100%", "100%c"],
-     "controls": [
-      {"row0@du2_select_race.h104": {}},
-      {"pad": {"type": "panel", "size": ["100%", 2]}},
-      {"row1@du2_select_race.h114": {}}
-     ]
-    }
-   },
+   {"bonus@du2_select_race.h123": {}},
    {"pad": {"type": "panel", "size": ["100%", 3]}},
-   {"facts@du2_select_race.h118": {}}
+   {"facts@du2_select_race.h127": {}}
   ]
  },
- "h120": {
+ "h129": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100% - 10px", "100% - 8px"],
@@ -5889,7 +6162,7 @@
         "type": "collection_panel",
         "size": [110, "100%"],
         "collection_name": "form_buttons",
-        "controls": [{"s@du2_select_race.h93": {}}]
+        "controls": [{"s@du2_select_race.h97": {}}]
        }
       },
       {
@@ -5940,7 +6213,7 @@
    }
   ]
  },
- "h121@common.button": {
+ "h130@common.button": {
   "size": [26, 22],
   "collection_index": 2,
   "$pressed_button_name": "button.form_button_click",
@@ -6077,7 +6350,7 @@
    }
   ]
  },
- "h122@common.button": {
+ "h131@common.button": {
   "size": ["100%", 22],
   "collection_index": 1,
   "$pressed_button_name": "button.form_button_click",
@@ -6085,9 +6358,9 @@
   "hover_control": "hover",
   "pressed_control": "pressed",
   "controls": [
-   {"default@du2_select_race.h70": {}},
-   {"hover@du2_select_race.h71": {}},
-   {"pressed@du2_select_race.h72": {}}
+   {"default@du2_select_race.h74": {}},
+   {"hover@du2_select_race.h75": {}},
+   {"pressed@du2_select_race.h76": {}}
   ],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
@@ -6103,7 +6376,7 @@
    }
   ]
  },
- "h123": {
+ "h132": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100% - 8px", "100% - 6px"],
@@ -6115,7 +6388,7 @@
      "type": "panel",
      "size": ["100%", "fill"],
      "controls": [
-      {"normal@du2_select_race.h119": {}},
+      {"normal@du2_select_race.h128": {}},
       {
        "details": {
         "type": "panel",
@@ -6131,7 +6404,7 @@
         ],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_overlay", "size": ["100%", "100%"]}},
-         {"in@du2_select_race.h120": {}}
+         {"in@du2_select_race.h129": {}}
         ]
        }
       }
@@ -6152,7 +6425,7 @@
         "type": "collection_panel",
         "size": [26, 22],
         "collection_name": "form_buttons",
-        "controls": [{"b@du2_select_race.h121": {}}]
+        "controls": [{"b@du2_select_race.h130": {}}]
        }
       },
       {"pad": {"type": "panel", "size": [4, "100%"]}},
@@ -6161,7 +6434,7 @@
         "type": "collection_panel",
         "size": ["fill", 22],
         "collection_name": "form_buttons",
-        "controls": [{"b@du2_select_race.h122": {}}]
+        "controls": [{"b@du2_select_race.h131": {}}]
        }
       }
      ]

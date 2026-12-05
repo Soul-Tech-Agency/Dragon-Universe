@@ -213,7 +213,11 @@ def slot(idx, size, color="text", scale=None, font="smooth", align="left", lines
     O rótulo mostra o texto do botão direto (text_direct), sem tirar '*': slot de dado não tem marcador.
     O índice fica no painel s (label não aceita collection_index). Numa linha, o corte (clips_children) fica em s,
     2 px acima e abaixo do slot: assim as pernas de "y", "j", "g" não são cortadas ("Saiyajin" saía "Saivaiin")."""
-    lh = 10 if lines == 1 else "default"
+    # numa linha, o rótulo tem a altura do texto: com escala > 1, 10 px não cabe e o jogo não desenha a linha (o nome da
+    # raça no cabeçalho do PC, escala 1.2, sumiu no teste da 1.7.20)
+    lh = max(10, -(-10 * (scale or 1) // 1)) if lines == 1 else "default"
+    if lines == 1:
+        lh = int(lh)
     label = lbl("#form_button_text", ["100%", lh], color, scale, font, align,
                 anchor_from=anchor, anchor_to=anchor, bindings=text_direct())
     hide = [coll_text(), view(vis or NONEMPTY)]
@@ -917,7 +921,9 @@ def bonus_chip(k, h, scale):
         key = "ui.dbe.size" if a == "size" else f"attribute.{a}"
         icons.append(c(f"i_{a}", img(I + "attr_" + a, [9, 9], ATTR_COLOR[a], collection_index=20 + k,
                                      bindings=[coll_text(), view(eq(key))])))
-    return P(["33.33%", h], [c("chip", P(["100% - 3px", "100%"], [
+    # some quando o nome (slot 20+k) vem vazio (decisão do usuário, 05/12): raça com menos de 6 bônus sem pílulas vazias
+    chip_vis = [coll_text(), view(NONEMPTY)]
+    return P(["33.33%", h], [c("s", P(["100%", "100%"], [c("chip", P(["100% - 3px", "100%"], [
         bg(T + "pill_blue"),
         c("row", H(["100%", "100%"], [
             pad(5),
@@ -927,17 +933,17 @@ def bonus_chip(k, h, scale):
             c("val", slot(26 + k, [26, "100%"], "gold", scale, "smooth", "right")),
             pad(5),
         ])),
-    ], anchor_from="left_middle", anchor_to="left_middle"))],
-        bindings=None)
+    ], anchor_from="left_middle", anchor_to="left_middle"))], collection_index=20 + k, bindings=chip_vis))],
+        collection_name=COL)
 
 
 def bonus_grid(h, scale):
-    rows = []
-    for r in range(2):
-        rows.append(c(f"row{r}", H(["100%", h], [c(f"b{r * 3 + j}", bonus_chip(r * 3 + j, h, scale)) for j in range(3)])))
-        if r == 0:
-            rows.append(pad("100%", 2))
-    return V(["100%", "100%c"], rows)
+    row = lambda r: H(["100%", h], [c(f"b{r * 3 + j}", bonus_chip(r * 3 + j, h, scale)) for j in range(3)])
+    # a 2ª linha (bônus 4-6) some inteira, com o espaço, quando o 4º nome (slot 23) vem vazio: filho direto do stack
+    # com collection_name, como o cabeçalho de pontos de Habilidades
+    second = P(["100%", h + 2], [c("row1", row(1) | {"anchor_from": "bottom_middle", "anchor_to": "bottom_middle"})],
+               collection_index=23, bindings=[coll_text(), view(NONEMPTY)])
+    return V(["100%", "100%c"], [c("row0", row(0)), c("more", second)], collection_name=COL)
 
 
 def fact_card(icon, icol, key, idx, h, scale):
