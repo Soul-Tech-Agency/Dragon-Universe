@@ -2,7 +2,7 @@
  "_leia": [
   "Propriedades aceitas por tipo de controle do JSON UI (tools/check-ui-props.mjs e tools/ui/gen_du2_ui.py).",
   "Base: todas as propriedades que o vanilla (Mojang/bedrock-samples, resource_pack/ui, 2026-11) usa em cada tipo, sem as $variáveis.",
-  "Acréscimos com prova no jogo: collection_panel = panel + collection_name (é um painel); stack_panel + collection_index (aceito no Content Log da 1.7.19, sem erro).",
+  "Acréscimos com prova no jogo: collection_panel = panel + collection_name (é um painel). stack_panel só aceita collection_index quando o pai direto tem collection_name (regra em \"conditional\"; Content Log da 1.7.20: 'Unknown property [collection_index]' em def[todo]/def[done] do du2_mental, pai panel sem collection_name; os 150 stack_panels de Estatísticas e do detalhe, com o pai com collection_name, não deram erro).",
   "label NÃO aceita collection_index (Content Log da 1.7.19: 'Unknown property [collection_index]' em def[t]). O vanilla põe o índice no painel/botão e o label herda.",
   "Para acrescentar uma propriedade: só com exemplo no vanilla ou com o Content Log do jogo sem erro."
  ],
@@ -123,7 +123,6 @@
    "bindings",
    "clip_state_change_event",
    "clips_children",
-   "collection_index",
    "collection_name",
    "controls",
    "disable_anim_fast_forward",
@@ -759,6 +758,9 @@
    "type",
    "visible"
   ]
+ },
+ "conditional": {
+  "stack_panel": {"collection_index": "parent_collection_name"}
  },
  "vanilla_refs": {
   "common.base_screen": "screen",

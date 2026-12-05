@@ -1026,8 +1026,8 @@
  },
  "pc": {
   "type": "panel",
-  "size": [400, 240],
-  "max_size": ["100% - 8px", "100% - 8px"],
+  "size": ["100% - 8px", "100% - 8px"],
+  "max_size": [400, 240],
   "anchor_from": "center",
   "anchor_to": "center",
   "layer": 1,
@@ -2312,7 +2312,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((#form_button_texture = '') or (#form_button_texture = 'textures/ui/du2/icons/lock') or (#form_button_texture = 'textures/ui/du2/icons/quest_done') or (#form_button_texture = 'textures/ui/du2/icons/quest_main') or (#form_button_texture = 'textures/ui/du2/icons/quest_side') or (#form_button_texture = 'textures/ui/du2/icons/quest_challenge') or (#form_button_texture = 'textures/ui/du2/icons/quest_mentor')))",
+    "source_property_name": "((not (#form_button_texture = '')) and (not (#form_button_texture = 'textures/ui/du2/icons/lock')) and (not (#form_button_texture = 'textures/ui/du2/icons/quest_done')) and (not (#form_button_texture = 'textures/ui/du2/icons/quest_main')) and (not (#form_button_texture = 'textures/ui/du2/icons/quest_side')) and (not (#form_button_texture = 'textures/ui/du2/icons/quest_challenge')) and (not (#form_button_texture = 'textures/ui/du2/icons/quest_mentor')))",
     "target_property_name": "#visible"
    }
   ]
@@ -2433,7 +2433,7 @@
       },
       {
        "binding_type": "view",
-       "source_property_name": "(not (not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))))",
+       "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
        "target_property_name": "#visible"
       }
      ],
@@ -2487,7 +2487,7 @@
       },
       {
        "binding_type": "view",
-       "source_property_name": "(not (not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))))",
+       "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
        "target_property_name": "#visible"
       }
      ]
@@ -2714,7 +2714,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((#form_button_texture = '') or (#form_button_texture = 'textures/ui/du2/icons/ach_item') or (#form_button_texture = 'textures/ui/du2/icons/skill_points') or (#form_button_texture = 'textures/ui/du2/icons/reward_zeni') or (#form_button_texture = 'textures/ui/du2/icons/reward_xp')))",
+    "source_property_name": "((not (#form_button_texture = '')) and (not (#form_button_texture = 'textures/ui/du2/icons/ach_item')) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_points')) and (not (#form_button_texture = 'textures/ui/du2/icons/reward_zeni')) and (not (#form_button_texture = 'textures/ui/du2/icons/reward_xp')))",
     "target_property_name": "#visible"
    }
   ]
@@ -3402,7 +3402,7 @@
       },
       {
        "binding_type": "view",
-       "source_property_name": "(not (not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))))",
+       "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
        "target_property_name": "#visible"
       }
      ],
@@ -3514,7 +3514,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((('§r' + #form_button_text) = '§r') or (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
     "target_property_name": "#visible"
    }
   ]

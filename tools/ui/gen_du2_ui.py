@@ -124,6 +124,44 @@ def view(expr, target="#visible", source=None):
 SR = "('§r' + #form_button_text)"
 
 
+# Nada de "not" dentro de outro "not" (teste da 1.7.20, 04/12): o jogo avaliou "(not (not E))" como "(not E)", o
+# INACTIVE virou igual ao ACTIVE (rótulos sem '*' sumiram, com '*' duplicaram) e "(not (A or (not B)))" deixou à vista
+# todas as linhas de Treino e Habilidades (as abas inclusive). O vanilla não tem nenhum not aninhado. Regra: "not" só
+# sobre uma comparação simples; para negar um "ou", use none_of (De Morgan, com "and"). check-ui-props falha se sobrar.
+def _top_level_ops(expr):
+    """True se a expressão tem and/or fora de parênteses internos (ignorando o par externo)."""
+    inner = expr[1:-1] if expr.startswith("(") and expr.endswith(")") else expr
+    depth, q = 0, False
+    for i, ch in enumerate(inner):
+        if ch == "'":
+            q = not q
+        elif not q and ch == "(":
+            depth += 1
+        elif not q and ch == ")":
+            depth -= 1
+        elif not q and depth == 0 and (inner.startswith(" or ", i) or inner.startswith(" and ", i)):
+            return True
+    return False
+
+
+def neg(expr):
+    """Negação de uma comparação simples ou de uma já negada ("(not X)" -> "X"), sem aninhar not."""
+    assert not _top_level_ops(expr), "neg() só aceita comparação simples; para and/or use none_of(): " + expr
+    if expr.startswith("(not ") and expr.endswith(")"):
+        return expr[5:-1]
+    assert " not " not in expr and not expr.startswith("not "), "not aninhado: " + expr
+    return f"(not {expr})"
+
+
+def any_of(*terms):
+    return "(" + " or ".join(terms) + ")"
+
+
+def none_of(*terms):
+    """Nenhum dos termos (De Morgan): (not A) and (not B)..., cada termo uma comparação simples ou já negada."""
+    return "(" + " and ".join(neg(t) for t in terms) + ")"
+
+
 def eq(v):
     """Texto do botão é exatamente v."""
     return f"({SR} = '§r{v}')"
@@ -132,6 +170,11 @@ def eq(v):
 def has_prefix(p):
     """Texto do botão começa com p."""
     return f"(not (({SR} - '§r{p}') = {SR}))"
+
+
+def no_prefix(p):
+    """Texto do botão não começa com p (o mesmo que neg(has_prefix(p)))."""
+    return f"(({SR} - '§r{p}') = {SR})"
 
 
 def contains(sub):
@@ -145,7 +188,7 @@ def strip_prefix(p):
 
 
 EMPTY = eq("")
-NONEMPTY = f"(not {EMPTY})"
+NONEMPTY = neg(EMPTY)
 
 
 def text_direct():
@@ -170,7 +213,11 @@ def slot(idx, size, color="text", scale=None, font="smooth", align="left", lines
     O rótulo mostra o texto do botão direto (text_direct), sem tirar '*': slot de dado não tem marcador.
     O índice fica no painel s (label não aceita collection_index). Numa linha, o corte (clips_children) fica em s,
     2 px acima e abaixo do slot: assim as pernas de "y", "j", "g" não são cortadas ("Saiyajin" saía "Saivaiin")."""
-    lh = 10 if lines == 1 else "default"
+    # numa linha, o rótulo tem a altura do texto: com escala > 1, 10 px não cabe e o jogo não desenha a linha (o nome da
+    # raça no cabeçalho do PC, escala 1.2, sumiu no teste da 1.7.20)
+    lh = max(10, -(-10 * (scale or 1) // 1)) if lines == 1 else "default"
+    if lines == 1:
+        lh = int(lh)
     label = lbl("#form_button_text", ["100%", lh], color, scale, font, align,
                 anchor_from=anchor, anchor_to=anchor, bindings=text_direct())
     hide = [coll_text(), view(vis or NONEMPTY)]
@@ -207,10 +254,9 @@ def tinted_icon(size, tints, **kw):
     """Ícone do botão com a cor escolhida pelo caminho (CONTRATO.md §10: cor fixa por ícone).
     tints: [(nome do ícone, chave de cor)]. Ícone fora da tabela aparece branco; sem ícone, nada."""
     tex = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-    known = " or ".join(tex_is(n) for n, _ in tints)
     imgs = [c("i_" + n, img("", size, col, bindings=coll_tex() + [tex, view(tex_is(n))])) for n, col in tints]
     imgs.append(c("i_other", img("", size, "white", bindings=coll_tex() + [
-        tex, view(f"(not ((#form_button_texture = '') or {known}))")])))
+        tex, view(none_of("(#form_button_texture = '')", *(tex_is(n) for n, _ in tints)))])))
     return P(size, imgs, **kw)
 
 
@@ -222,12 +268,12 @@ LOCK_TINTS = [("lock", "weak")]
 SKILL_TINTS = [("skill_max", "gold"), ("check", "cyan")]
 # linha de habilidade sem "+": no máximo (ícone skill_max) ou de nível único, só leitura (ícone check, 1.7.20). O
 # contains() cobre o script sem iconPatch (a chave vem no texto do botão).
-NO_PLUS = ("(" + contains("maximized_skill") + " or " + contains("learned_skill") + " or "
-           + tex_is("skill_max") + " or " + tex_is("check") + ")")
+NO_PLUS_TERMS = (contains("maximized_skill"), contains("learned_skill"), tex_is("skill_max"), tex_is("check"))
+PLUS = none_of(*NO_PLUS_TERMS)
 
 
 ACTIVE = has_prefix("*")
-INACTIVE = f"(not {ACTIVE})"
+INACTIVE = no_prefix("*")
 
 
 def form_button(idx, size, faces, hide_empty=True, sound=True, vis=None, **kw):
@@ -560,10 +606,10 @@ def segmented(w, h):
     ])
 
 
-def attr_row(k, h, mobile):
+def attr_row(k, h, mobile, gap=2):
     idx = 14 + k
     attr = ATTRS[k]
-    plus_w, plus_h = (26, h - 3) if mobile else (20, h - 4)
+    plus_w, plus_h = (26, h - 3) if mobile else (20, "100% - 4px")
 
     def face(row_tex, plus_tex):
         return [
@@ -591,10 +637,13 @@ def attr_row(k, h, mobile):
     if not mobile:
         overlay.append(c("cost", slot(42 + k, [36, "100%"], "weak", 0.8, "smooth", "right")))
     overlay += [pad(3 + plus_w + 2)]
-    return P(["100%", h], [
+    # PC: 1/5 da altura que sobra na coluna, até h (em 1280x720 com escala 3, h fixo passava 4 px da borda)
+    size = ["100%", h] if mobile else ["100%", f"20% - {gap}px"]
+    extra = {} if mobile else {"max_size": ["100%", h]}
+    return P(size, [
         c("button_host", host("b@common.button", button, ["100%", "100%"])),
         c("slots", H(["100%", "100%"], overlay, layer=5)),
-    ])
+    ], **extra)
 
 
 def attr_rows(h, gap, mobile):
@@ -602,8 +651,8 @@ def attr_rows(h, gap, mobile):
     for k in range(5):
         if k:
             items.append(c("gap", P(["100%", gap])))
-        items.append(c(f"attr_{ATTRS[k]}", attr_row(k, h, mobile)))
-    return V(["100%", "100%c"], items)
+        items.append(c(f"attr_{ATTRS[k]}", attr_row(k, h, mobile, gap)))
+    return V(["100%", "100%c" if mobile else "fill"], items)
 
 
 def player_render(size, offset):
@@ -680,7 +729,7 @@ pc_right = V([98, "100%"], [
     c("info", info_button(20)),
 ])
 
-st["pc"] = frame([450, 252], ["100% - 8px", "100% - 8px"], 24, [bp_pill(66)], 18, [
+st["pc"] = frame(["100% - 8px", "100% - 8px"], [450, 252], 24, [bp_pill(66)], 18, [
     c("row", H(["100%", "100%"], [
         c("nav@du2.nav_pc", {}),
         c("content", P(["fill", "100%"], [c("inner", H(["100% - 12px", "100% - 10px"], [
@@ -811,7 +860,7 @@ def race_card_pc(k):
                             anchor_from="top_middle", anchor_to="top_middle")),
             ])),
         ]
-    return form_button(4 + k, [56, 34], {"default": face("race_card"), "hover": face("race_card_hover"),
+    return form_button(4 + k, ["12.5% - 3px", 34], {"default": face("race_card"), "hover": face("race_card_hover"),
                                           "pressed": face("race_card_pressed")})
 
 
@@ -833,7 +882,8 @@ def race_strip(mobile):
         if k:
             items.append(pad(2 if mobile else 3))
         items.append(c(f"race_{k}@common.button", race_icon_mobile(k) if mobile else race_card_pc(k)))
-    return H(["100%c", 24 if mobile else 34], items, collection_name=COL,
+    # PC: a faixa tem a largura do painel e cada card 1/8 dela (race_card_pc); o celular segue com ícones fixos
+    return H(["100%c" if mobile else "100% - 8px", 24 if mobile else 34], items, collection_name=COL,
              anchor_from="left_middle" if mobile else "center", anchor_to="left_middle" if mobile else "center")
 
 
@@ -875,7 +925,9 @@ def bonus_chip(k, h, scale):
         key = "ui.dbe.size" if a == "size" else f"attribute.{a}"
         icons.append(c(f"i_{a}", img(I + "attr_" + a, [9, 9], ATTR_COLOR[a], collection_index=20 + k,
                                      bindings=[coll_text(), view(eq(key))])))
-    return P(["33.33%", h], [c("chip", P(["100% - 3px", "100%"], [
+    # some quando o nome (slot 20+k) vem vazio (decisão do usuário, 05/12): raça com menos de 6 bônus sem pílulas vazias
+    chip_vis = [coll_text(), view(NONEMPTY)]
+    return P(["33.33%", h], [c("s", P(["100%", "100%"], [c("chip", P(["100% - 3px", "100%"], [
         bg(T + "pill_blue"),
         c("row", H(["100%", "100%"], [
             pad(5),
@@ -885,17 +937,17 @@ def bonus_chip(k, h, scale):
             c("val", slot(26 + k, [26, "100%"], "gold", scale, "smooth", "right")),
             pad(5),
         ])),
-    ], anchor_from="left_middle", anchor_to="left_middle"))],
-        bindings=None)
+    ], anchor_from="left_middle", anchor_to="left_middle"))], collection_index=20 + k, bindings=chip_vis))],
+        collection_name=COL)
 
 
 def bonus_grid(h, scale):
-    rows = []
-    for r in range(2):
-        rows.append(c(f"row{r}", H(["100%", h], [c(f"b{r * 3 + j}", bonus_chip(r * 3 + j, h, scale)) for j in range(3)])))
-        if r == 0:
-            rows.append(pad("100%", 2))
-    return V(["100%", "100%c"], rows)
+    row = lambda r: H(["100%", h], [c(f"b{r * 3 + j}", bonus_chip(r * 3 + j, h, scale)) for j in range(3)])
+    # a 2ª linha (bônus 4-6) some inteira, com o espaço, quando o 4º nome (slot 23) vem vazio: filho direto do stack
+    # com collection_name, como o cabeçalho de pontos de Habilidades
+    second = P(["100%", h + 2], [c("row1", row(1) | {"anchor_from": "bottom_middle", "anchor_to": "bottom_middle"})],
+               collection_index=23, bindings=[coll_text(), view(NONEMPTY)])
+    return V(["100%", "100%c"], [c("row0", row(0)), c("more", second)], collection_name=COL)
 
 
 def fact_card(icon, icol, key, idx, h, scale):
@@ -982,7 +1034,7 @@ rc["pc_scroll_content"] = V(["100%", "100%c"], [
     pad("100%", 2),
 ])
 
-rc["pc"] = frame([480, 266], ["100% - 8px", "100% - 8px"], 24, [
+rc["pc"] = frame(["100% - 8px", "100% - 8px"], [480, 266], 24, [
     step("1", "ui.dbe.du2.step_race", True, 50), connector(),
     step("2", "ui.dbe.du2.step_look", False, 74), connector(),
     step("3", "ui.dbe.du2.step_start", False, 66),
@@ -1080,7 +1132,7 @@ rc["mobile"] = frame(["100% - 6px", "100% - 6px"], [480, 270], 20, [
 
 # --------------------------------------------------------------------------- telas com abas e listas
 
-HIDDEN_ITEM = EMPTY + " or " + eq("ui.dbe.backButton")
+HIDDEN_ITEM = (EMPTY, eq("ui.dbe.backButton"))  # termos: a linha some se qualquer um valer
 
 
 def body_label(color="desc"):
@@ -1090,7 +1142,7 @@ def body_label(color="desc"):
 def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_icons=None, tints=None):
     """Item de factory: linha com fundo, texto do botão e ícone opcional (cadeado do script) ou "+".
     key_icons: [(chave do texto, ícone, cor)] = ícone à esquerda quando o texto é igual à chave."""
-    hide = HIDDEN_ITEM + (" or " + extra_hide if extra_hide else "")
+    hide = HIDDEN_ITEM + tuple(extra_hide or ())
     anchor = "left_middle" if lines == 1 else "top_left"
 
     def content():
@@ -1127,12 +1179,11 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
         if icon:
             row += [pad(4), centered(16, tinted_icon([16, 16], LOCK_TINTS))]
         if plus:
-            # sem "+" (NO_PLUS): no máximo ou só leitura; no lugar, o ícone skill_max ou check
+            # "+" só quando não é NO_PLUS_TERMS (no máximo ou só leitura); no lugar, o ícone skill_max ou check
             tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-            maxed = NO_PLUS
             row += [pad(4), c("plus", P([20, "100%"], [
                 c("b", P([20, h - 6], [c("i", img(I + "plus", [8, 8], "gold"))],
-                         bindings=[coll_text(), tex_b, view("(not " + maxed + ")")])),
+                         bindings=[coll_text(), tex_b, view(PLUS)])),
                 c("max", tinted_icon([12, 12], SKILL_TINTS)),
             ]))]
         row += [pad(5)]
@@ -1140,8 +1191,7 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
 
     def plus_visible():
         tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-        maxed = NO_PLUS
-        return [coll_text(), tex_b, view("(not " + maxed + ")")]
+        return [coll_text(), tex_b, view(PLUS)]
 
     def face(tex, plus_tex):
         """Face do botão: só fundos. O fundo do "+" fica no mesmo lugar da linha de conteúdo."""
@@ -1160,7 +1210,7 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
     button["controls"].append(c("content", P(["100%", "100%"], [c("row", content())], layer=1)))
     return P(["100%", h + gap], [c("b@common.button", button)],
              bindings=[{"binding_type": "collection_details", "binding_collection_name": COL},
-                       coll_text(), view("(not (" + hide + "))")])
+                       coll_text(), view(none_of(*hide))])
 
 
 def factory_list(item_ref):
@@ -1194,7 +1244,7 @@ def screen_root(nsd, form_name):
 def tab_screen(nsd, form_name, content):
     """Tela com a barra de abas. content(mobile) -> lista de controles da área de conteúdo."""
     screen_root(nsd, form_name)
-    nsd["pc"] = frame([450, 252], ["100% - 8px", "100% - 8px"], 24, [], 18, [
+    nsd["pc"] = frame(["100% - 8px", "100% - 8px"], [450, 252], 24, [], 18, [
         c("row", H(["100%", "100%"], [
             c("nav@du2.nav_pc", {}),
             c("content", P(["fill", "100%"], [c("inner", P(["100% - 12px", "100% - 10px"], content(False),
@@ -1215,11 +1265,11 @@ def scroll_area(nsd, name, controls, collection=None):
     return c("s@common.scrolling_panel", scroll(nsd["namespace"] + "." + name))
 
 
-# ---- Habilidades (kD): 10 = Transformações; 11 = pontos "pts;<n>" (ícone skill_points); 12+ = habilidades
+# ---- Habilidades (kD): 10 = Transformações (não desenhado desde a 1.7.21); 11 = pontos "pts;<n>" (ícone skill_points); 12+ = habilidades
 # (CONTRATO.md §10.5). Script antigo: pontos no body e habilidades a partir do 11.
 sk = {"namespace": "du2_skills"}
 PTS = has_prefix("pts;")
-SKILL_HIDE = eq("ui.dbe.skills.button.transformations") + " or " + PTS
+SKILL_HIDE = (eq("ui.dbe.skills.button.transformations"), PTS)
 sk["row_pc"] = list_item(20, plus=True, extra_hide=SKILL_HIDE)
 sk["row_mobile"] = list_item(22, plus=True, extra_hide=SKILL_HIDE)
 
@@ -1244,12 +1294,9 @@ def skills_content(mobile):
         c("scroll", P(["100%", "fill"], [scroll_area(sk, "scroll_" + m, [
             c("points", skill_points_header(14)), body_label(), pad("100%", 4),
             c("list", factory_list("du2_skills.row_" + m))], COL)])),
-        pad("100%", 4),
-        c("bottom", H(["100%", 22], [
-            c("fill", P(["fill", "100%"])),
-            c("transformations", plain_button(10, 130, 22, "btn_secondary", "tab_transformations", "gold")),
-        ])),
     ]))]
+# Sem o atalho "Transformações" embaixo (decisão do usuário, 05/12): a aba lateral (botão 7) já abre a tela. O script
+# ainda manda o botão 10; a lista o esconde (SKILL_HIDE) e nenhum controle o desenha.
 
 
 tab_screen(sk, "skills_form", skills_content)
@@ -1294,7 +1341,7 @@ def action_button(idx, w, h, key_icons):
         ]))]
     btn = form_button(idx, [w, h], {"default": face("btn_primary"), "hover": face("btn_primary_hover"),
                                     "pressed": face("btn_primary_pressed")},
-                      vis=f"(not ({EMPTY} or {eq('ui.dbe.backButton')}))")
+                      vis=none_of(EMPTY, eq("ui.dbe.backButton")))
     return host("b@common.button", btn, [w, h])
 
 
@@ -1380,7 +1427,7 @@ def quest_detail_rows():
 def detail_screen(nsd, form_name, bottom):
     """Tela sem abas: Voltar na barra de título, texto com rolagem e botões embaixo."""
     screen_root(nsd, form_name)
-    for m, (size, mx, th, inset, bh) in {"pc": ([400, 240], ["100% - 8px", "100% - 8px"], 24, 12, 22),
+    for m, (size, mx, th, inset, bh) in {"pc": (["100% - 8px", "100% - 8px"], [400, 240], 24, 12, 22),
                                           "mobile": (["100% - 6px", "100% - 6px"], [480, 270], 20, 8, 22)}.items():
         nsd[m] = frame(size, mx, th, [], 22 if m == "mobile" else 18, [
             c("inner", V([f"100% - {inset}px", f"100% - {inset - 2}px"], [
@@ -1436,8 +1483,8 @@ TRAIN_ICONS = [("ui.dbe.training.button.shadow_dummy", "train_shadow", "cyan"),
 TRAIN_TINTS = [("train_shadow", "cyan"), ("train_concentration", "gold"), ("train_physical", "orange"),
                ("train_mental", "purple"), ("train_stop", "red"), ("clock", "soft"), ("lock", "weak")]
 MUL = has_prefix("mul;")
-tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=MUL)
-tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=MUL)
+tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
+tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
 
 
 def training_content(mobile):
@@ -1456,8 +1503,8 @@ ph = {"namespace": "du2_physical"}
 DAY_P = has_prefix("day;")
 PHYS_TINTS = [("train_physical", "orange"), ("lock", "weak"), ("clock", "soft"), ("check", "green"),
               ("close", "weak")]
-ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS, extra_hide=DAY_P)
-ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS, extra_hide=DAY_P)
+ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
+ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
 
 
 def physical_list_content(mobile):
@@ -1603,7 +1650,7 @@ def custom_screen(form_name, title_left, first_idx, rows, with_confirm):
             c("right", P(["fill", "100%"], [options_area(form_name + "_opts_" + m,
                                                          arrow_pair_rows(first_idx, rows, row_h, arrow_w, first_idx + 2 * rows), mobile)])),
         ], anchor_from="center", anchor_to="center"))]
-        size, mx = ([400, 240], ["100% - 8px", "100% - 8px"]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
+        size, mx = (["100% - 8px", "100% - 8px"], [400, 240]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
         cu[form_name + "_" + m] = frame(size, mx, th, [], 22 if mobile else 18, body,
                                         left=back_button(24, th - 4 if th >= 24 else th) if title_left else None)
     cu[form_name + "@du2.root"] = {"controls": [
@@ -1689,8 +1736,8 @@ def write(name, data):
 mt = {"namespace": "du2_mental"}
 DAY = has_prefix("day;")
 MENTAL_TINTS = [("lock", "weak"), ("quest_done", "green"), ("train_mental", "purple")]
-mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS, extra_hide=DAY)
-mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS, extra_hide=DAY)
+mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
+mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
 
 
 def mental_daily_header(h):
@@ -1731,16 +1778,16 @@ def mental_start_button(idx, h):
 
 def mental_card(title_key, start_idx, level_idx, reward_idx):
     """Cartão de uma dificuldade: nível, recompensa da 1ª vitória (✓ e esmaecida com '*') e Começar."""
-    # o índice vem dos painéis todo/done (label não aceita collection_index)
+    # o índice fica só no painel s (label e stack_panel não aceitam collection_index); todo/done herdam dele
     reward_on = lbl("#form_button_text", ["fill", "default"], "text", None, "smooth", "left", bindings=text_direct())
     reward_done = lbl("#du2_text", ["fill", "default"], "weak", None, "smooth", "left",
                       bindings=[coll_text(), view(strip_prefix("*"), "#du2_text")])
     reward = P(["100%", 22], [c("s", P(["100%", 22], [
         c("todo", H(["100%", "100%c"], [c("ic", P([12, 10], [c("i", tinted_icon([9, 9], [("skill_points", "gold")]))])),
-                                        pad(3), c("t", reward_on)], collection_index=reward_idx,
+                                        pad(3), c("t", reward_on)],
                        bindings=[coll_text(), view(INACTIVE)])),
         c("done", H(["100%", "100%c"], [centered(12, img(I + "check", [9, 9], "green"), h=10), pad(3),
-                                        c("t", reward_done)], collection_index=reward_idx,
+                                        c("t", reward_done)],
                        bindings=[coll_text(), view(ACTIVE)])),
     ], collection_index=reward_idx, bindings=[coll_text(), view(NONEMPTY)]))], collection_name=COL, clips_children=True)
     return P(["fill", "100%"], [
@@ -1793,7 +1840,7 @@ def mental_confirm(mobile):
         ])),
         pad("100%", 4), c("foot", foot),
     ], anchor_from="center", anchor_to="center"))]
-    size, mx = ([400, 240], ["100% - 8px", "100% - 8px"]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
+    size, mx = (["100% - 8px", "100% - 8px"], [400, 240]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
     return frame(size, mx, th_, [], 22 if mobile else 18, body, left=back_button(24, th_ - 4 if th_ >= 24 else th_))
 
 

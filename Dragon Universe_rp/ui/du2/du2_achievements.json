@@ -12,7 +12,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((('§r' + #form_button_text) = '§r') or (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
     "target_property_name": "#visible"
    }
   ],
@@ -75,7 +75,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((('§r' + #form_button_text) = '§r') or (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
     "target_property_name": "#visible"
    }
   ],
@@ -151,8 +151,8 @@
  },
  "pc": {
   "type": "panel",
-  "size": [450, 252],
-  "max_size": ["100% - 8px", "100% - 8px"],
+  "size": ["100% - 8px", "100% - 8px"],
+  "max_size": [450, 252],
   "anchor_from": "center",
   "anchor_to": "center",
   "layer": 1,
@@ -463,7 +463,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((#form_button_texture = '') or (#form_button_texture = 'textures/ui/du2/icons/ach_done') or (#form_button_texture = 'textures/ui/du2/icons/ach_battle_power') or (#form_button_texture = 'textures/ui/du2/icons/ach_defeat') or (#form_button_texture = 'textures/ui/du2/icons/ach_item') or (#form_button_texture = 'textures/ui/du2/icons/ach_skill') or (#form_button_texture = 'textures/ui/du2/icons/ach_requirement')))",
+    "source_property_name": "((not (#form_button_texture = '')) and (not (#form_button_texture = 'textures/ui/du2/icons/ach_done')) and (not (#form_button_texture = 'textures/ui/du2/icons/ach_battle_power')) and (not (#form_button_texture = 'textures/ui/du2/icons/ach_defeat')) and (not (#form_button_texture = 'textures/ui/du2/icons/ach_item')) and (not (#form_button_texture = 'textures/ui/du2/icons/ach_skill')) and (not (#form_button_texture = 'textures/ui/du2/icons/ach_requirement')))",
     "target_property_name": "#visible"
    }
   ]
@@ -555,7 +555,7 @@
       },
       {
        "binding_type": "view",
-       "source_property_name": "(not (not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))))",
+       "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
        "target_property_name": "#visible"
       }
      ],

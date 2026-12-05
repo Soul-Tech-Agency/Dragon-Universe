@@ -639,7 +639,7 @@ var kq = class t8 extends jY {
       slot(info ? { rawtext: duFirstFormsRawtext(info) } : ""); // 16
       slot(sM.id + ".customization"); // 17
       slot(sH + 1 + " / " + sK.length); // 18
-      slot(sM.id); // 19
+      slot(sM.id, "textures/ui/du2/icons/race_" + sM.id); // 19 (ícone do cabeçalho, como na grade)
       const bonuses = info ? info.bonuses.map(({ id, value }) => ({ key: "attribute." + id, icon: "attr_" + id, value })) : [];
       if (info && info.size !== 1) bonuses.push({ key: "ui.dbe.size", icon: "attr_size", value: info.size });
       for (let k = 0; k < 6; k++) slot(bonuses[k]?.key ?? "", bonuses[k] && "textures/ui/du2/icons/" + bonuses[k].icon); // 20-25
