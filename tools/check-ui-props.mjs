@@ -1,5 +1,6 @@
 // Verifica as propriedades de cada controle do JSON UI do RP contra a tabela por tipo de tools/ui/ui_props.json
-// (o que o vanilla usa em cada tipo, mais os acréscimos provados no jogo).
+// (o que o vanilla usa em cada tipo, mais os acréscimos provados no jogo). Propriedades aceitas só num contexto ficam em
+// "conditional" (collection_index no stack_panel: só com collection_name no pai direto, Content Log da 1.7.20).
 // Motivo: o jogo só avisa no Content Log ("Unknown property [collection_index]" num label, "[collection_name]" num
 // panel) e segue sem a propriedade. Nos testes de 23/11 (1.7.18 e 1.7.19) isso deixou telas inteiras vazias.
 // Também falha com expressão (source_property_name) que usa #form_button_text sem "'§r' + " na frente: texto que
@@ -45,6 +46,33 @@ export async function run(dirs = []) {
     return table.vanilla_refs[ref] ?? null;
   };
 
+  // propriedade própria ou herdada por @ (só definições do RP)
+  const propOf = (ns, key, node, prop, depth = 0) => {
+    if (prop in node) return node[prop];
+    const at = key.indexOf("@");
+    if (at < 0 || depth > 40) return undefined;
+    let ref = key.slice(at + 1);
+    if (!ref.includes(".")) ref = `${ns}.${ref}`;
+    const d = defs.get(ref);
+    return d ? propOf(d.ns, d.key, d.node, prop, depth + 1) : undefined;
+  };
+  // propriedades aceitas só em certo contexto (table.conditional): hoje, collection_index no stack_panel só quando o
+  // pai direto tem collection_name. Verificado no lugar de uso (pai x filho, com herança), não na definição solta.
+  const conditional = table.conditional ?? {};
+  const conditionalBad = new Map();
+  const checkConditional = (ns, key, node, type, parent, file, where) => {
+    const rules = conditional[type];
+    if (!rules || !parent) return;
+    for (const [prop, rule] of Object.entries(rules)) {
+      if (propOf(ns, key, node, prop) === undefined) continue;
+      if (rule === "parent_collection_name" && propOf(parent.ns, parent.key, parent.node, "collection_name") !== undefined) continue;
+      const id = `${rel(file)}: ${type}.${prop} sem collection_name no pai direto`;
+      const b = conditionalBad.get(id) ?? { count: 0, example: where };
+      b.count++;
+      conditionalBad.set(id, b);
+    }
+  };
+
   let checked = 0;
   let untyped = 0;
   const bad = new Map(); // "arquivo: tipo.prop" -> { count, example }
@@ -65,18 +93,19 @@ export async function run(dirs = []) {
       }
     }
   };
-  const visit = (ns, key, node, file, where) => {
+  const visit = (ns, key, node, file, where, parent = null) => {
     if (!node || typeof node !== "object" || Array.isArray(node)) return;
     const name = key.split("@")[0];
     const type = typeOf(ns, key, node);
     checkBindings(node, file, `${where}${name}`);
+    if (type) checkConditional(ns, key, node, type, parent, file, `${where}${name}`);
     if (type === null) untyped++;
     else if (!allowed[type]) {
       report.warn("Tipo de controle desconhecido", `${rel(file)}: ${where}${name} (type "${type}")`);
     } else {
       checked++;
       for (const prop of Object.keys(node)) {
-        if (prop.startsWith("$") || allowed[type].has(prop)) continue;
+        if (prop.startsWith("$") || allowed[type].has(prop) || conditional[type]?.[prop]) continue;
         const id = `${rel(file)}: ${type}.${prop}`;
         const b = bad.get(id) ?? { count: 0, example: `${where}${name}` };
         b.count++;
@@ -86,7 +115,7 @@ export async function run(dirs = []) {
     if (Array.isArray(node.controls)) {
       for (const entry of node.controls) {
         if (!entry || typeof entry !== "object") continue;
-        for (const [k, v] of Object.entries(entry)) visit(ns, k, v, file, `${where}${name}/`);
+        for (const [k, v] of Object.entries(entry)) visit(ns, k, v, file, `${where}${name}/`, { ns, key, node });
       }
     }
   };
@@ -94,6 +123,9 @@ export async function run(dirs = []) {
 
   for (const [id, { count, example }] of bad) {
     report.error("Propriedade que o tipo não aceita (o jogo ignora e avisa no Content Log)", `${id} — ${count}× (ex.: ${example})`);
+  }
+  for (const [id, { count, example }] of conditionalBad) {
+    report.error("Propriedade fora do contexto em que o jogo aceita (avisa \"Unknown property\" no Content Log)", `${id} — ${count}× (ex.: ${example})`);
   }
   for (const [id, { count, example }] of rawText) {
     report.error("Expressão com #form_button_text sem \"'§r' + \" (texto com dígito no começo vira número)", `${id} — ${count}× (ex.: ${example})`);
