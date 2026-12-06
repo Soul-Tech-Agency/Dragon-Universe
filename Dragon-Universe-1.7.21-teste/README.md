@@ -6,7 +6,7 @@
 |---|---|
 | Arquivo normal | `Dragon-Universe-1.7.21.mcaddon` (21.969.646 bytes, 3271 arquivos): **use este para jogar e testar** |
 | Arquivo de depuração | `Dragon-Universe-1.7.21-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE` e o log de tempo das viagens (`DU_TRAVEL_TIMING`) ligados. Use **só** nos itens 🐞 do roteiro |
-| SHA-256 | em `Dragon-Universe-1.7.21.sha256` (normal `eafe666a…7b45`, depuração `d462a2e9…38d1`) |
+| SHA-256 | em `Dragon-Universe-1.7.21.sha256` (normal `ed6ffa98…9564`, depuração `a8458897…eb7a`) |
 | Fonte | branch `integration/1.7.21` |
 | Alvo | Minecraft Bedrock 26.60, PC (Windows) e Android |
 | Versão dos packs | BP e RP `[1,7,21]`, `min_engine_version` `[1,26,50]`, UUIDs iguais aos da 1.7.11 |
@@ -29,7 +29,7 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
 - O log de tempo das viagens saiu do pacote normal. O empacotador agora se recusa a gerar o pacote normal com qualquer opção de depuração ligada.
 
 **Visual**
-- SSJ3 do Vegeta e do Trunks **de volta ao cabelo curto e dourado de antes** (como na 1.7.17), diferente do Goku e do Gohan (decisão de 05/12).
+- SSJ3 do Vegeta e do Trunks **de volta ao cabelo curto e dourado de antes** (como na 1.7.17), diferente do Goku e do Gohan (decisão de 05/12). O Trunks ganhou nos espetos o mesmo sombreado de dois tons de dourado do Vegeta (pedido de 06/12).
 - Oozaru e Golden Oozaru inteiros dentro da prévia do inventário e das Estatísticas, um pouco maiores que o personagem normal.
 - Arena do Torneio do Poder com neblina azul-escura em distância fixa: a borda do chão some e o céu fica quase preto.
 

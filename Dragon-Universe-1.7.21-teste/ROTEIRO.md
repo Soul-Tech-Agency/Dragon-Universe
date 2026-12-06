@@ -94,6 +94,7 @@ Em cada destino abaixo: progresso em % na barra de ação, e no chat só "começ
 Esperado: o mesmo cabelo **curto** de antes de 32bf9a3 (1.7.19), não a juba comprida da 1.7.20 nem a prancha nova.
 - [ ] 📸 Vegeta SSJ3, em 3ª pessoa, de frente e de costas: cabelo curto, como na 1.7.19.
 - [ ] 📸 Trunks SSJ3, de frente e de costas: cabelo curto, como na 1.7.19.
+- [ ] 📸 Trunks SSJ3: os espetos aparecem em dois tons de dourado, como no Vegeta (não só a franja). Conferir também com o cabelo em tom de cinza (grayscale), se usar.
 - [ ] 📸 Vegeta **Beast**: continua com o visual que tinha na 1.7.20, sem quebrar e sem cabelo sumido.
 - [ ] 📸 Trunks Beast: sem mudança.
 - [ ] 📸 Goku SSJ3 e Gohan SSJ3: continuam com a juba comprida de sempre. O degradê da decisão 6 **não** entra, porque a exceção do usuário cancelou a prancha.
