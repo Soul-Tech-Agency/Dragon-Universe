@@ -90,14 +90,16 @@ Em cada destino abaixo: progresso em % na barra de ação, e no chat só "começ
 ### 3d. Textos antigos (decisão 1)
 - [ ] Nas 3 línguas (pt, en, es), nenhuma mensagem de progresso aparece como chave crua (ex.: `dbe.travel.…`). Isso indica que nada ainda usa os 5 textos que foram apagados.
 
-## 4. SSJ3 do Vegeta e do Trunks: volta ao visual antigo (Aquarela, exceção do usuário)
+## 4. Cabelos SSJ3: Vegeta, Trunks, Goku, Gohan e Broly (Aquarela, decisões do usuário)
 Esperado: o mesmo cabelo **curto** de antes de 32bf9a3 (1.7.19), não a juba comprida da 1.7.20 nem a prancha nova.
 - [ ] 📸 Vegeta SSJ3, em 3ª pessoa, de frente e de costas: cabelo curto, como na 1.7.19.
 - [ ] 📸 Trunks SSJ3, de frente e de costas: cabelo curto, como na 1.7.19.
 - [ ] 📸 Trunks SSJ3: os espetos aparecem em dois tons de dourado, como no Vegeta (não só a franja). Conferir também com o cabelo em tom de cinza (grayscale), se usar.
 - [ ] 📸 Vegeta **Beast**: continua com o visual que tinha na 1.7.20, sem quebrar e sem cabelo sumido.
 - [ ] 📸 Trunks Beast: sem mudança.
-- [ ] 📸 Goku SSJ3 e Gohan SSJ3: continuam com a juba comprida de sempre. O degradê da decisão 6 **não** entra, porque a exceção do usuário cancelou a prancha.
+- [ ] 📸 Trunks SSJ3: a franja da testa no mesmo dourado de dois tons dos espetos (sem laranja listrado).
+- [ ] 📸 Goku SSJ3, Gohan jovem SSJ3 e Gohan adulto SSJ3 (escolha de 07/12): formato da 1.7.14–1.7.16, **sem** a juba comprida, na cor dourada atual. De frente, de lado e de costas, parado e correndo.
+- [ ] 📸 Broly SSJ3 (escolha de 07/12): mesmo formato de antes, agora no dourado do Goku, sem o tom pálido/creme. Diga se os espetos que abrem para os lados e para cima incomodam.
 - [ ] Prévia na tela Transformações e no inventário: o mesmo cabelo da 3ª pessoa.
 - [ ] 📜 Nenhum erro de geometria (`geometry.du_dmz_…`) no log.
 
