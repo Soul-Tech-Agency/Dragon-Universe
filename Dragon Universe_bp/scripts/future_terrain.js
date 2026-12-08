@@ -278,7 +278,7 @@ async function waitForCity(entity) {
     if (!(outcome.error instanceof FutureCityPreservationError)) throw outcome.error;
     reportCityDeferral(entity, outcome.error);
   } else if (entity && waited) {
-    showTravelProgress(entity, "dbe.future.progress", "100%");
+    showTravelProgress(entity, "dbe.future.progress", "100");
     try { entity.sendMessage({ translate: "dbe.future.ready" }); } catch {}
   }
 }

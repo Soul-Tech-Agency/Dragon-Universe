@@ -65,7 +65,7 @@ function scenario({ stages, failWith, settledAtStart = false }) {
   return { m, entity, chat, bar, deferrals, clock };
 }
 
-const pct = (s) => Number(s.replace("%", ""));
+const pct = (s) => Number(s);
 const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verify", 210], ["placement", 0]];
 
 {
@@ -74,8 +74,8 @@ const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verif
   check("Futuro: o chat recebe só 2 linhas (início e pronto)", JSON.stringify(s.chat) === JSON.stringify(["dbe.future.start", "dbe.future.ready"]), JSON.stringify(s.chat));
   check("Futuro: a actionbar recebe a porcentagem várias vezes", s.bar.length > 20, String(s.bar.length));
   check("Futuro: a porcentagem nunca desce", s.bar.every((v, k) => k === 0 || pct(v) >= pct(s.bar[k - 1])), s.bar.join(" "));
-  check("Futuro: começa em 0% e termina em 100%", s.bar[0] === "0%" && s.bar.at(-1) === "100%", s.bar[0] + " … " + s.bar.at(-1));
-  check("Futuro: nada de '0/0' nem coordenadas", s.bar.every((v) => /^\d{1,3}%$/.test(v)), s.bar.find((v) => !/^\d{1,3}%$/.test(v)));
+  check("Futuro: começa em 0% e termina em 100%", s.bar[0] === "0" && s.bar.at(-1) === "100", s.bar[0] + " … " + s.bar.at(-1));
+  check("Futuro: o argumento é só o número (o \"%\" fica na .lang), nada de '0/0' nem coordenadas", s.bar.every((v) => /^\d{1,3}$/.test(v)), s.bar.find((v) => !/^\d{1,3}$/.test(v)));
   // Um refresh a cada TRAVEL_PROGRESS_TICKS (40) com passos de 20 ticks: cerca de metade dos passos, mais o 100% final.
   const steps = 1 + 3 * 211 + 1;
   check("Futuro: uma escrita a cada 40 ticks", Math.abs(s.bar.length - (Math.ceil(steps / 2) + 1)) <= 2, s.bar.length + " para " + steps + " passos");
@@ -99,14 +99,14 @@ const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verif
 {
   const s = scenario({ stages: STAGES });
   const { cityPercent: c, travelPercent: t } = s.m;
-  check("cityPercent: faixas das etapas", c({ stage: "loading", done: 0, total: 0 }) === "0%" && c({ stage: "preflight", done: 210, total: 210 }) === "10%" &&
-    c({ stage: "generation", done: 105, total: 210 }) === "47%" && c({ stage: "verify", done: 210, total: 210 }) === "98%" && c({ stage: "placement", done: 210, total: 210 }) === "99%");
+  check("cityPercent: faixas das etapas", c({ stage: "loading", done: 0, total: 0 }) === "0" && c({ stage: "preflight", done: 210, total: 210 }) === "10" &&
+    c({ stage: "generation", done: 105, total: 210 }) === "47" && c({ stage: "verify", done: 210, total: 210 }) === "98" && c({ stage: "placement", done: 210, total: 210 }) === "99");
   const s2 = scenario({ stages: STAGES });
   await s2.m.waitForCity(s2.entity);
-  check("100% só no fim (ready): antes dele o máximo é 99%", s2.bar.at(-1) === "100%" && s2.bar.slice(0, -1).every((v) => pct(v) <= 99), s2.bar.slice(-3).join(" "));
-  check("travelPercent: limites (0/0, acima do total)", t(0, 0) === "0%" && t(3, 9) === "33%" && t(12, 9) === "100%" && t(-1, 9) === "0%");
+  check("100% só no fim (ready): antes dele o máximo é 99%", s2.bar.at(-1) === "100" && s2.bar.slice(0, -1).every((v) => pct(v) <= 99), s2.bar.slice(-3).join(" "));
+  check("travelPercent: limites (0/0, acima do total)", t(0, 0) === "0" && t(3, 9) === "33" && t(12, 9) === "100" && t(-1, 9) === "0");
   let threw = false;
-  try { s.m.showTravelProgress({ onScreenDisplay: { setActionBar() { throw new Error("saiu"); } } }, "k", "1%"); s.m.showTravelProgress(undefined, "k", "1%"); } catch { threw = true; }
+  try { s.m.showTravelProgress({ onScreenDisplay: { setActionBar() { throw new Error("saiu"); } } }, "k", "1"); s.m.showTravelProgress(undefined, "k", "1"); } catch { threw = true; }
   check("showTravelProgress: jogador que saiu não lança", !threw);
 }
 
@@ -126,9 +126,9 @@ const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verif
   k1(dbe(player));
   check("k1 com missão ativa e sem viagem: escreve a missão", bar.length === 1 && Array.isArray(bar[0]));
   bar.length = 0;
-  m.showTravelProgress(player, "dbe.future.progress", "37%");
+  m.showTravelProgress(player, "dbe.future.progress", "37");
   for (let t = 0; t < 3; t++) { clock.tick += 20; k1(dbe(player)); k1(dbe(other)); } // ticks +20, +40, +60
-  check("k1 com missão ativa durante a %: não escreve para quem viaja (só a %)", bar.length === 4 && bar[0].with?.[0] === "37%" && bar.slice(1).every((v) => v[0] === "outro"), JSON.stringify(bar));
+  check("k1 com missão ativa durante a %: não escreve para quem viaja (só a %)", bar.length === 4 && bar[0].with?.[0] === "37" && bar.slice(1).every((v) => v[0] === "outro"), JSON.stringify(bar));
   bar.length = 0;
   clock.tick += 20; k1(dbe(player));
   check("k1 volta a escrever 2 intervalos (80 ticks) depois da última %", bar.length === 1, String(bar.length));
@@ -145,7 +145,8 @@ for (const f of ["namek_dimension.js", "hell_dimension.js", "space_planets.js"])
 for (const lang of ["pt_BR", "en_US", "es_ES"]) {
   const text = fs.readFileSync(path.join(ROOT, "Dragon Universe_rp", "texts", lang + ".lang"), "utf8");
   const get = (k) => text.match(new RegExp("^" + k.replace(/\./g, "\\.") + "=(.*)$", "m"))?.[1];
-  for (const k of ["dbe.future.progress", "dbe.space.progress"]) check(lang + ": " + k + " com 1 %s", (get(k)?.match(/%s/g) ?? []).length === 1, get(k));
+  // "%s%%": o número vem no argumento e o "%" é escrito escapado na própria .lang (com "%" no argumento, o jogo o descartava).
+  for (const k of ["dbe.future.progress", "dbe.space.progress"]) check(lang + ": " + k + " com 1 \"%s%%\" e nenhum outro %", (get(k)?.match(/%s/g) ?? []).length === 1 && (get(k) ?? "").includes("%s%%") && !/%(?!s|%)/.test((get(k) ?? "").replace("%s%%", "")), get(k));
   for (const k of ["dbe.future.start", "dbe.future.ready"]) check(lang + ": " + k + " existe", !!get(k));
   check(lang + ": sem dbe.future.progress.<etapa>", !/^dbe\.future\.progress\./m.test(text));
 }

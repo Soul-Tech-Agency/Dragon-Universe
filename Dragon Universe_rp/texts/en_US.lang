@@ -1507,7 +1507,7 @@ dbe.space.orbit=§bEntering %s...
 dbe.space.error=§cCould not travel (is the dimension available in this game version?).
 dbe.space.fell=§eYou drifted away and were pulled back to the station.
 dbe.space.launch=§bYou broke through the atmosphere... heading to the Orbital Station!
-dbe.space.progress=§bPreparing the arrival site… %s
+dbe.space.progress=§bPreparing the arrival site… %s%%
 dbe.space.travel_busy=§eA trip is already being prepared. Wait for the arrival before choosing another destination.
 dbe.space.travel_queued=§eAnother player is preparing a trip. Yours starts in a moment…
 entity.dbe:saiyan_villager.name=Saiyan Villager
@@ -1539,7 +1539,7 @@ biome.dbe:kaioshin=Kaioshin Planet
 
 ## Future preparation feedback
 dbe.future.start=§eFirst trip to the Future: the terrain and the city will be prepared. This takes a few minutes; stay at your starting location and watch the percentage at the top left of the screen.
-dbe.future.progress=§ePreparing the Future… %s — stay at your starting location.
+dbe.future.progress=§ePreparing the Future… %s%% — stay at your starting location.
 dbe.future.ready=§aThe Future is ready! Departing…
 dbe.future.deferred=§eThe Future's city was deferred to preserve existing terrain. The local terrain and arrival safety will still be checked.
 dbe.future.wait_cancelled=§eYour wait to travel to the Future was cancelled. Shared preparation continues. Try travelling again to wait for it.

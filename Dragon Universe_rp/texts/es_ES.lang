@@ -1507,7 +1507,7 @@ dbe.space.orbit=§bEntrando en %s...
 dbe.space.error=§cNo se pudo viajar (¿está disponible la dimensión en esta versión del juego?).
 dbe.space.fell=§eTe alejaste demasiado y fuiste devuelto a la estación.
 dbe.space.launch=§b¡Has atravesado la atmósfera... rumbo a la Estación Orbital!
-dbe.space.progress=§bPreparando el lugar de llegada… %s
+dbe.space.progress=§bPreparando el lugar de llegada… %s%%
 dbe.space.travel_busy=§eYa se está preparando un viaje. Espera la llegada antes de elegir otro destino.
 dbe.space.travel_queued=§eOtro jugador está preparando un viaje. El tuyo empieza en un momento…
 entity.dbe:saiyan_villager.name=Aldeano Saiyajin
@@ -1539,7 +1539,7 @@ biome.dbe:kaioshin=Planeta Kaioshin
 
 ## Future preparation feedback
 dbe.future.start=§ePrimer viaje al Futuro: se prepararán el terreno y la ciudad. Esto tarda unos minutos; quédate en el punto de origen y sigue el porcentaje en la parte superior izquierda de la pantalla.
-dbe.future.progress=§ePreparando el Futuro… %s — quédate en el punto de origen.
+dbe.future.progress=§ePreparando el Futuro… %s%% — quédate en el punto de origen.
 dbe.future.ready=§a¡El Futuro está listo! Partiendo…
 dbe.future.deferred=§eLa ciudad del Futuro se ha pospuesto para preservar el terreno existente. El terreno local y la seguridad de la llegada aún se comprobarán.
 dbe.future.wait_cancelled=§eSe ha cancelado tu espera para viajar al Futuro. La preparación compartida continúa. Intenta viajar de nuevo para esperarla.
