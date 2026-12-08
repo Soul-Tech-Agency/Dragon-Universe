@@ -1053,6 +1053,17 @@ const GARRISON_PAD_LIFT = 3; // garrisonPoint tries up to 3 blocks above the lan
 const garrisonOpen = new Map(); // key -> { scans, created, present, killed } (per entry) while a batch is open
 const garrisonNextCheck = new Map(); // key -> tick before which the entries are not counted again
 const pendingKills = []; // { key, i, t } from entityDie, saved in the plan by the next garrison scan
+// Battle Jacket (1.7.22, Aquarela 62f01a0): its despawn by distance is the group dbe:despawn_rules, which "dbe:garrison_guard"
+// takes away from a garrison guard. A jacket saved before that has no such group, so it no longer despawns by distance and the
+// old guards of a 1.7.20 world (3 of them, one on top of the tower) would stay forever. settleGuard sorts every jacket that
+// carries dbe_garrison:<key>:<i> when it loads, when its batch opens, and again each scan while it waits: in its entry and in
+// place -> "keep" (the event above); entry gone or n: 0 (the top guard), or out of place -> "leave" (the instant despawn of the
+// JSON: no death, no drop, no kill counted, no quest step), only with no player within GARRISON_LEAVE_CLEAR and no target.
+// A jacket without the tag (quest, summon) is left as it is.
+const GARRISON_EVENT = { "dbe:battle_jacket": { keep: "dbe:garrison_guard", leave: "dbe:despawn" } };
+const GARRISON_HOME = 4; // farther than this (+ spread) from its point, across or up and down, a guard is out of place
+const GARRISON_LEAVE_CLEAR = 32;
+const unsettled = new Set(); // ids of guards that must leave and wait for the players to go away
 
 function checkGarrisonSpecs() {
   for (const spec of SPECS) {
@@ -1074,6 +1085,52 @@ function recordGarrisonDeath(entity) {
   for (const tag of tags) {
     const m = /^dbe_garrison:([a-z_]+):(\d+)$/.exec(tag);
     if (m) pendingKills.push({ key: m[1], i: +m[2], t: world.getAbsoluteTime() });
+  }
+}
+
+/** Sorts one garrison guard (see GARRISON_EVENT). spot: the saved spot of its landmark. Returns "kept", "left", "waiting" or undefined. */
+function settleGuard(entity, spotOf = savedSpot) {
+  const ev = GARRISON_EVENT[entity.typeId];
+  if (!ev) return undefined;
+  let m;
+  for (const tag of entity.getTags()) if ((m = /^dbe_garrison:([a-z_]+):(\d+)$/.exec(tag))) break;
+  if (!m) return undefined;
+  const spec = SPECS.find((s) => s.key === m[1]);
+  const mob = spec?.garrison?.mobs[+m[2]];
+  const spot = spec && spotOf(spec.key);
+  let why = !mob ? "entry gone" : !mob.n ? "entry off (n: 0)" : mob.type !== entity.typeId ? "entry of another type" : undefined;
+  if (!why && spot?.y !== undefined) {
+    const p = { x: spot.x + mob.at[0] + 0.5, y: spot.y + mob.at[1], z: spot.z + mob.at[2] + 0.5 }, l = entity.location;
+    const d = Math.hypot(l.x - p.x, l.z - p.z);
+    if (d > GARRISON_HOME + (mob.spread ?? 0) || Math.abs(l.y - p.y) > GARRISON_HOME) why = "out of place (" + Math.round(d) + " blocks from its point)";
+  }
+  if (!why) {
+    entity.triggerEvent(ev.keep);
+    unsettled.delete(entity.id);
+    return "kept";
+  }
+  let target;
+  try {
+    target = entity.target;
+  } catch (e) {
+    target = undefined;
+  }
+  if (target || entity.dimension.getPlayers({ location: entity.location, maxDistance: GARRISON_LEAVE_CLEAR }).length) {
+    unsettled.add(entity.id);
+    return "waiting";
+  }
+  entity.triggerEvent(ev.leave);
+  unsettled.delete(entity.id);
+  console.log("[Landmarks] " + m[1] + ": old guard " + entity.typeId + " [" + m[2] + "] left: " + why);
+  return "left";
+}
+
+/** Guards that must leave and had a player near: tried again each scan. */
+function settleWaiting() {
+  for (const id of [...unsettled]) {
+    const entity = world.getEntity(id);
+    if (!entity?.isValid) unsettled.delete(id);
+    else settleGuard(entity);
   }
 }
 
@@ -1215,7 +1272,10 @@ function garrisonOf(plan, spec) {
       if (system.currentTick < (garrisonNextCheck.get(key) ?? 0)) return;
       garrisonNextCheck.set(key, system.currentTick + GARRISON_CHECK_TICKS);
       // presences and kills are counted once, when the batch opens; after that only the creations of this batch count
-      const present = spec.garrison.mobs.map((mob, i) => dim.getEntities({ type: mob.type, tags: ["dbe_garrison:" + key + ":" + i] }).length);
+      const left = new Set();
+      for (const entity of dim.getEntities({ tags: ["dbe_garrison:" + key] }))
+        if (GARRISON_EVENT[entity.typeId] && settleGuard(entity, () => spot) === "left") left.add(entity.id);
+      const present = spec.garrison.mobs.map((mob, i) => dim.getEntities({ type: mob.type, tags: ["dbe_garrison:" + key + ":" + i] }).filter((e) => !left.has(e.id)).length);
       const killed = spec.garrison.mobs.map((mob, i) => spot.garrisonKills?.[i]?.length ?? 0);
       if (spec.garrison.mobs.every((mob, i) => mob.n - present[i] - killed[i] <= 0)) return;
       batch = { scans: 0, created: spec.garrison.mobs.map(() => 0), present, killed };
@@ -1234,6 +1294,20 @@ function garrisonOf(plan, spec) {
           const entity = dim.spawnEntity(mob.type, at);
           entity.addTag("dbe_garrison:" + key);
           entity.addTag(tag);
+          const keep = GARRISON_EVENT[mob.type]?.keep;
+          if (keep) {
+            // no despawn by distance; again on the next tick, in case minecraft:entity_spawned runs after it and adds the
+            // group back (spawnEntity with "<event>" would skip entity_spawned: no walking, no attack). Each check of the
+            // batch triggers it again on every guard found (settleGuard).
+            entity.triggerEvent(keep);
+            system.run(() => {
+              try {
+                if (entity.isValid) entity.triggerEvent(keep);
+              } catch (e) {
+                /* gone */
+              }
+            });
+          }
           batch.created[i]++;
           need--;
         } catch (e) {
@@ -1265,6 +1339,7 @@ function scan() {
   const plan = loadPlan();
   try {
     garrisons(plan);
+    settleWaiting();
   } catch (e) {
     console.warn("[Landmarks] garrison: " + e);
   }
@@ -1384,6 +1459,14 @@ world.afterEvents.worldLoad.subscribe(() => {
 
   // kills of garrison guards: only a death holds a guard back (garrisonOf)
   world.afterEvents.entityDie.subscribe(({ deadEntity }) => recordGarrisonDeath(deadEntity), { entityTypes: [...GARRISON_TYPES] });
+  // guards saved before 1.7.22 (and guards out of place) are sorted when they load (settleGuard)
+  world.afterEvents.entityLoad.subscribe(({ entity }) => {
+    try {
+      if (GARRISON_EVENT[entity.typeId]) settleGuard(entity);
+    } catch (e) {
+      console.warn("[Landmarks] guard on load: " + e);
+    }
+  });
 
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     const src = ev.sourceEntity;

@@ -10,6 +10,10 @@
 //   patamar     chão em degraus (sem 3x3 plano) e neve na frente da porta: sem patamar ninguém cabe; com ele os 2 nascem e só ar/planta virou
 //               bloco, acima do chão natural (nada cortado); feito 1 vez
 //   agua        água sob um ponto: a entrada fica como está, sem bloco posto, e o log diz por quê
+//   evento      dbe:garrison_guard no spawn, de novo no tick seguinte e em cada check do lote
+//   legado-*    Battle Jackets salvos antes da 1.7.22 (sugestão do Arquiteto): da 1.7.20 (3, um no topo) saem por despawn só
+//               sem jogador a 32 e sem alvo, e nenhum novo nasce no índice de um velho que ainda existe; os da 1.7.21 no lugar ficam
+//   alvo-e-sem-tag  fora do lugar com alvo espera; jacket sem tag de guarnição não é tocado
 // Uso: node tools/test-garrison.mjs   (sai com código 1 se algum caso falhar)
 import fs from "node:fs";
 import os from "node:os";
@@ -45,7 +49,8 @@ const rrAt = src.indexOf('{ key: "red_ribbon_tower"');
 const rrSpec = balanced(src, rrAt);
 const module = [
   "const D = globalThis.__garrisonDeps, SPECS = D.SPECS;",
-  "const world = { getAbsoluteTime: () => D.world.getAbsoluteTime() }, system = { get currentTick() { return D.system.currentTick; } };",
+  "const world = { getAbsoluteTime: () => D.world.getAbsoluteTime(), getEntity: (id) => D.world.getEntity(id) }, system = { get currentTick() { return D.system.currentTick; }, run: (f) => D.system.run(f) };",
+  "const savedSpot = (k) => D.savedSpot(k);",
   "const areaReady = (...a) => D.areaReady(...a), dimensionOf = (s) => D.dimensionOf(s), enabled = (s) => D.enabled(s), savePlan = (p) => D.savePlan(p);",
   line(src, "const SKIRT_SOFT = "),
   line(src, "const SKIRT_GROUND = "),
@@ -57,7 +62,7 @@ const module = [
   "const single = (id, size) => [{ id, dx: 0, dz: 0, ...size }];",
   "const LAND = []; SPECS.push(" + rrSpec + ");",
   between(src, "// Guards carry", "function scan() {"),
-  "export { garrisonOf, recordGarrisonDeath, garrisonOpen, garrisonNextCheck, pendingKills };",
+  "export { garrisonOf, recordGarrisonDeath, garrisonOpen, garrisonNextCheck, pendingKills, settleGuard, settleWaiting, unsettled };",
 ].join("\n");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "du-garrison-"));
 fs.writeFileSync(path.join(work, "garrison.mjs"), module);
@@ -65,6 +70,7 @@ fs.writeFileSync(path.join(work, "garrison.mjs"), module);
 // ---------------------------------------------------------------- mundo em memória
 const PASSABLE = /^minecraft:(air|short_grass|tall_grass|fern|snow_layer|poppy|dandelion|torch|redstone_wire|stone_button|.*_trapdoor|.*_sign)$|structure_void/;
 const LIQUID = /^minecraft:(water|flowing_water|lava|flowing_lava)$/;
+let nextId = 1;
 class World {
   constructor() { this.blocks = new Map(); this.entities = []; this.players = []; this.time = 100000; this.tick = 1000; this.log = []; this.sets = []; }
   key(x, y, z) { return x + "," + y + "," + z; }
@@ -74,20 +80,26 @@ class World {
     const w = this;
     return {
       heightRange: { min: -64, max: 320 },
-      getPlayers: () => w.players.map((p) => ({ location: p })),
+      getPlayers: (o) => w.players.filter((p) => !o?.location || Math.hypot(p.x - o.location.x, p.y - o.location.y, p.z - o.location.z) <= o.maxDistance).map((p) => ({ location: p })),
       getBlock: ({ x, y, z }) => {
         const t = w.type(x, y, z);
         return { typeId: t, isAir: t === "minecraft:air", isLiquid: LIQUID.test(t), isSolid: !PASSABLE.test(t) && !LIQUID.test(t),
           setType: (n) => { w.sets.push({ x, y, z, from: t, to: n }); w.set(x, y, z, n); } };
       },
       getEntities: ({ type, tags }) => w.entities.filter((e) => (!type || e.typeId === type) && (tags ?? []).every((t) => e.tags.has(t))),
-      spawnEntity: (typeId, at) => {
-        const e = { typeId, location: at, tags: new Set(), events: [], addTag(t) { this.tags.add(t); }, hasTag(t) { return this.tags.has(t); },
-          getTags() { return [...this.tags]; }, triggerEvent(ev) { this.events.push(ev); }, remove() { w.entities = w.entities.filter((x) => x !== this); } };
-        w.entities.push(e);
-        return e;
-      },
+      spawnEntity: (typeId, at) => w.add(typeId, at),
     };
+  }
+  /** Entidade falsa; "dbe:despawn" (instant_despawn do JSON) tira ela do mundo. */
+  add(typeId, at, tags = []) {
+    const w = this;
+    const e = { id: "e" + nextId++, typeId, location: at, tags: new Set(tags), events: [], isValid: true, target: undefined,
+      get dimension() { return w.dim(); },
+      addTag(t) { this.tags.add(t); }, hasTag(t) { return this.tags.has(t); }, getTags() { return [...this.tags]; },
+      triggerEvent(ev) { this.events.push(ev); if (ev === "dbe:despawn") this.remove(); },
+      remove() { this.isValid = false; w.entities = w.entities.filter((x) => x !== this); } };
+    w.entities.push(e);
+    return e;
   }
 }
 
@@ -120,9 +132,10 @@ const spec = deps.SPECS[0];
 function bind(w) {
   const plan = { spots: { red_ribbon_tower: { ...SPOT } } };
   Object.assign(deps, {
-    world: { getAbsoluteTime: () => w.time },
-    system: { get currentTick() { return w.tick; } },
+    world: { getAbsoluteTime: () => w.time, getEntity: (id) => w.entities.find((e) => e.id === id) },
+    system: { get currentTick() { return w.tick; }, run: (f) => (w.runs ??= []).push(f) },
     areaReady: () => true,
+    savedSpot: (k) => plan.spots[k],
     dimensionOf: () => w.dim(),
     enabled: () => true,
     savePlan: () => { w.saves = (w.saves ?? 0) + 1; },
@@ -130,12 +143,15 @@ function bind(w) {
   G.garrisonOpen.clear();
   G.garrisonNextCheck.clear();
   G.pendingKills.length = 0;
+  G.unsettled.clear();
   return plan;
 }
 /** n scans de 40 ticks (o relógio dos marcos), com o tempo de jogo andando junto. */
 function scans(w, plan, n = 1) {
   for (let i = 0; i < n; i++) {
     G.garrisonOf(plan, spec);
+    G.settleWaiting();
+    for (const f of (w.runs ?? []).splice(0)) f(); // system.run: o tick seguinte
     w.tick += 40;
     w.time += 40;
   }
@@ -246,6 +262,77 @@ try {
     const nearWater = w.sets.filter((s) => s.x >= SPOT.x + 19);
     check("agua", nearWater.length === 0 && guards(w).length === 1 && logs.some((l) => /guard pad done.*left as is: \[1\] minecraft:water/.test(l)),
       "blocos postos na água " + nearWater.length + ", guardas " + guards(w).length);
+  }
+  // evento: guardas novos recebem dbe:garrison_guard no spawn, no tick seguinte e em cada check do lote
+  {
+    const w = makeWorld();
+    const plan = bind(w);
+    w.players = [AT_DOOR];
+    scans(w, plan, 1);
+    const first = guards(w).map((e) => e.events.length);
+    scans(w, plan, 6);
+    const ok = guards(w).length === 2 && first.every((n) => n === 2) && guards(w).every((e) => e.events.length >= 3 && e.events.every((v) => v === "dbe:garrison_guard"));
+    check("evento", ok, "eventos logo depois " + first.join("/") + ", depois do check " + guards(w).map((e) => e.events.length).join("/"));
+  }
+  const OLD = [[16, 1, 1], [17, 1, 28], [10, 48, 14]]; // os 3 pontos da 1.7.20
+  const oldGuards = (w) => OLD.map((at, i) => w.add("dbe:battle_jacket", { x: SPOT.x + at[0] + 0.5, y: SPOT.y + at[1], z: SPOT.z + at[2] + 0.5 }, ["dbe_garrison:red_ribbon_tower", "dbe_garrison:red_ribbon_tower:" + i]));
+  // legado-longe: mundo da 1.7.20, os 3 carregam com o jogador longe -> saem os 3 (despawn), e na porta nascem os 2 novos
+  {
+    logs.length = 0;
+    const w = makeWorld();
+    const plan = bind(w);
+    w.players = [{ x: SPOT.x + 16, y: 65, z: SPOT.z - 120 }];
+    const old = oldGuards(w);
+    const r = old.map((e) => G.settleGuard(e));
+    w.players = [AT_DOOR];
+    scans(w, plan, 3);
+    const g = guards(w);
+    check("legado-longe", r.join() === "left,left,left" && g.length === 2 && g.every((e) => !old.includes(e)) && old.every((e) => e.events.join() === "dbe:despawn") && logs.filter((l) => l.includes("old guard")).length === 3,
+      "ao carregar " + r.join(",") + "; depois " + g.length + " novo(s)");
+  }
+  // legado-perto: o jogador já está na porta quando eles carregam -> os perto dele esperam (nenhum novo no índice deles); saem
+  // quando ele se afasta; os 2 novos nascem quando ele volta
+  {
+    const w = makeWorld();
+    const plan = bind(w);
+    w.players = [AT_DOOR];
+    const old = oldGuards(w);
+    old.forEach((e) => G.settleGuard(e));
+    scans(w, plan, 10);
+    // por índice: enquanto o velho daquele índice existe, nenhum novo nele (o [0] da porta norte fica a mais de 32 e sai já)
+    const clash = [0, 1].filter((i) => old[i].isValid && guards(w).some((e) => !old.includes(e) && e.hasTag("dbe_garrison:red_ribbon_tower:" + i))).length;
+    const waiting = G.unsettled.size, during = clash, top = old[1].isValid; // o [1] (corredor) fica a menos de 32 do jogador; o do topo, 47 acima, não
+    w.players = [{ x: SPOT.x + 16, y: 65, z: SPOT.z - 200 }];
+    scans(w, plan, 2);
+    const gone = old.every((e) => !e.isValid);
+    w.players = [AT_DOOR];
+    scans(w, plan, 6);
+    check("legado-perto", during === 0 && top && gone && guards(w).length === 2 && G.unsettled.size === 0,
+      "com o jogador perto: " + waiting + " esperando, " + during + " índice(s) com velho e novo; longe: saíram " + gone + "; de volta: " + guards(w).length);
+  }
+  // legado-1.7.21: os 2 da 1.7.21 nos pontos novos -> ficam (recebem o evento), nenhum novo, nenhum sai
+  {
+    const w = makeWorld();
+    const plan = bind(w);
+    const mobs = spec.garrison.mobs;
+    const old = [0, 1].map((i) => w.add("dbe:battle_jacket", { x: SPOT.x + mobs[i].at[0] + 0.5, y: SPOT.y + 1, z: SPOT.z + mobs[i].at[2] + 0.5 }, ["dbe_garrison:red_ribbon_tower", "dbe_garrison:red_ribbon_tower:" + i]));
+    w.players = [{ x: SPOT.x + 16, y: 65, z: SPOT.z - 120 }];
+    const r = old.map((e) => G.settleGuard(e));
+    w.players = [AT_DOOR];
+    scans(w, plan, 6);
+    check("legado-1.7.21", r.join() === "kept,kept" && guards(w).length === 2 && old.every((e) => e.isValid && e.events.every((v) => v === "dbe:garrison_guard")),
+      "ao carregar " + r.join(",") + "; guardas " + guards(w).length);
+  }
+  // com-alvo e sem-tag: fora do lugar com alvo espera; sem a tag de guarnição não recebe nada
+  {
+    const w = makeWorld();
+    bind(w);
+    w.players = [];
+    const chasing = w.add("dbe:battle_jacket", { x: SPOT.x + 80, y: 65, z: SPOT.z + 80 }, ["dbe_garrison:red_ribbon_tower", "dbe_garrison:red_ribbon_tower:0"]);
+    chasing.target = { id: "alguém" };
+    const loose = w.add("dbe:battle_jacket", { x: SPOT.x + 80, y: 65, z: SPOT.z + 80 });
+    const a = G.settleGuard(chasing), b = G.settleGuard(loose);
+    check("alvo-e-sem-tag", a === "waiting" && chasing.isValid && b === undefined && loose.events.length === 0, "com alvo: " + a + "; sem tag: " + b);
   }
 } finally {
   console.log = origLog;
