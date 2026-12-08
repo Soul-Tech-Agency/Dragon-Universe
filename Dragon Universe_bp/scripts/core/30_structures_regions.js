@@ -1,6 +1,7 @@
 // Movido do index.js SEM mudança de código (O4, de cima para baixo): os segmentos 1–8 de então, linhas 179–736.
 // Gerado por tools/move-segments.mjs. Os imports abaixo são os que o trecho usava de outros pontos do index.js.
 import { b5, bG, bM, bP } from "./01_util.js";
+import "../fog_reconciler.js"; // 1.7.22: tira as névoas presas (Outro Mundo e as outras) fora do lugar delas
 import { system as qS, world as qT, Player as r7 } from "@minecraft/server";
 import { eO } from "./08_fusion_regions.js";
 import { acquireLoadedArea as duAcquireLoadedArea, physicalDestinationId as duPhysicalDestinationId, releaseLoadedArea as duReleaseLoadedArea } from "../travel_safety.js";
