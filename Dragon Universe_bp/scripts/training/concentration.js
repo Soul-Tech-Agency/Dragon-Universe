@@ -211,7 +211,7 @@ var hJ = 1,
         sL = [this.score, this.rewardAmount + "/" + sH, Math.max(0, this.remainingAttempts) + "/" + sI, "x" + this.combo, sK + "s"].join("\n"),
         { title: sM } = this.dbePlayer;
       sM.setTitle("conc_pace", this.pace + ";");
-      sL !== sG.lastVals && ((sG.lastVals = sL), sM.setSubtitle("train_vals", sL));
+      sL !== sG.lastVals && ((sG.lastVals = sL), sM.setSubtitle("train_vals", "§r" + sL)); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
     }
     finish(sG) {
       if (!this.isTraining) return;
