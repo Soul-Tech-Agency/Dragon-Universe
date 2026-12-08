@@ -137,8 +137,8 @@ const grid = (prefix, widths, depths) => {
  * dim: "overworld" or a key of ENV. size: x, y, z of the assembled structure. pieces: structure ids with their offset.
  * biomes: overworld biomes to look for. maxRange: allowed height difference across the footprint. foundation: fill block.
  */
-// Garrison: enemies of a landmark that come back GARRISON_EVERY ticks of game time after the last full batch, with a player
-// near. Troops only: a boss as guard would be born weak and complete its saga step (quests count every kill of the type).
+// Garrison: enemies of a landmark, put back with a player near; a killed guard comes back GARRISON_EVERY ticks of game time
+// after its death (one that left without dying, on the next check). pad: level ground under points outside the build. Troops only: a boss as guard would be born weak and complete its saga step (quests count every kill of the type).
 const GARRISON_EVERY = 36000; // 30 min
 const GARRISON_TYPES = new Set(["dbe:frieza_soldier", "dbe:battle_jacket", "dbe:bear_thief"]);
 // minecraft:collision_box of each guard (entities/opponents/*): a guard is only put where its whole box fits, never in a wall.
@@ -152,7 +152,7 @@ const SPECS = [
   { key: "red_ribbon_tower", dim: "overworld", size: { x: 33, y: 65, z: 32 }, pieces: single("dbe:landmarks/red_ribbon_tower", { x: 33, z: 32 }), biomes: LAND, maxRange: 8, foundation: "minecraft:dirt",
     // 2 outside the south piston door (x=17-18, z=29), one on each side; the inside is too narrow for a Battle Jacket.
     // The 3rd entry (top) stays with n: 0: the index of an entry is in the tags of its guards (dbe_garrison:<key>:<i>).
-    garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [15, 1, 33] }, { type: "dbe:battle_jacket", n: 1, at: [20, 1, 33] }, { type: "dbe:battle_jacket", n: 0, at: [10, 48, 14] }] } },
+    garrison: { every: GARRISON_EVERY, pad: { version: 1, top: "minecraft:grass_block", fill: "minecraft:dirt", depth: 8 }, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [15, 1, 33] }, { type: "dbe:battle_jacket", n: 1, at: [20, 1, 33] }, { type: "dbe:battle_jacket", n: 0, at: [10, 48, 14] }] } },
   { key: "frieza_army_base", dim: "frieza", size: { x: 59, y: 46, z: 59 }, pieces: single("dbe:landmarks/frieza_army_base", { x: 59, z: 59 }), maxRange: 7, foundation: "dbe:frieza_soil", floor: FRIEZA_FLOOR, followUp: touchUp("frieza_army_base"),
     garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:frieza_soldier", n: 5, at: [23, 1, 23], spread: 4 }] } }, // ground floor, a corner of the yard (off the stage)
   { key: "guru_house", dim: "namek", size: { x: 91, y: 105, z: 91 }, pieces: grid("dbe:landmarks/guru_house_", [64, 27], [64, 27]), maxRange: 12, foundation: "dbe:namek_stone",
@@ -1038,13 +1038,21 @@ function moveLookoutResidents(plan) {
 
 // ---------------------------------------------------------------- Garrison
 // Guards carry "dbe_garrison:<key>" and "dbe_garrison:<key>:<entry>". They are counted by tag in the whole loaded dimension
-// (they chase players out of the build). A batch opens on the first visit or GARRISON_EVERY after the last one closed, puts
-// at most GARRISON_PER_SCAN per scan, and spot.garrisonAt is saved only when it closes (all there), so the rest of a batch
-// does not wait 30 min. No dbe:spawned_by: guards count for the active quests of their type.
-const GARRISON_NEAR = 48;
+// (they chase players out of the build). While a player is within GARRISON_NEAR of a guard point (the point, not the edge of
+// the build: a Battle Jacket put at 48 from the far side was already past its 64-block despawn), the entries are counted at
+// most every GARRISON_CHECK_TICKS; an entry short of guards opens a batch, which puts at most GARRISON_PER_SCAN per scan.
+// Only a death holds a guard back (1.7.22, item b): each kill is saved in spot.garrisonKills[entry] with its game time and
+// keeps one guard of that entry away for spec.garrison.every; a guard that left without dying (despawn) comes back on the
+// next check. Kills during an open batch do not make more come in it (no farm). No dbe:spawned_by: guards count for the
+// active quests of their type.
+const GARRISON_NEAR = 32;
+const GARRISON_CHECK_TICKS = 200;
 const GARRISON_PER_SCAN = 3;
 const GARRISON_MAX_SCANS = 15; // a batch that cannot be completed (no standing room) closes after this many scans
-const garrisonOpen = new Map(); // key -> { scans, created: [per entry] } while a batch is open
+const GARRISON_PAD_LIFT = 3; // garrisonPoint tries up to 3 blocks above the landmark floor
+const garrisonOpen = new Map(); // key -> { scans, created, present, killed } (per entry) while a batch is open
+const garrisonNextCheck = new Map(); // key -> tick before which the entries are not counted again
+const pendingKills = []; // { key, i, t } from entityDie, saved in the plan by the next garrison scan
 
 function checkGarrisonSpecs() {
   for (const spec of SPECS) {
@@ -1055,6 +1063,113 @@ function checkGarrisonSpecs() {
   }
 }
 checkGarrisonSpecs();
+
+function recordGarrisonDeath(entity) {
+  let tags;
+  try {
+    tags = entity.getTags();
+  } catch (e) {
+    return;
+  }
+  for (const tag of tags) {
+    const m = /^dbe_garrison:([a-z_]+):(\d+)$/.exec(tag);
+    if (m) pendingKills.push({ key: m[1], i: +m[2], t: world.getAbsoluteTime() });
+  }
+}
+
+/** Saves the kills of this landmark and drops those older than `every` (a time set back restarts them from now). */
+function mergeKills(spot, key, now, every) {
+  let changed = false;
+  for (let j = 0; j < pendingKills.length; ) {
+    const k = pendingKills[j];
+    if (k.key !== key) {
+      j++;
+      continue;
+    }
+    pendingKills.splice(j, 1);
+    spot.garrisonKills ??= {};
+    (spot.garrisonKills[k.i] ??= []).push(k.t);
+    changed = true;
+  }
+  if (!spot.garrisonKills) return changed;
+  for (const i of Object.keys(spot.garrisonKills)) {
+    const before = spot.garrisonKills[i];
+    const kept = before.map((t) => Math.min(t, now)).filter((t) => now - t < every);
+    if (kept.length !== before.length || kept.some((t, n) => t !== before[n])) changed = true;
+    if (kept.length) spot.garrisonKills[i] = kept;
+    else delete spot.garrisonKills[i];
+  }
+  if (!Object.keys(spot.garrisonKills).length) delete spot.garrisonKills;
+  return changed;
+}
+
+/** Block columns under the box of a guard of `mob` standing on its point. */
+function guardColumns(spot, mob) {
+  const half = GARRISON_BOX[mob.type].width / 2 - 0.0001;
+  const cells = (c) => {
+    const out = [];
+    for (let v = Math.floor(c - half); v <= Math.floor(c + half); v++) out.push(v);
+    return out;
+  };
+  const xs = cells(spot.x + mob.at[0] + 0.5), zs = cells(spot.z + mob.at[2] + 0.5);
+  return xs.flatMap((x) => zs.map((z) => ({ x, z })));
+}
+
+/**
+ * Pad of spec.garrison.pad (1.7.22, item d) under the guards of each entry: the box columns of a point outside the build stand
+ * on natural ground, which is seldom level for a 3x3 box. Each column is raised to the highest ground among them, never cut:
+ * only air and low plants (SKIRT_SOFT) above natural ground (SKIRT_GROUND) are filled, up to pad.depth blocks per column and
+ * at most GARRISON_PAD_LIFT above the landmark floor. An entry over water, leaves, a build or a drop deeper than pad.depth is
+ * left as it is. Done once (spot.garrisonPad = version). Returns true when done, false to try again later (a player stands on
+ * it or a column is not readable).
+ */
+function padGarrison(dim, spec, spot) {
+  const pad = spec.garrison.pad;
+  const players = dim.getPlayers().map((p) => p.location);
+  const plans = [];
+  const skipped = [];
+  for (const [i, mob] of spec.garrison.mobs.entries()) {
+    if (!mob.n) continue;
+    const level = spot.y + mob.at[1] - 1; // the floor the guard stands on
+    const columns = guardColumns(spot, mob);
+    if (players.some((p) => columns.some((c) => p.x > c.x - 1 && p.x < c.x + 2 && p.z > c.z - 1 && p.z < c.z + 2 && p.y > level - pad.depth - 1 && p.y < level + GARRISON_PAD_LIFT + 3))) return false;
+    let why;
+    for (const c of columns) {
+      for (let y = level + GARRISON_PAD_LIFT; y >= level - pad.depth; y--) {
+        let block;
+        try {
+          block = dim.getBlock({ x: c.x, y, z: c.z });
+        } catch (e) {
+          block = undefined;
+        }
+        if (!block) return false;
+        if (block.isAir || SKIRT_SOFT.test(block.typeId)) continue;
+        if (block.isLiquid || !SKIRT_GROUND.test(block.typeId)) why = block.typeId + " at " + c.x + "," + y + "," + c.z;
+        else c.ground = y;
+        break;
+      }
+      if (why) break;
+      if (c.ground === undefined) {
+        why = "ground deeper than " + pad.depth + " under " + c.x + "," + c.z;
+        break;
+      }
+    }
+    if (why) skipped.push("[" + i + "] " + why);
+    else plans.push({ columns, top: Math.max(...columns.map((c) => c.ground)) });
+  }
+  let blocks = 0;
+  for (const { columns, top } of plans) {
+    for (const c of columns) {
+      for (let y = c.ground + 1; y <= top; y++) {
+        dim.getBlock({ x: c.x, y, z: c.z })?.setType(y === top ? pad.top : pad.fill);
+        blocks++;
+      }
+    }
+  }
+  spot.garrisonPad = pad.version;
+  console.log("[Landmarks] " + spec.key + ": guard pad done, " + blocks + " block(s)" + (skipped.length ? "; left as is: " + skipped.join("; ") : ""));
+  return true;
+}
 
 function garrisonPoint(dim, spot, mob) {
   const spread = mob.spread ?? 0;
@@ -1088,57 +1203,61 @@ function garrisonOf(plan, spec) {
   if (!spot?.placed || spot.y === undefined) return;
   const key = spec.key;
   const now = world.getAbsoluteTime();
-  if (spot.garrisonAt !== undefined && now < spot.garrisonAt) {
-    spot.garrisonAt = now; // the time went back (command): count again from now
-    savePlan(plan);
-  }
-  if (!garrisonOpen.has(key) && spot.garrisonAt !== undefined && now - spot.garrisonAt < spec.garrison.every) return;
-  const dim = dimensionOf(spec);
-  const near = dim.getPlayers().some((p) => {
-    const dx = Math.max(spot.x - p.location.x, 0, p.location.x - (spot.x + spec.size.x));
-    const dz = Math.max(spot.z - p.location.z, 0, p.location.z - (spot.z + spec.size.z));
-    return Math.hypot(dx, dz) <= GARRISON_NEAR;
-  });
-  if (!near || !areaReady(dim, { x: spot.x, y: spot.y, z: spot.z }, { x: spot.x + spec.size.x - 1, y: spot.y, z: spot.z + spec.size.z - 1 })) return;
-  let batch = garrisonOpen.get(key);
-  if (!batch) {
-    // presences are counted once, when the batch opens; after that only the creations of this batch count, so killing
-    // guards while the batch is open does not make more come (no farm)
-    batch = { scans: 0, created: spec.garrison.mobs.map(() => 0), present: spec.garrison.mobs.map((mob, i) => dim.getEntities({ type: mob.type, tags: ["dbe_garrison:" + key + ":" + i] }).length) };
-    garrisonOpen.set(key, batch);
-  }
-  const scans = ++batch.scans;
-  let budget = GARRISON_PER_SCAN, missing = 0;
-  spec.garrison.mobs.forEach((mob, i) => {
-    const tag = "dbe_garrison:" + key + ":" + i;
-    let need = mob.n - batch.present[i] - batch.created[i];
-    while (need > 0 && budget > 0) {
-      const at = garrisonPoint(dim, spot, mob);
-      if (!at) break;
-      budget--;
-      try {
-        const entity = dim.spawnEntity(mob.type, at);
-        entity.addTag("dbe_garrison:" + key);
-        entity.addTag(tag);
-        batch.created[i]++;
-        need--;
-      } catch (e) {
-        console.warn("[Landmarks] " + key + ": guard " + mob.type + " not spawned: " + e); // one failure never stops the others
-        break;
-      }
+  let dirty = mergeKills(spot, key, now, spec.garrison.every);
+  try {
+    const dim = dimensionOf(spec);
+    const points = spec.garrison.mobs.filter((m) => m.n > 0).map((m) => ({ x: spot.x + m.at[0] + 0.5, z: spot.z + m.at[2] + 0.5 }));
+    const near = dim.getPlayers().some((p) => points.some((q) => Math.hypot(p.location.x - q.x, p.location.z - q.z) <= GARRISON_NEAR));
+    if (!near || !areaReady(dim, { x: spot.x, y: spot.y, z: spot.z }, { x: spot.x + spec.size.x - 1, y: spot.y, z: spot.z + spec.size.z - 1 })) return;
+    if (spec.garrison.pad && spot.garrisonPad !== spec.garrison.pad.version && padGarrison(dim, spec, spot)) dirty = true;
+    let batch = garrisonOpen.get(key);
+    if (!batch) {
+      if (system.currentTick < (garrisonNextCheck.get(key) ?? 0)) return;
+      garrisonNextCheck.set(key, system.currentTick + GARRISON_CHECK_TICKS);
+      // presences and kills are counted once, when the batch opens; after that only the creations of this batch count
+      const present = spec.garrison.mobs.map((mob, i) => dim.getEntities({ type: mob.type, tags: ["dbe_garrison:" + key + ":" + i] }).length);
+      const killed = spec.garrison.mobs.map((mob, i) => spot.garrisonKills?.[i]?.length ?? 0);
+      if (spec.garrison.mobs.every((mob, i) => mob.n - present[i] - killed[i] <= 0)) return;
+      batch = { scans: 0, created: spec.garrison.mobs.map(() => 0), present, killed };
+      garrisonOpen.set(key, batch);
     }
-    missing += Math.max(0, need);
-  });
-  if (missing && scans < GARRISON_MAX_SCANS) return;
-  // one line per closed batch, so a test can tell the guards came: present at the opening + created now, of the total
-  const total = spec.garrison.mobs.reduce((a, m) => a + m.n, 0);
-  const there = total - missing, created = batch.created.reduce((a, b) => a + b, 0);
-  const line = "[Landmarks] " + key + ": garrison: " + there + "/" + total + " (" + created + " new)" + (missing ? ", " + missing + " missing (no standing room)" : "");
-  if (missing) console.warn(line);
-  else console.log(line);
-  garrisonOpen.delete(key);
-  spot.garrisonAt = now;
-  savePlan(plan);
+    const scans = ++batch.scans;
+    let budget = GARRISON_PER_SCAN, missing = 0;
+    spec.garrison.mobs.forEach((mob, i) => {
+      const tag = "dbe_garrison:" + key + ":" + i;
+      let need = mob.n - batch.present[i] - batch.killed[i] - batch.created[i];
+      while (need > 0 && budget > 0) {
+        const at = garrisonPoint(dim, spot, mob);
+        if (!at) break;
+        budget--;
+        try {
+          const entity = dim.spawnEntity(mob.type, at);
+          entity.addTag("dbe_garrison:" + key);
+          entity.addTag(tag);
+          batch.created[i]++;
+          need--;
+        } catch (e) {
+          console.warn("[Landmarks] " + key + ": guard " + mob.type + " not spawned: " + e); // one failure never stops the others
+          break;
+        }
+      }
+      missing += Math.max(0, need);
+    });
+    if (missing && scans < GARRISON_MAX_SCANS) return;
+    // one line per closed batch, so a test can tell the guards came: there (present + created) of the total
+    const total = spec.garrison.mobs.reduce((a, m) => a + m.n, 0);
+    const there = spec.garrison.mobs.reduce((a, m, i) => a + Math.min(m.n, batch.present[i] + batch.created[i]), 0);
+    const created = batch.created.reduce((a, b) => a + b, 0);
+    const killed = spec.garrison.mobs.reduce((a, m, i) => a + Math.min(m.n, batch.killed[i]), 0);
+    const line = "[Landmarks] " + key + ": garrison: " + there + "/" + total + " (" + created + " new)" + (killed ? ", " + killed + " killed (back " + Math.round(spec.garrison.every / 1200) + " min after the kill)" : "") + (missing ? ", " + missing + " missing (no standing room)" : "");
+    if (missing) console.warn(line);
+    else console.log(line);
+    garrisonOpen.delete(key);
+    spot.garrisonAt = now;
+    dirty = true;
+  } finally {
+    if (dirty) savePlan(plan);
+  }
 }
 
 function scan() {
@@ -1262,6 +1381,9 @@ world.afterEvents.worldLoad.subscribe(() => {
       console.warn("[Landmarks] scan error: " + e);
     }
   }, { phase: 27 });
+
+  // kills of garrison guards: only a death holds a guard back (garrisonOf)
+  world.afterEvents.entityDie.subscribe(({ deadEntity }) => recordGarrisonDeath(deadEntity), { entityTypes: [...GARRISON_TYPES] });
 
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     const src = ev.sourceEntity;
