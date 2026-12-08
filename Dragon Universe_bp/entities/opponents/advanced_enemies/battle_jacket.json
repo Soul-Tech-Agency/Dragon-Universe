@@ -288,12 +288,29 @@
                 "minecraft:angry": {
                     "duration": 60,
                     "calm_event": {
-                        "event": "dbe:despawn"
+                        "event": "dbe:calm_down"
                     }
                 }
             },
             "dbe:despawn": {
                 "minecraft:instant_despawn": { }
+            },
+            "dbe:despawn_rules": {
+                "minecraft:despawn": {
+                    "filters": {
+                        "all_of": [
+                            {
+                                "test": "distance_to_nearest_player",
+                                "operator": ">",
+                                "value": 64
+                            },
+                            {
+                                "test": "has_target",
+                                "value": false
+                            }
+                        ]
+                    }
+                }
             }
         },
         "components": {
@@ -383,21 +400,6 @@
             },
             "minecraft:on_target_acquired": {
                 "event": "dbe:become_angry"
-            },
-            "minecraft:despawn": {
-                "filters": {
-                    "all_of": [
-                        {
-                            "test": "distance_to_nearest_player",
-                            "operator": ">",
-                            "value": 64
-                        },
-                        {
-                            "test": "has_target",
-                            "value": false
-                        }
-                    ]
-                }
             },
             "minecraft:conditional_bandwidth_optimization": { },
             "minecraft:can_climb": { },
@@ -610,7 +612,8 @@
                 "add": {
                     "component_groups": [
                         "dbe:movement_walk",
-                        "dbe:melee_mode"
+                        "dbe:melee_mode",
+                        "dbe:despawn_rules"
                     ]
                 }
             },
@@ -676,6 +679,27 @@
             "dbe:despawn": {
                 "add": {
                     "component_groups": [ "dbe:despawn" ]
+                }
+            },
+            "dbe:calm_down": {
+                "sequence": [
+                    {
+                        "remove": {
+                            "component_groups": [ "dbe:battle_jacket_angry" ]
+                        }
+                    },
+                    {
+                        "filters": {
+                            "test": "has_component",
+                            "value": "minecraft:despawn"
+                        },
+                        "trigger": "dbe:despawn"
+                    }
+                ]
+            },
+            "dbe:garrison_guard": {
+                "remove": {
+                    "component_groups": [ "dbe:despawn_rules" ]
                 }
             }
         }
