@@ -3,8 +3,17 @@
 
     "charge_bar_panel": {
         "type": "panel",
-        "offset": [ 0, -50 ],
-        "size": [ 200, 10 ],
+        "$du_charge_offset|default": [ 0, -50 ],
+        "$du_charge_size|default": [ 200, 10 ],
+        "variables": [
+            {
+                "requires": "$touch",
+                "$du_charge_offset": [ 0, -76 ],
+                "$du_charge_size": [ 160, 10 ]
+            }
+        ],
+        "offset": "$du_charge_offset",
+        "size": "$du_charge_size",
         "anchor_from": "bottom_middle",
         "anchor_to": "bottom_middle",
         "controls": [

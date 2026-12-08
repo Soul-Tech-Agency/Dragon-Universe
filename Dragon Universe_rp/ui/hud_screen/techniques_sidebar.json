@@ -3,10 +3,24 @@
 
     "techniques_sidebar_panel": {
         "type": "stack_panel",
-        "size": [ 20, 108 ],
-        "offset": [ -1, 0 ],
-        "anchor_from": "right_middle",
-        "anchor_to": "right_middle",
+        "$du_tech_orientation|default": "vertical",
+        "$du_tech_size|default": [ 20, 108 ],
+        "$du_tech_offset|default": [ -1, 0 ],
+        "$du_tech_anchor|default": "right_middle",
+        "variables": [
+            {
+                "requires": "$touch",
+                "$du_tech_orientation": "horizontal",
+                "$du_tech_size": [ 160, 20 ],
+                "$du_tech_offset": [ 0, -52 ],
+                "$du_tech_anchor": "bottom_middle"
+            }
+        ],
+        "orientation": "$du_tech_orientation",
+        "size": "$du_tech_size",
+        "offset": "$du_tech_offset",
+        "anchor_from": "$du_tech_anchor",
+        "anchor_to": "$du_tech_anchor",
         "controls": [
             {
                 "technique_slot_0@techniques_sidebar.technique_slot_panel": {
