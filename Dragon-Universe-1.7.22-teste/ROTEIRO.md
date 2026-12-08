@@ -1,0 +1,201 @@
+# 1.7.22: roteiro de teste no Minecraft (Sentinela)
+
+Base: integration/1.7.22 @ ed5f9b6 (manifests `[1,7,22]`). Entram nesta versão:
+- **Engrenagem:** listas de Habilidades, Treino, Treino físico e Treino mental sem linhas vazias e com cabeçalho fixo; "Treino x1" sempre visível; barras e valores do HUD dos treinos; menus sem o HUD do addon atrás.
+- **Bússola:** a % das viagens com o símbolo "%" e o texto da posição corrigido; o "começou" do Futuro uma vez só; as frases de viagem e das arenas traduzidas.
+- **Aquarela:** névoa do Torneio do Poder fechando em 60 blocos; o despawn do Battle Jacket num grupo próprio.
+- **Marco:**
+  - conciliador de névoa (tira névoa presa fora do lugar);
+  - guardas: o lote abre perto do ponto do guarda, só a morte segura a volta, e há um patamar sob os pontos;
+  - guardas de guarnição que não somem por distância;
+  - tratamento dos guardas velhos.
+
+Ficam **fora** deste roteiro, sem mudança e esperando decisão do usuário: Trunks SSJ3, Vegeta Beast e técnicas no celular.
+
+Nada deste roteiro foi executado. Todos os itens estão pendentes até o teste no jogo.
+
+## Como usar
+- 📜 marca o que se confere no Content Log (Configurações → Criador: **Content Log File** e **Content Log GUI** ligados; arquivo `ContentLog*.txt`).
+- 📸 marca o que precisa de print. 🎥 marca o que precisa de vídeo curto.
+- 🐞 marca o que só roda com o **pacote de depuração**, sempre numa **cópia** do mundo.
+- 👥 marca o que precisa de duas pessoas no mesmo mundo.
+- Use um **mundo novo**, salvo quando o item disser outra coisa. Mundos antigos: sempre uma **cópia**.
+- Antes de instalar:
+  - remova a 1.7.21 do Minecraft (o jogo pode manter pacotes antigos em cache);
+  - confira o SHA-256 do `.mcaddon` com o que o Coordenador mandar.
+- **Grave a tela no PC durante o teste.** Um vídeo substitui muitos prints.
+- No fim, mande:
+  - os prints e os vídeos;
+  - **os `ContentLog*.txt`** (no teste da 1.7.21 eles não vieram, e nenhum item 📜 pôde ser aprovado);
+  - a lista de itens marcados `[x]`, `[ ]` ou `[!]` (com defeito).
+- Nos prints, diga **o que é** (nome do arquivo ou legenda): raça, estilo, tela e lugar.
+
+## 0. Carga do pacote
+- [ ] Abrir um mundo novo com o pacote normal: o jogo não mostra "Falha ao carregar pelo menos um pacote".
+- [ ] 📜 Ao fim do teste, procurar `[error]` no log. Cada linha que aparecer vai para o relatório, com a hora.
+- [ ] 📜 Nenhuma linha `[Timing]` no pacote normal.
+
+## 1. Menus: listas sem linhas vazias e cabeçalho fixo (Engrenagem)
+Faça no PC, com a interface no tamanho normal. O celular está na seção 9.
+
+- [ ] **M1** 📸 Abrir **Habilidades**, **Treinamento**, **Treino físico** (Treinamento → flexões) e **Treino mental** (Treinamento → mental), rolando cada lista até o fim:
+  - nenhuma linha vazia ou só com "+";
+  - o número de linhas é igual ao de habilidades, treinos, séries ou chefes;
+  - o cabeçalho (Pontos de habilidade / Treino x… / Séries / Réplicas hoje) **fica parado no topo** enquanto a lista rola.
+- [ ] **M2** Treinamento com o multiplicador em **x1**: o cabeçalho "Treino x1" aparece. Trocar para x10: o valor muda.
+- [ ] **M3** Em cada uma das 4 listas, clicar na **1ª** e na **última** linha: abre a habilidade, a série ou o chefe certo.
+- [ ] **M4** Habilidades com 0 pontos e depois com pontos: o cabeçalho mostra o valor, e o "+" só aparece nas habilidades que ainda sobem.
+- [ ] **L1** 📜 Nenhum `[UI][error]` no log ao abrir as 4 telas.
+- [ ] **J2** Com qualquer menu do DU aberto, as barras e o BP do HUD do addon **não** aparecem atrás. O mundo continua visível ao fundo. Ao fechar o menu, o HUD volta.
+
+## 2. Treinos: HUD e recompensa do treino mental
+- [ ] **T1** 📸 Treino mental em andamento:
+  - "Tempo" mostra m:ss e desce;
+  - "Chefe" é uma barra de 10 segmentos **na largura toda**, que cai com o dano, sem "!!" vermelho.
+- [ ] **T2** 📸 Treino de concentração (ritmo) e Flexões (estamina): as barras ocupam a largura toda, e os valores que começam com número ("0", "12/30", "4s") aparecem.
+- [ ] (1.7.21, item 2) 📸 Treino → Mental → um chefe já derrotado na campanha: a "Recompensa da 1ª vitória" mostra ícone e texto nos dois cartões (Memória e Desafio).
+- [ ] (1.7.21, item 2) Vencer **uma** dificuldade e voltar à tela de confirmação. 📸 da tela inteira:
+  - a recompensa vencida mostra ✓ e fica apagada; a outra continua normal;
+  - os cartões **mantêm** os títulos MEMÓRIA e DESAFIO, os rótulos "Nível" e "1ª vitória" e o botão Começar da dificuldade ainda não vencida. No teste de 07/12 (`treinomental-4.png`) eles sumiram. Esta tela **não mudou** na 1.7.22: se continuar igual, marque `[!]` com o print;
+  - "Réplicas hoje" sobe depois de uma vitória repetida (era 0/3 no teste anterior; diga se a vitória era a 1ª ou uma repetida).
+- [ ] 📜 Nenhuma linha `Unknown property [collection_index]`.
+
+## 3. Viagens: porcentagem e mensagens (Bússola)
+### 3a. Teste direto do "%" (antes das viagens)
+- [ ] Com o jogo em **pt**, digitar no chat:
+  `/titleraw @s actionbar {"rawtext":[{"translate":"dbe.future.progress","with":["42"]}]}`
+  Esperado, no alto da tela, à esquerda: `Preparando o Futuro… 42% — fique parado no local de origem.`, com **um** símbolo %.
+  📸 Se aparecer `42%%`, `42` sem % ou a chave crua, mande o print.
+- [ ] O mesmo com `dbe.space.progress`: `Preparando o local de chegada… 42%`.
+- [ ] Repetir os dois em **en** e **es**.
+
+### 3b. Futuro, mundo novo
+- [ ] **V1** 🎥 1ª viagem ao Futuro, jogo em pt:
+  - no alto da tela, à esquerda (abaixo das barras de vida e ki), aparece `Preparando o Futuro… N% — fique parado no local de origem.`, com o símbolo %;
+  - a % só sobe e chega a 100%;
+  - a mensagem do chat diz "acompanhe a porcentagem **no alto da tela, à esquerda**".
+- [ ] **V2** 📸 do chat. Andar durante a espera: aparece **1** mensagem de cancelamento. Tentar de novo: **não** aparece um novo "Primeira viagem ao Futuro…", só a %. No fim, **1** "O Futuro está pronto! Partindo…".
+- [ ] 2ª viagem ao Futuro: chega direto, sem progresso.
+
+### 3c. Outros destinos
+- [ ] **V3** Namek, Inferno e um planeta do espaço, cada um na 1ª vez: se demorar, `Preparando o local de chegada… N%` com o símbolo %, nunca no chat.
+- [ ] **V4** Planeta de Bills, Arena do Universo 6 (1ª e 2ª vez) e Torneio do Poder, com o jogo em pt. No chat:
+  - `Partindo: Planeta de Bills...`, `Partindo: Torneio do Poder...`, `Partindo: Arena do Universo 6...`;
+  - na 1ª vez do U6: `Preparando a Arena do Universo 6... um momento.`;
+  - sem começou, % ou pronto nesses 3 destinos;
+  - na volta: `Você voltou de viagem (<nome>).`
+- [ ] **V5** Cair da arena (Bills, ToP ou U6): `Você caiu e voltou ao ponto de chegada.`
+- [ ] **V6** Todas estas frases saem em pt:
+  - Inferno: cair do Outro Mundo, escalar para fora, escapar;
+  - Kaioshin: entrar e voltar;
+  - Namek: voltar.
+- [ ] **V7** Ficar no Planeta de Bills ou no Torneio do Poder **sem o convite**: a barra de ação mostra `Sem convite: segure o botão de agachar para sair`. Segurar agachar tira o jogador.
+- [ ] **V8** Repetir V1, V4 e V6 com o jogo em **en** e em **es**: nenhuma chave crua (`dbe.…`) e nenhum `%%`.
+- [ ] **V9** 👥 Operador: `/scriptevent dbe:bills_planet_rebuild` (repetir em até 10 s para confirmar) com outro jogador dentro do planeta. O outro jogador recebe, traduzida, a mensagem de que foi levado ao ponto de chegada. O texto de confirmação, só para o operador, continua em inglês (aceito).
+- [ ] Se uma viagem falhar (por exemplo, cancelar andando), a mensagem de erro ou de cancelamento continua no chat, não só na barra de ação.
+
+## 4. Névoas (Marco: conciliador; Aquarela: Torneio do Poder)
+- [ ] **F1** 📸 Overworld → Outro Mundo → voltar, de dois jeitos: morrendo e renascendo, e pelo caminho normal. O céu do Overworld fica normal logo ao chegar, sem magenta.
+- [ ] **F2** 📸 Overworld → Universo 6 → voltar. Depois ir ao Torneio do Poder: no ToP **não** aparece a névoa roxa do U6.
+- [ ] **F3** 🎥 curto em um dos lugares. Ficar 2 min parado dentro de Namek, Inferno, Kaioshin, Planeta de Bills e ToP: a névoa de cada lugar fica o tempo todo, sem piscar nem sumir.
+- [ ] **F4** Salvar e sair **dentro** do Outro Mundo, reabrir o mundo e ir ao Overworld: céu normal. Repetir saindo dentro do ToP e voltando por morte ou `/tp`.
+- [ ] **F5** `/reload` dentro do Inferno: a névoa do Inferno continua. Voltar ao Overworld: ela sai.
+- [ ] **F6** Treino mental: a névoa do treino fica até o fim e sai ao terminar. Fechar o mundo no meio do treino e reabrir: sem névoa presa.
+- [ ] **F7** 📜 Cópia de um mundo da 1.7.21 que já tenha a névoa magenta presa: ao abrir com a 1.7.22, o céu volta ao normal em até ~2 s. O log mostra `[Fog] … removed stale fog other_world (first look this session)`.
+- [ ] **F8** 👥 Um jogador no Overworld e outro no U6: cada um vê só a própria névoa.
+- [ ] **N1** 📸 Arena do Torneio do Poder, de dia e de noite, com a distância de renderização em **4, 8, 16 e 32 chunks**, girando 360° e olhando o horizonte (1 print por distância):
+  - nenhuma borda de chão visível;
+  - o chão fica nítido até ~20 blocos;
+  - os lutadores ficam visíveis a 20–40 blocos.
+  Em 4 chunks, diga se aparece alguma faixa fina de borda.
+- [ ] **N2** Sair da arena do ToP para o Overworld: o céu volta ao normal.
+
+## 5. Guardas (Marco + Aquarela)
+### 5a. Mundo novo
+- [ ] **G1** 📸 de cima e da porta sul. 📜 `[Landmarks] red_ribbon_tower: garrison: 2/2`. Achar a Torre Red Ribbon com `/scriptevent dbe:landmarks` e chegar **pelo norte**:
+  - os 2 Battle Jackets nascem do lado de fora da **porta sul**, um de cada lado;
+  - eles ficam em pé, fora de parede e de bloco;
+  - nenhum guarda no corredor nem no topo.
+- [ ] **G2** Afastar-se a mais de 64 blocos sem ser alvo e voltar depois de 1 min: continuam os 2, sem duplicar.
+- [ ] **G3** Matar 1 guarda: só ele fica sem voltar por 30 min de jogo, e o outro continua. Um guarda que some **sem morrer** (por exemplo, levado para longe com `/tp`) volta no check seguinte.
+- [ ] **G4** Matar os 2 e ficar por perto: nenhum volta antes de 30 min. Depois de 30 min de jogo (ou `/time add 36000`), voltam os 2.
+- [ ] **G5** 📜 Se o terreno da porta sul for mais alto ou mais baixo que o piso, as colunas sob os guardas sobem no máximo 3 blocos acima do piso. Água, folha ou construção do jogador ficam como estão, e o log diz por quê.
+- [ ] **G8** Battle Jacket sem tag (`/summon dbe:battle_jacket`): afastar-se a mais de 64 blocos faz ele sumir. Deixá-lo bravo e esperar acalmar: também some.
+- [ ] **G9** 📜 Casa do Yamcha e Base do Freeza: guarnição normal (`garrison: N/N`). Os Ladrão-Urso ficam em pé, sem entrar na parede.
+- [ ] Atacar um guarda: ele revida, anda, usa o ataque e morre normalmente.
+
+### 5b. Mundos antigos (sempre numa cópia)
+- [ ] **G6** 📸 Cópia de mundo da **1.7.20** com os 3 guardas velhos (um deles no topo):
+  - com o jogador perto, nenhum some (eles esperam);
+  - afastar-se a mais de 32 blocos sem ser alvo e voltar: o do topo sumiu (📜 `old guard dbe:battle_jacket [2] left: entry off (n: 0)`);
+  - os velhos fora do lugar saem do mesmo jeito, e os novos nascem na porta sul;
+  - o total nunca passa de 3, e nunca há um velho e um novo no mesmo índice;
+  - sair e voltar mais 2 vezes: continuam 2.
+- [ ] **G7** Cópia de mundo da **1.7.21** com os guardas na porta sul: continuam lá, sem duplicar, e agora não somem por distância.
+
+## 6. Battle Jacket: Molang e dash (pendente da 1.7.21, item 8)
+- [ ] Ficar 2 minutos perto dos guardas da torre, com eles ativos.
+- [ ] 📜 Nenhum `[Molang][error]` de `battle_jacket` (na 1.7.20: `variable.charging_attack` 130 mil vezes e `variable.is_dashing` 54).
+- [ ] 🎥 O guarda carrega um ataque de ki: a animação de carga aparece.
+- [ ] 🎥 O guarda corre (dash): a animação fica estável, sem piscar entre andar e dash.
+- [ ] O guarda anda com a animação normal.
+- [ ] (Se der) A queda de FPS perto da torre, que existia na 1.7.20, não acontece. Comparar no mesmo aparelho, no mesmo lugar e com a mesma distância de renderização.
+
+## 7. Planeta do Bills em mundos antigos (pendente da 1.7.21, item 9b)
+Os mundos da 1.7.18 até a 1.7.20 passaram pela migração que tirou a árvore e pôs o palácio (`dbe:bills_planet_version = 2`). A 1.7.21 trouxe a migração v3, que devolve a árvore.
+- [ ] Mundo da **1.7.20** (ou 1.7.18/1.7.19), que já tem o palácio, numa **cópia**:
+  - 📸 antes (na 1.7.20) e depois (na 1.7.22), do mesmo ângulo;
+  - a árvore volta inteira, e não sobra peça do palácio (escada, praça, terraço, lago, moldura do teto, placa);
+  - Bills e Whis aparecem do lado de fora, 1 de cada, e o diálogo abre;
+  - **construção do jogador:** antes de atualizar, colocar alguns blocos perto do palácio e um baú com itens em cima da praça. Depois da migração, eles continuam lá. Se a migração parar por risco, o log diz por quê, e nada fica cortado pela metade;
+  - **idempotente:** sair e reabrir o mundo 2 vezes. A árvore não é refeita por cima, nada duplica, e a migração não roda de novo (📜 a linha da migração aparece só na 1ª abertura);
+  - **interrompida:** sair do mundo no meio da migração (logo ao chegar no planeta) e reabrir. Ela termina sem peça duplicada nem buraco.
+- [ ] Mundo da 1.7.20 em que o jogador **nunca** foi ao Planeta do Bills: a 1ª viagem já gera a árvore, sem o palácio aparecer antes.
+- [ ] Mundo da **1.7.17 ou anterior** (numa cópia, se tiver um): a árvore continua inteira e o palácio **não** aparece.
+- [ ] Mundo novo: a chegada (o arco de mangue da saída) funciona, e a viagem de volta funciona.
+- [ ] 📜 Mandar as linhas `[Bills' planet]`, `[Landmarks]` ou de migração que aparecerem.
+
+## 8. Bioma do espaço e do Kaioshin ao reabrir o mundo (pendente da 1.7.21, item 10)
+Não há correção nesta versão. O teste serve só para descobrir a causa.
+- [ ] **a)** No Planeta do Bills, salvar e sair do mundo **parado dentro dele**, e reabrir o mundo:
+  - 📸 do céu e da água logo ao entrar e de novo depois de 30 s;
+  - 📜 procurar `Default biome 'dbe:space' for dimension 'dbe:bills_planet' was not found` e anotar a hora.
+- [ ] **b)** No Planeta Kaioshin, o mesmo passo. 📜 procurar `Default biome 'dbe:kai' … was not found`.
+- [ ] **c)** Controle: com o jogador em **Namek** e depois na **arena do Torneio do Poder**, salvar, sair e reabrir.
+  - 📜 anotar se aparece `Default biome` para essas dimensões;
+  - 📸 do céu.
+- [ ] **d)** Controle por viagem: sair do Overworld para o Planeta do Bills e para o Kaioshin. 📜 o aviso não deve aparecer.
+
+## 9. Celular (pedidos I e J)
+**Informações do aparelho** (mande junto com os prints):
+- [ ] marca e modelo;
+- [ ] resolução e tamanho da tela;
+- [ ] Android ou iOS, e a versão;
+- [ ] versão exata do Minecraft;
+- [ ] "Tamanho da interface" (Configurações → Vídeo);
+- [ ] layout dos controles de toque (D-pad clássico ou joystick) e se o aparelho tem notch ou barra de navegação na tela.
+
+**Testes:**
+- [ ] 📸 HUD parado, no mundo, sem menu aberto.
+- [ ] 📸 Estatísticas, Habilidades e Treinamento abertos. Rolar até o fim (o mesmo do **M1**): nenhuma linha vazia, cabeçalho fixo e tudo legível.
+- [ ] **J1** 🎥 de 1 a 2 min. Na **seleção de raça** e na **personalização**, tocar em várias opções seguidas:
+  - os controles de toque não piscam, ou piscam menos que na 1.7.21;
+  - ao fechar o menu, o joystick e os botões voltam e funcionam;
+  - diga em que ação eles somem, se ainda sumirem.
+- [ ] **J2** Com um menu do DU aberto, o HUD do addon não aparece atrás. Ao fechar, ele volta.
+- [ ] **J3** FPS com o menu aberto, comparado com a 1.7.21 no mesmo aparelho e no mesmo lugar (se tiver a 1.7.21 numa cópia).
+- [ ] Se der, repetir os prints com o "Tamanho da interface" em dois valores.
+- [ ] Diga o que está "grande demais" no celular (pedido I): as barras do HUD no topo, os menus ou os dois.
+
+## 10. Barra lateral (pendente da 1.7.21, item 11; bbe8167)
+- [ ] Majin com a Absorção selecionada no último slot troca para Saiyajin sem sair do mundo: o slot some, e a seleção fica num slot válido.
+- [ ] A troca de slot (swing no slot 6) circula só pelas técnicas que existem.
+- [ ] Sem nenhuma técnica: a barra fica vazia, sem índice.
+
+## Pendências e limitações
+- Nenhum item foi executado no Minecraft. Só revisão de código e testes automáticos.
+- Item 3a: a .lang agora usa `%s%%`. Se o jogo mostrar `%%`, a correção é trocar o escape. O teste do `/titleraw` diz isso antes das viagens.
+- Item 2: a tela de confirmação do treino mental depois da vitória (`treinomental-4.png`) não mudou nesta versão. Ela está no roteiro para confirmar o defeito com o log.
+- Item 4 (N1): em 4 chunks, pode sobrar uma faixa fina de borda. Se aparecer, o fim da névoa desce para ~50 blocos.
+- Item 8: só diagnóstico. A correção do bioma depende da aprovação do usuário.
+- Fora deste roteiro (sem mudança, esperando decisão): Trunks SSJ3, Vegeta Beast e técnicas no celular.
