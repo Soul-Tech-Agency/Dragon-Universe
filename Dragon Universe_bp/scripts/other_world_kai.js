@@ -178,7 +178,7 @@ async function enterKai(player, P) {
     console.warn("[KaiPlanet] entry interrupted: " + e);
     return;
   }
-  player.sendMessage("§dEntering Kaioshin Planet...");
+  player.sendMessage({ translate: "dbe.travel.kai.entering" });
   system.runTimeout(() => {
     try {
       player.runCommand("scriptevent dbe:kai");

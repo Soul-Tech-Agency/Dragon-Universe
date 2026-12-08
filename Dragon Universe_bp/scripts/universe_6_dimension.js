@@ -454,7 +454,7 @@ async function sendHome(player) {
     }
     phase = "teleport";
     if (raw !== undefined) player.setDynamicProperty(ORIGIN_PROP, undefined);
-    player.sendMessage("\u00a7aYou left the arena.");
+    player.sendMessage({ translate: "dbe.arena.left", with: { rawtext: [{ translate: "dbe.space.dest.universe6" }] } });
   } catch (error) {
     reportTravelFailure(player, "Universe 6 return", error, destinationId, phase);
   } finally { travelling.delete(player.id); }
@@ -477,7 +477,7 @@ function scan() {
       lastFall.set(p.id, system.currentTick);
       try {
         p.teleport(SPAWN, { rotation: { x: 0, y: 180 } });
-        p.sendMessage("§dYou fell off the arena and were brought back.");
+        p.sendMessage({ translate: "dbe.arena.fell" });
       } catch (e) {
         /* ignore */
       }

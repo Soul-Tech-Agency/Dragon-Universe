@@ -193,7 +193,7 @@ export function createSpaceArena(cfg) {
         await safeReturnToEarth(player, { savedOrigin: saved, label: cfg.label + " return to Earth" });
       }
       if (raw !== undefined) player.setDynamicProperty(cfg.originProp, undefined);
-      player.sendMessage("§aYou left " + cfg.label + ".");
+      player.sendMessage({ translate: "dbe.arena.left", with: { rawtext: [cfg.nameKey ? { translate: cfg.nameKey } : { text: cfg.label }] } });
     } catch (error) {
       reportTravelFailure(player, cfg.label + " return", error, destinationId, phase);
     } finally {
@@ -244,7 +244,7 @@ export function createSpaceArena(cfg) {
         lastFall.set(p.id, system.currentTick);
         try {
           p.teleport(cfg.spawn, { rotation: cfg.rotation ?? { x: 0, y: 0 } });
-          p.sendMessage("§dYou fell and were brought back.");
+          p.sendMessage({ translate: "dbe.arena.fell" });
         } catch (e) { /* ignore */ }
       }
     }
@@ -373,7 +373,7 @@ export function createSpaceArena(cfg) {
     for (const p of dim.getPlayers()) {
       try {
         p.teleport(cfg.spawn, { rotation: cfg.rotation ?? { x: 0, y: 0 } });
-        if (p.id !== player.id) p.sendMessage("§e[" + cfg.label + "] the build is being placed again: you were moved to the arrival point.");
+        if (p.id !== player.id) p.sendMessage({ translate: "dbe.arena.rebuild_moved", with: { rawtext: [cfg.nameKey ? { translate: cfg.nameKey } : { text: cfg.label }] } });
       } catch (e) {
         console.warn("[" + cfg.label + "] rebuild: could not move " + p.name + ": " + e);
       }

@@ -31,7 +31,21 @@ for (const f of FILES) {
   for (const m of src.matchAll(/"(dbe\.(?:arena|travel)\.[a-z0-9_.]+)"/g)) used.add(m[1]);
   check(f + ": sem 'one moment' nem 'Travelling to' fixos", !/one moment|"§dTravelling to/.test(src));
 }
+// P4c: texto fixo no sendMessage só nos comandos de operador (rebuild das arenas e dbe:kai_planet_here), como as outras
+// ferramentas de operador do addon. Tudo que o jogador vê vai por chave.
+const OPERATOR = ["busy placing a piece", "Run the same command again", "placing the build again", "Do this in the Other World", "Building Kaioshin Planet here"];
+const literal = [];
+for (const f of FILES) {
+  fs.readFileSync(path.join(SCRIPTS, f), "utf8").split("\n").forEach((line, i) => {
+    if (/sendMessage\(\s*(?:["'`]|[^){]*\?\s*["'`])/.test(line) && !OPERATOR.some((t) => line.includes(t))) literal.push(f + ":" + (i + 1));
+  });
+}
+check("nenhuma frase fixa para o jogador no sendMessage (só os 5 comandos de operador)", !literal.length, literal.join(" "));
+for (const t of OPERATOR) check("comando de operador continua: " + t, FILES.some((f) => fs.readFileSync(path.join(SCRIPTS, f), "utf8").includes(t)));
 used.add("dbe.space.dest.universe6");
+const P4C = ["dbe.arena.left", "dbe.arena.fell", "dbe.arena.rebuild_moved", "dbe.arena.tree_moved", "dbe.travel.hell.climbed_out",
+  "dbe.travel.hell.fell_in", "dbe.travel.hell.descending", "dbe.travel.hell.escaped", "dbe.travel.kai.entering", "dbe.travel.kai.back", "dbe.travel.namek.back"];
+check("as 11 chaves do P4c são usadas", P4C.every((k) => used.has(k)), P4C.filter((k) => !used.has(k)).join(" "));
 check("as chaves das arenas são usadas", used.has("dbe.arena.travel") && used.has("dbe.arena.preparing") &&
   used.has("dbe.arena.name.bills_planet") && used.has("dbe.arena.name.tournament_of_power"), [...used].join(" "));
 for (const key of [...used].sort()) {

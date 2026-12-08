@@ -1006,7 +1006,7 @@ async function sendHome(player) {
       }
       phase = "teleport";
       player.setDynamicProperty(ORIGIN_PROP, undefined);
-      player.sendMessage("§aYou are back from Kaioshin Planet.");
+      player.sendMessage({ translate: "dbe.travel.kai.back" });
       return;
     }
     let spaceOrigin;
@@ -1015,7 +1015,7 @@ async function sendHome(player) {
     phase = "teleport";
     if (raw !== undefined) player.setDynamicProperty(ORIGIN_PROP, undefined);
     if (spaceOrigin?.d === "minecraft:overworld") player.setDynamicProperty(SPACE_ORIGIN_PROP, undefined);
-    player.sendMessage("§aYou are back from Kaioshin Planet.");
+    player.sendMessage({ translate: "dbe.travel.kai.back" });
   } catch (e) {
     reportTravelFailure(player, "Kaioshin return", e, destinationId, phase);
   } finally { travelling.delete(player.id); }
