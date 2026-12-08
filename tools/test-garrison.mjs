@@ -11,6 +11,7 @@
 //               bloco, acima do chão natural (nada cortado); feito 1 vez
 //   agua        água sob um ponto: a entrada fica como está, sem bloco posto, e o log diz por quê
 //   evento      dbe:garrison_guard no spawn, de novo no tick seguinte e em cada check do lote
+//   evento-ausente  o evento lança erro: o guarda conta do mesmo jeito, sem duplicar
 //   legado-*    Battle Jackets salvos antes da 1.7.22 (sugestão do Arquiteto): da 1.7.20 (3, um no topo) saem por despawn só
 //               sem jogador a 32 e sem alvo, e nenhum novo nasce no índice de um velho que ainda existe; os da 1.7.21 no lugar ficam
 //   alvo-e-sem-tag  fora do lugar com alvo espera; jacket sem tag de guarnição não é tocado
@@ -333,6 +334,16 @@ try {
     const loose = w.add("dbe:battle_jacket", { x: SPOT.x + 80, y: 65, z: SPOT.z + 80 });
     const a = G.settleGuard(chasing), b = G.settleGuard(loose);
     check("alvo-e-sem-tag", a === "waiting" && chasing.isValid && b === undefined && loose.events.length === 0, "com alvo: " + a + "; sem tag: " + b);
+  }
+  // evento-ausente: triggerEvent lança (JSON sem o evento): o guarda conta, nenhum duplicado
+  {
+    const w = makeWorld();
+    const plan = bind(w);
+    const add = w.add.bind(w);
+    w.add = (...a) => { const e = add(...a); e.triggerEvent = () => { throw new Error("event not found"); }; return e; };
+    w.players = [AT_DOOR];
+    scans(w, plan, 20);
+    check("evento-ausente", guards(w).length === 2, guards(w).length + " guarda(s) em 20 passadas com o evento lançando");
   }
 } finally {
   console.log = origLog;

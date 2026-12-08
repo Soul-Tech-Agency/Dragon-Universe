@@ -1088,7 +1088,18 @@ function recordGarrisonDeath(entity) {
   }
 }
 
-/** Sorts one garrison guard (see GARRISON_EVENT). spot: the saved spot of its landmark. Returns "kept", "left", "waiting" or undefined. */
+/** Triggers an event of the entity JSON; false (with a warning) when it fails, e.g. a pack without the event. */
+function guardEvent(entity, ev) {
+  try {
+    entity.triggerEvent(ev);
+    return true;
+  } catch (e) {
+    console.warn("[Landmarks] guard event " + ev + " on " + entity.typeId + " failed: " + e);
+    return false;
+  }
+}
+
+/** Sorts one garrison guard (see GARRISON_EVENT). spot: the saved spot of its landmark. Returns "kept", "left", "waiting", "failed" or undefined. */
 function settleGuard(entity, spotOf = savedSpot) {
   const ev = GARRISON_EVENT[entity.typeId];
   if (!ev) return undefined;
@@ -1105,7 +1116,7 @@ function settleGuard(entity, spotOf = savedSpot) {
     if (d > GARRISON_HOME + (mob.spread ?? 0) || Math.abs(l.y - p.y) > GARRISON_HOME) why = "out of place (" + Math.round(d) + " blocks from its point)";
   }
   if (!why) {
-    entity.triggerEvent(ev.keep);
+    guardEvent(entity, ev.keep);
     unsettled.delete(entity.id);
     return "kept";
   }
@@ -1119,8 +1130,8 @@ function settleGuard(entity, spotOf = savedSpot) {
     unsettled.add(entity.id);
     return "waiting";
   }
-  entity.triggerEvent(ev.leave);
   unsettled.delete(entity.id);
+  if (!guardEvent(entity, ev.leave)) return "failed"; // stays, counted as present: never a second guard in its entry
   console.log("[Landmarks] " + m[1] + ": old guard " + entity.typeId + " [" + m[2] + "] left: " + why);
   return "left";
 }
@@ -1294,12 +1305,14 @@ function garrisonOf(plan, spec) {
           const entity = dim.spawnEntity(mob.type, at);
           entity.addTag("dbe_garrison:" + key);
           entity.addTag(tag);
+          batch.created[i]++; // counted before the event: an event that fails never makes a second guard
+          need--;
           const keep = GARRISON_EVENT[mob.type]?.keep;
           if (keep) {
             // no despawn by distance; again on the next tick, in case minecraft:entity_spawned runs after it and adds the
             // group back (spawnEntity with "<event>" would skip entity_spawned: no walking, no attack). Each check of the
             // batch triggers it again on every guard found (settleGuard).
-            entity.triggerEvent(keep);
+            guardEvent(entity, keep);
             system.run(() => {
               try {
                 if (entity.isValid) entity.triggerEvent(keep);
@@ -1308,8 +1321,6 @@ function garrisonOf(plan, spec) {
               }
             });
           }
-          batch.created[i]++;
-          need--;
         } catch (e) {
           console.warn("[Landmarks] " + key + ": guard " + mob.type + " not spawned: " + e); // one failure never stops the others
           break;
