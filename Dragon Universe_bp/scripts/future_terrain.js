@@ -255,8 +255,13 @@ async function waitForCity(entity) {
     }
   };
   // Só quem chega a esperar vê as mensagens: 1 linha no chat ao começar, a porcentagem na actionbar e 1 linha no fim.
+  // O "começou" sai uma vez por jogador em cada preparação: quem cancelou andando e tenta de novo vê só a porcentagem.
   const waited = !outcome.settled;
-  if (entity && waited) try { entity.sendMessage({ translate: "dbe.future.start" }); } catch {}
+  const told = (activity.startNotified ??= new Set());
+  if (entity && waited && !told.has(entity.id)) {
+    told.add(entity.id);
+    try { entity.sendMessage({ translate: "dbe.future.start" }); } catch {}
+  }
   let noticeAt = system.currentTick;
   while (!outcome.settled) {
     checkOrigin();

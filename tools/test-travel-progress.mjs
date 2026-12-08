@@ -37,7 +37,7 @@ function load(env) {
 }
 
 class FutureCityPreservationError extends Error {}
-function scenario({ stages, failWith, settledAtStart = false }) {
+function scenario({ stages, failWith, settledAtStart = false, moved = () => false }) {
   const clock = { tick: 0 };
   const chat = [], bar = [], deferrals = [];
   const entity = {
@@ -52,7 +52,7 @@ function scenario({ stages, failWith, settledAtStart = false }) {
   let i = 0;
   const env = {
     system: { get currentTick() { return clock.tick; } },
-    movedFromOrigin: () => false, activityDetails: () => "", FutureCityPreservationError,
+    movedFromOrigin: () => moved(), activityDetails: () => "", FutureCityPreservationError,
     reportCityDeferral: (e, err) => deferrals.push(err?.message),
     step: async (o, progress) => {
       clock.tick += 20; activity.lastTick = clock.tick;
@@ -79,6 +79,25 @@ const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verif
   // Um refresh a cada TRAVEL_PROGRESS_TICKS (40) com passos de 20 ticks: cerca de metade dos passos, mais o 100% final.
   const steps = 1 + 3 * 211 + 1;
   check("Futuro: uma escrita a cada 40 ticks", Math.abs(s.bar.length - (Math.ceil(steps / 2) + 1)) <= 2, s.bar.length + " para " + steps + " passos");
+}
+{
+  // P3c (1.7.22): cancelar andando e tentar de novo na mesma preparação não repete o "começou".
+  let walking = false;
+  const s = scenario({ stages: STAGES, moved: () => walking });
+  const first = s.m.waitForCity(s.entity);
+  await Promise.resolve(); await Promise.resolve();
+  walking = true;
+  let cancelled = false;
+  try { await first; } catch (e) { cancelled = e.playerMessage?.translate === "dbe.future.wait_cancelled"; }
+  walking = false;
+  await s.m.waitForCity(s.entity);
+  check("Futuro: cancelar andando e tentar de novo não repete o 'começou' (1 start, 1 pronto)", cancelled &&
+    JSON.stringify(s.chat) === JSON.stringify(["dbe.future.start", "dbe.future.ready"]), JSON.stringify([cancelled, s.chat]));
+  const other = { ...s.entity, id: "-2", sendMessage: (m) => s.chat.push("outro:" + m.translate) };
+  s.m.start({ stage: "loading", done: 0, total: 0 }, { serial: 0, lastTick: s.clock.tick, lastChunk: "—", outcome: { settled: false, waiters: new Set() } });
+  s.chat.length = 0;
+  const run = s.m.waitForCity(other); walking = true; try { await run; } catch {} walking = false;
+  check("Futuro: numa preparação nova, outro jogador recebe o 'começou'", s.chat[0] === "outro:dbe.future.start", JSON.stringify(s.chat));
 }
 {
   const s = scenario({ stages: STAGES, settledAtStart: true });
