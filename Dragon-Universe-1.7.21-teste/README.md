@@ -25,7 +25,7 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
 - Menus se ajustam a telas menores (1080p com escala 3 e 4, janela 1280×720).
 
 **Viagens**
-- Carregamento do Futuro: porcentagem acima da barra de itens, sempre no mesmo lugar; no chat só "começou" e "pronto". O mesmo nas primeiras viagens a Namek, Inferno e planetas. O texto das missões não apaga a porcentagem.
+- Carregamento do Futuro: porcentagem no alto da tela, à esquerda (lugar da barra de ação), sempre no mesmo lugar; no chat só "começou" e "pronto". O mesmo nas primeiras viagens a Namek, Inferno e planetas. O texto das missões não apaga a porcentagem.
 - O log de tempo das viagens saiu do pacote normal. O empacotador agora se recusa a gerar o pacote normal com qualquer opção de depuração ligada.
 
 **Visual**

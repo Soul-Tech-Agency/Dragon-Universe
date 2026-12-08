@@ -1542,7 +1542,7 @@ biome.dbe:kai=Planeta Kaioshin
 biome.dbe:kaioshin=Planeta Kaioshin
 
 ## Future preparation feedback
-dbe.future.start=§ePrimeira viagem ao Futuro: o terreno e a cidade vão ser preparados. Isso leva alguns minutos; fique parado no local de origem e acompanhe a porcentagem acima da barra de itens.
+dbe.future.start=§ePrimeira viagem ao Futuro: o terreno e a cidade vão ser preparados. Isso leva alguns minutos; fique parado no local de origem e acompanhe a porcentagem no alto da tela, à esquerda.
 dbe.future.progress=§ePreparando o Futuro… %s — fique parado no local de origem.
 dbe.future.ready=§aO Futuro está pronto! Partindo…
 dbe.future.deferred=§eA cidade do Futuro foi adiada para preservar o terreno existente. O terreno local e a segurança da chegada ainda serão verificados.

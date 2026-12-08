@@ -69,7 +69,7 @@ Para cada um dos 3 casos, abra **Estatísticas**, **Habilidades** e **Seleção 
 ## 3. Carregamento do Futuro e das outras viagens (Bússola, item 2 e decisão 1)
 ### 3a. Futuro, 1ª viagem num mundo novo
 - [ ] Viajar ao Futuro e ficar parado na chegada.
-- [ ] 🎥 O progresso aparece **na barra de ação** como uma porcentagem só (ex.: `Carregando o Futuro… 42%`), sem o nome da etapa.
+- [ ] 🎥 O progresso aparece **na barra de ação, no alto da tela, à esquerda** como uma porcentagem só (ex.: `Preparando o Futuro… 42% — fique parado no local de origem`, com o símbolo %), sem o nome da etapa.
 - [ ] A porcentagem só sobe e chega a 100%. Não aparece `0/0` nem um 0% parado no começo.
 - [ ] O chat recebe só 2 linhas: "começou" e "está pronto". Nenhuma linha com coordenadas. 📸 do chat no fim.
 - [ ] Andar durante a espera: a mensagem de cancelamento aparece **uma vez**.
