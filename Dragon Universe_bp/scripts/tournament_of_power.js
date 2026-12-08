@@ -129,6 +129,7 @@ const PIECES = [
 
 createSpaceArena({
   label: "the Tournament of Power",
+  nameKey: "dbe.arena.name.tournament_of_power",
   dimId: "dbe:tournament_of_power",
   item: "dbe:power_tournament_invitation",
   events: { go: "dbe:tournament_of_power", back: "dbe:tournament_of_power_return", rebuild: "dbe:tournament_of_power_rebuild" },

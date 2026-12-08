@@ -25,7 +25,7 @@ const CLOCK_PHASE = { "dbe:bills_planet": 6, "dbe:tournament_of_power": 8 };
 const distXZ = (x, z, p) => Math.hypot(Math.max(p.x - x, 0, x - (p.x + p.sx)), Math.max(p.z - z, 0, z - (p.z + p.sz)));
 
 /**
- * label, dimId, item, events { go, back, rebuild? }, spawn, rotation?, fogTag, fogId? (default dbe:fog_space), originProp, stateProp, fallY,
+ * label (logs; the player sees nameKey, a .lang key), nameKey, dimId, item, events { go, back, rebuild? }, spawn, rotation?, fogTag, fogId? (default dbe:fog_space), originProp, stateProp, fallY,
  * pieces [{ id, x, y, z, sx, sy, sz, afterMigration?, retired? }] (afterMigration: placed only once the migration is done and every
  *   other piece is placed, so a build added on top never goes down before what it covers; retired: never placed again and
  *   left out of the migration, but kept in the list, because the index of a piece is what dbe:<stateProp> saves),
@@ -144,7 +144,7 @@ export function createSpaceArena(cfg) {
       phase = "generation";
       const origin = travelOrigin(player);
       rememberOrigin(player);
-      player.sendMessage("§dTravelling to " + cfg.label + "... one moment.");
+      player.sendMessage({ translate: "dbe.arena.travel", with: { rawtext: [cfg.nameKey ? { translate: cfg.nameKey } : { text: cfg.label }] } });
       await ensureArrival(dim);
       await clearArrival(dim);
       phase = "teleport";

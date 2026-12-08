@@ -159,6 +159,7 @@ const piece = (n, dx, dz, sx, sz) => ({ id: "dbe:bills_planet/bills_" + n, x: X 
 
 createSpaceArena({
   label: "Bills' planet",
+  nameKey: "dbe.arena.name.bills_planet",
   dimId: "dbe:bills_planet",
   item: "dbe:bills_invitation",
   events: { go: "dbe:bills_planet", back: "dbe:bills_planet_return", rebuild: "dbe:bills_planet_rebuild" },

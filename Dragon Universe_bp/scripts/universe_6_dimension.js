@@ -414,7 +414,7 @@ async function sendToArena(player, force = false) {
     const origin = travelOrigin(player);
     const first = world.getDynamicProperty(PROP_ARENA) !== BUILD_VERSION || force;
     rememberOrigin(player);
-    player.sendMessage(first ? "§dThe arena is being prepared... one moment." : "§dTravelling to the Tournament of Destroyers arena...");
+    player.sendMessage({ translate: first ? "dbe.arena.preparing" : "dbe.arena.travel", with: { rawtext: [{ translate: "dbe.space.dest.universe6" }] } });
     await ensureArena(force);
     phase = "teleport";
     // Fixed arrival point, prepared independently of the player: moving or flying meanwhile does not cancel the trip;
