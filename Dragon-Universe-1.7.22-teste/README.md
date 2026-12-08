@@ -4,9 +4,9 @@
 
 | Item | Valor |
 |---|---|
-| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.976.651 bytes, 3272 arquivos): **use este para jogar e testar** |
+| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.976.852 bytes, 3272 arquivos): **use este para jogar e testar** |
 | Arquivo de depuração | `Dragon-Universe-1.7.22-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE` e o log de tempo das viagens (`DU_TRAVEL_TIMING`) ligados. Use **só** nos itens 🐞 do roteiro |
-| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `1b64991a…fb6e`, depuração `2014d8c4…d6d1`) |
+| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `9de6cc6f…fd91`, depuração `bcf7fbe4…e5f2`) |
 | Fonte | branch `integration/1.7.22` |
 | Alvo | Minecraft Bedrock 26.60, PC (Windows) e celular (Android) |
 | Versão dos packs | BP e RP `[1,7,22]`, `min_engine_version` `[1,26,50]`, UUIDs iguais aos da 1.7.11 |
@@ -37,7 +37,11 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
   - O chão na frente da porta é nivelado para eles conseguirem nascer, só acrescentando blocos, sem cortar nada.
 - Mundos antigos: os guardas fora do lugar (como o do topo, da 1.7.20) saem sem drop, e só quando não há ninguém por perto.
 
-**Sem mudança nesta versão (aguardando decisão):** o Vegeta Beast com visual próprio e as técnicas no celular. As propostas estão no artefato de escolhas.
+**Celular**
+- Técnicas no celular (opção A, escolha de 08/12): numa linha acima da barra de itens, com a barra de carga logo acima. No PC nada muda.
+
+**Visual**
+- Vegeta Beast com visual próprio (variante 1, escolha de 08/12): o mesmo cabelo prata de antes, mas com as mechas de trás levantadas, para não ficar igual ao SSJ3.
 
 ## Riscos aceitos e pontos de atenção
 - Continuam os da 1.7.21.
@@ -49,7 +53,7 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
 - Battle Jacket criado por comando antes desta versão não some mais por distância.
 
 ## Ainda não resolvido / a confirmar no teste
-- **HUD no celular (pedido I):** espera o print do seu celular e a escolha das técnicas.
+- **Resto do HUD no celular (pedido I):** espera o print do seu celular.
 - **Bioma do espaço e do Kaioshin ao reabrir o mundo dentro da dimensão:** continua em diagnóstico (roteiro).
 - **Cápsula 991, locutor do Torneio, engenheiros da Corporação Cápsula:** como na 1.7.21.
 

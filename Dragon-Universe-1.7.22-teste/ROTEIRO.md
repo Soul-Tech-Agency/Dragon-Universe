@@ -3,14 +3,14 @@
 Base: integration/1.7.22 @ ed5f9b6 (manifests `[1,7,22]`). Entram nesta versão:
 - **Engrenagem:** listas de Habilidades, Treino, Treino físico e Treino mental sem linhas vazias e com cabeçalho fixo; "Treino x1" sempre visível; barras e valores do HUD dos treinos; menus sem o HUD do addon atrás.
 - **Bússola:** a % das viagens com o símbolo "%" e o texto da posição corrigido; o "começou" do Futuro uma vez só; as frases de viagem e das arenas traduzidas.
-- **Aquarela:** névoa do Torneio do Poder fechando em 60 blocos; o despawn do Battle Jacket num grupo próprio.
+- **Aquarela:** névoa do Torneio do Poder fechando em 60 blocos; o despawn do Battle Jacket num grupo próprio; Vegeta Beast com as mechas de trás erguidas (variante 1, escolha de 08/12).
 - **Marco:**
   - conciliador de névoa (tira névoa presa fora do lugar);
   - guardas: o lote abre perto do ponto do guarda, só a morte segura a volta, e há um patamar sob os pontos;
   - guardas de guarnição que não somem por distância;
   - tratamento dos guardas velhos.
 
-Ficam **fora** deste roteiro, sem mudança e esperando decisão do usuário: Trunks SSJ3, Vegeta Beast e técnicas no celular.
+Fica **fora** deste roteiro, sem mudança e esperando decisão do usuário: Trunks SSJ3.
 
 Nada deste roteiro foi executado. Todos os itens estão pendentes até o teste no jogo.
 
@@ -187,10 +187,34 @@ Não há correção nesta versão. O teste serve só para descobrir a causa.
 - [ ] Se der, repetir os prints com o "Tamanho da interface" em dois valores.
 - [ ] Diga o que está "grande demais" no celular (pedido I): as barras do HUD no topo, os menus ou os dois.
 
+### 9b. Técnicas no celular: opção A (escolha de 08/12)
+- [ ] 📸 Celular com o layout **direcional clássico**, no mundo e sem menu, com 1, 4 e 8 técnicas equipadas:
+  - as técnicas ficam numa linha acima da barra de itens, centrada;
+  - não cobrem a vida, a fome, a barra de itens nem o botão de pular ou voar;
+  - o direcional fica livre.
+  Diga se, com poucas técnicas, a linha fica centrada ou encostada à esquerda.
+- [ ] 📸 O mesmo com o layout **joystick**.
+- [ ] 🎥 Carregar um ataque de ki, nos 2 layouts: a barra de carga aparece logo acima da linha de técnicas, sem cobrir o direcional nem os ícones.
+- [ ] Trocar de item na barra de itens: o nome do item que o jogo mostra não fica por baixo da linha (ou diga quanto cobre).
+- [ ] Trocar de técnica: a selecionada fica destacada na linha, com o ícone e o tempo de recarga.
+- [ ] Repetir o primeiro item com o "Tamanho da interface" no menor e no maior valor que o aparelho deixar.
+- [ ] 📸 PC com mouse e teclado: técnicas na coluna à direita e barra de carga no mesmo lugar e tamanho da 1.7.21.
+- [ ] PC com controle, se tiver: igual ao item anterior.
+
 ## 10. Barra lateral (pendente da 1.7.21, item 11; bbe8167)
 - [ ] Majin com a Absorção selecionada no último slot troca para Saiyajin sem sair do mundo: o slot some, e a seleção fica num slot válido.
 - [ ] A troca de slot (swing no slot 6) circula só pelas técnicas que existem.
 - [ ] Sem nenhuma técnica: a barra fica vazia, sem índice.
+
+## 11. Vegeta Beast: variante 1 (Aquarela, escolha de 08/12)
+Saiyajin com o cabelo do **Vegeta** no estilo DMZ, transformado em **Beast**. Esperado: as mechas de trás **sobem** (erguidas, como na variante 1 do artefato) em vez de cair, a nuca fica livre e o Beast **não** tem mais o mesmo formato do SSJ3. A cor prateada não muda.
+- [ ] 📸 3ª pessoa, de frente, de lado e de costas, parado: as mechas de trás erguidas, nenhuma solta no ar, separada da cabeça ou atravessando o rosto. Compare com a variante 1 escolhida.
+- [ ] 🎥 Correndo, voando e com a aura ligada: as mechas acompanham a cabeça, sem tremer nem se soltar.
+- [ ] Olhar para cima e para baixo em 3ª pessoa: as mechas não entram no corpo nem nos ombros.
+- [ ] 📸 Prévia na tela **Transformações**, nas **Estatísticas** e no **inventário**: o mesmo cabelo da 3ª pessoa, inteiro dentro do quadro.
+- [ ] Com capacete ou armadura de cabeça, se usar: diga se as mechas atravessam o capacete.
+- [ ] Controle: o **Vegeta SSJ3** continua igual à 1.7.21 (cabelo curto). O **Trunks Beast** e o **Goku Beast** continuam sem mudança.
+- [ ] 📜 Nenhum erro de geometria (`geometry.du_dmz_vegeta_beast`) no log.
 
 ## Pendências e limitações
 - Nenhum item foi executado no Minecraft. Só revisão de código e testes automáticos.
@@ -198,4 +222,4 @@ Não há correção nesta versão. O teste serve só para descobrir a causa.
 - Item 2: a tela de confirmação do treino mental depois da vitória (`treinomental-4.png`) não mudou nesta versão. Ela está no roteiro para confirmar o defeito com o log.
 - Item 4 (N1): em 4 chunks, pode sobrar uma faixa fina de borda. Se aparecer, o fim da névoa desce para ~50 blocos.
 - Item 8: só diagnóstico. A correção do bioma depende da aprovação do usuário.
-- Fora deste roteiro (sem mudança, esperando decisão): Trunks SSJ3, Vegeta Beast e técnicas no celular.
+- Fora deste roteiro (sem mudança, esperando decisão): Trunks SSJ3.
