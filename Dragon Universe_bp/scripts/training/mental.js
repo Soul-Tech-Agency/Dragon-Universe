@@ -288,7 +288,7 @@ export class MentalTraining {
     const hp = health ? Math.max(0, Math.min(10, Math.round((10 * health.currentValue) / Math.max(1, health.maxValue)))) : 10;
     if (hp !== s.lastHp) (s.lastHp = hp), p.title.setTitle("ment_boss_hp", hp + ";");
     const vals = formatTicks(c.TIME_LIMIT_TICKS - s.ticks) + "\n";
-    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", vals);
+    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", "§r" + vals); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
   }
   /** outcome: "win" | "lose" | "timeout" | "cancel". Um caminho só de fim: réplica, névoa, HUD, recompensa e save. */
   finish(outcome) {

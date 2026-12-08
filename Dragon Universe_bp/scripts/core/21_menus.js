@@ -1092,7 +1092,7 @@ var kB = class extends jY {
   };
 import { CONFIG as kG } from "../config/config.js";
 var kH = class extends jZ {
-    // Tela Treino (CONTRATO §13.1, Engrenagem): 10 = "mul;x<n>" (multiplicador de treino, "" em x1), 11 = "",
+    // Tela Treino (CONTRATO §13.1, Engrenagem): 10 = "mul;x<n>" (multiplicador de treino, também em x1), 11 = "",
     // 12 sombra, 13 concentração, 14 flexões, 15 treino mental. As 4 linhas vêm sempre; o estado decide o texto (duas
     // linhas: ação e estado), o ícone (iconPatch) e o clique. Prioridade: em andamento > outro treino ativo > bloqueado
     // > recarga/limite > disponível. Linha bloqueada ou em recarga: mensagem do motivo e reabre a tela.
@@ -1106,7 +1106,7 @@ var kH = class extends jZ {
         warn = (key) => () => (sG.sendMessage({ translate: key }), reopen()),
         mult = sH.trainingMultiplier ?? 1;
       sI.checkAndUpdateAttempts();
-      this.addButton(mult === 1 ? "" : "mul;" + duTrainingMult(mult), reopen, { iconPatch: DU_ICON + "tab_training" }); // 10
+      this.addButton("mul;" + duTrainingMult(mult), reopen, { iconPatch: DU_ICON + "tab_training" }); // 10 (sempre, também "mul;x1": decisão 9 de 08/12)
       this.addButton("", reopen); // 11
       // 12 sombra
       let shadowCd = sH.cooldowns.getCooldown("shadow_dummy");

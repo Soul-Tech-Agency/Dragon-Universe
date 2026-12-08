@@ -261,7 +261,7 @@ export class PhysicalTraining {
     const idle = s.state === "wait" ? 0 : now - s.lastInput;
     const afk = idle > c.AFK_TICKS / 2 ? Math.max(0, Math.ceil((c.AFK_TICKS - idle) / 20)) + "s" : "";
     const vals = [s.reps + "/" + s.goal, this.seriesDone + "/" + c.DAILY_SERIES, afk].join("\n");
-    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", vals);
+    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", "§r" + vals); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
   }
   /** outcome: "complete" | "interrupted". Um finally só (TREINOS §2.3): destrava, pose, HUD, pagamento e save. */
   finish(outcome) {
