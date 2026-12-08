@@ -730,7 +730,7 @@ async function sendHome(player) {
     }
     phase = "teleport";
     if (raw !== undefined) player.setDynamicProperty(ORIGIN_PROP, undefined);
-    player.sendMessage("\u00a7aYou are back from Namek.");
+    player.sendMessage({ translate: "dbe.travel.namek.back" });
   } catch (error) {
     reportTravelFailure(player, "Namek return", error, destinationId, phase);
   } finally { travelling.delete(player.id); }

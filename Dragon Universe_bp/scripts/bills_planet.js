@@ -56,7 +56,7 @@ function moveOut(dim, box) {
     if (x < box.x0 - 1 || x > box.x1 + 2 || y < box.y0 - 2 || y > box.y1 + 2 || z < box.z0 - 1 || z > box.z1 + 2) continue;
     try {
       player.teleport(SPAWN, { rotation: { x: 0, y: 0 } });
-      player.sendMessage("§e[Bills' planet] the tree is growing back here: you were moved to the arrival point.");
+      player.sendMessage({ translate: "dbe.arena.tree_moved", with: { rawtext: [{ translate: "dbe.arena.name.bills_planet" }] } });
     } catch (e) {
       console.warn("[Bills' planet] tree back: could not move " + player.name + ": " + e);
     }
@@ -159,6 +159,7 @@ const piece = (n, dx, dz, sx, sz) => ({ id: "dbe:bills_planet/bills_" + n, x: X 
 
 createSpaceArena({
   label: "Bills' planet",
+  nameKey: "dbe.arena.name.bills_planet",
   dimId: "dbe:bills_planet",
   item: "dbe:bills_invitation",
   events: { go: "dbe:bills_planet", back: "dbe:bills_planet_return", rebuild: "dbe:bills_planet_rebuild" },

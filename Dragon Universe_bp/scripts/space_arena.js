@@ -25,7 +25,7 @@ const CLOCK_PHASE = { "dbe:bills_planet": 6, "dbe:tournament_of_power": 8 };
 const distXZ = (x, z, p) => Math.hypot(Math.max(p.x - x, 0, x - (p.x + p.sx)), Math.max(p.z - z, 0, z - (p.z + p.sz)));
 
 /**
- * label, dimId, item, events { go, back, rebuild? }, spawn, rotation?, fogTag, fogId? (default dbe:fog_space), originProp, stateProp, fallY,
+ * label (logs; the player sees nameKey, a .lang key), nameKey, dimId, item, events { go, back, rebuild? }, spawn, rotation?, fogTag, fogId? (default dbe:fog_space), originProp, stateProp, fallY,
  * pieces [{ id, x, y, z, sx, sy, sz, afterMigration?, retired? }] (afterMigration: placed only once the migration is done and every
  *   other piece is placed, so a build added on top never goes down before what it covers; retired: never placed again and
  *   left out of the migration, but kept in the list, because the index of a piece is what dbe:<stateProp> saves),
@@ -144,7 +144,7 @@ export function createSpaceArena(cfg) {
       phase = "generation";
       const origin = travelOrigin(player);
       rememberOrigin(player);
-      player.sendMessage("§dTravelling to " + cfg.label + "... one moment.");
+      player.sendMessage({ translate: "dbe.arena.travel", with: { rawtext: [cfg.nameKey ? { translate: cfg.nameKey } : { text: cfg.label }] } });
       await ensureArrival(dim);
       await clearArrival(dim);
       phase = "teleport";
@@ -193,7 +193,7 @@ export function createSpaceArena(cfg) {
         await safeReturnToEarth(player, { savedOrigin: saved, label: cfg.label + " return to Earth" });
       }
       if (raw !== undefined) player.setDynamicProperty(cfg.originProp, undefined);
-      player.sendMessage("§aYou left " + cfg.label + ".");
+      player.sendMessage({ translate: "dbe.arena.left", with: { rawtext: [cfg.nameKey ? { translate: cfg.nameKey } : { text: cfg.label }] } });
     } catch (error) {
       reportTravelFailure(player, cfg.label + " return", error, destinationId, phase);
     } finally {
@@ -217,7 +217,7 @@ export function createSpaceArena(cfg) {
       holdStart.delete(player.id);
       if (system.currentTick - (lastHint.get(player.id) ?? -HINT_TICKS) >= HINT_TICKS && !hasKey(player)) {
         lastHint.set(player.id, system.currentTick);
-        try { player.onScreenDisplay.setActionBar("§eNo invitation: hold sneak to leave"); } catch (e) { /* ignore */ }
+        try { player.onScreenDisplay.setActionBar({ translate: "dbe.arena.no_invitation" }); } catch (e) { /* ignore */ }
       }
       return;
     }
@@ -244,7 +244,7 @@ export function createSpaceArena(cfg) {
         lastFall.set(p.id, system.currentTick);
         try {
           p.teleport(cfg.spawn, { rotation: cfg.rotation ?? { x: 0, y: 0 } });
-          p.sendMessage("§dYou fell and were brought back.");
+          p.sendMessage({ translate: "dbe.arena.fell" });
         } catch (e) { /* ignore */ }
       }
     }
@@ -373,7 +373,7 @@ export function createSpaceArena(cfg) {
     for (const p of dim.getPlayers()) {
       try {
         p.teleport(cfg.spawn, { rotation: cfg.rotation ?? { x: 0, y: 0 } });
-        if (p.id !== player.id) p.sendMessage("§e[" + cfg.label + "] the build is being placed again: you were moved to the arrival point.");
+        if (p.id !== player.id) p.sendMessage({ translate: "dbe.arena.rebuild_moved", with: { rawtext: [cfg.nameKey ? { translate: cfg.nameKey } : { text: cfg.label }] } });
       } catch (e) {
         console.warn("[" + cfg.label + "] rebuild: could not move " + p.name + ": " + e);
       }

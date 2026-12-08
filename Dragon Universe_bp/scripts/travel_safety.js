@@ -24,9 +24,10 @@ export async function duringTravelPreparation(work) {
 }
 // Progresso da preparação de uma viagem (decisão do usuário, 05/12): uma linha na actionbar, reescrita no mesmo
 // lugar a cada TRAVEL_PROGRESS_TICKS, com uma porcentagem só (sem contagem de áreas nem coordenadas). Erros, avisos
-// e adiamentos continuam no chat. O "%" vai no argumento para a .lang não precisar escapá-lo.
+// e adiamentos continuam no chat. O argumento é só o número: o "%" fica na .lang, escrito "%s%%". Com o "%" no
+// argumento ("10%"), o jogo o descartava e a tela mostrava "10 —" (teste de 07/12).
 export const TRAVEL_PROGRESS_TICKS = 40;
-export const travelPercent = (done, total) => (total > 0 ? Math.max(0, Math.min(100, Math.floor((done * 100) / total))) : 0) + "%";
+export const travelPercent = (done, total) => String(total > 0 ? Math.max(0, Math.min(100, Math.floor((done * 100) / total))) : 0);
 // Enquanto a porcentagem está na tela, o HUD de texto da actionbar (k1, core/21_menus.js) não escreve para esse
 // jogador: marca por jogador até o tick X, renovada a cada escrita (2 intervalos, para cobrir o refresh e o 100%).
 const progressUntil = new Map();

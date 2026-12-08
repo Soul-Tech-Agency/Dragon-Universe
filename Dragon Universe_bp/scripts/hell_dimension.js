@@ -421,7 +421,7 @@ async function escapeToOtherWorld(player) {
       /* none active */
     }
     player.setDynamicProperty(ORIGIN_PROP, undefined);
-    player.sendMessage("§bYou climbed out of Hell and returned to the Other World.");
+    player.sendMessage({ translate: "dbe.travel.hell.climbed_out" });
   } catch (e) {
     console.warn("[Hell] escape failed: " + e);
   }
@@ -501,10 +501,10 @@ async function sendToHell(player, fall = false) {
       } catch (e) {
         /* ignore */
       }
-      player.sendMessage("§4You fell off the Other World... straight down into Hell!");
+      player.sendMessage({ translate: "dbe.travel.hell.fell_in" });
     } else {
       rememberOrigin(player);
-      player.sendMessage("§4Descending into Hell...");
+      player.sendMessage({ translate: "dbe.travel.hell.descending" });
     }
     areaId = await prepareArea(dim, chunkOf(SPAWN.x), chunkOf(SPAWN.z), player);
     phase = "teleport";
@@ -543,7 +543,7 @@ async function sendHome(player) {
     }
     phase = "teleport";
     if (raw !== undefined) player.setDynamicProperty(ORIGIN_PROP, undefined);
-    player.sendMessage("\u00a7aYou escaped from Hell.");
+    player.sendMessage({ translate: "dbe.travel.hell.escaped" });
   } catch (error) {
     reportTravelFailure(player, "Hell return", error, destinationId, phase);
   } finally { travelling.delete(player.id); }
