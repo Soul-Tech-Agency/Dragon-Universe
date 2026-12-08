@@ -1841,7 +1841,7 @@
  },
  "h25": {
   "type": "panel",
-  "size": ["fill", 5],
+  "size": ["100%", 5],
   "controls": [
    {"off@du2_training_hud.h15": {}},
    {
@@ -2908,7 +2908,7 @@
  },
  "h45": {
   "type": "panel",
-  "size": ["fill", 5],
+  "size": ["100%", 5],
   "controls": [
    {"off@du2_training_hud.h15": {}},
    {
@@ -3830,7 +3830,7 @@
  },
  "h60": {
   "type": "panel",
-  "size": ["fill", 5],
+  "size": ["100%", 5],
   "controls": [
    {"off@du2_training_hud.h15": {}},
    {

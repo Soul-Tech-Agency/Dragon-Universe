@@ -1878,7 +1878,9 @@ def hud_segments(key, on_tex="xp_on", h=5):
     def row(tex, n):
         return [c(f"seg{k}", P(["10%", "100%"], [c("i", img(T + tex, ["100% - 1px", h]))])) for k in range(1, n + 1)]
     levels = [c(f"lv{n}", H(["100%", h], row(on_tex, n), bindings=has_token(f"{key}:{n};"))) for n in range(1, 11)]
-    return P(["fill", h], [c("off", H(["100%", h], row("xp_off", 10))), *levels])
+    # "100%" e não "fill": o pai (bar) é um panel, e "fill" só vale em stack. Com "fill" a barra encolhia para ~30 e
+    # ficava no meio ("!!" vermelho no Chefe, teste de 07/12).
+    return P(["100%", h], [c("off", H(["100%", h], row("xp_off", 10))), *levels])
 
 
 def hud_icon(icon, col):
