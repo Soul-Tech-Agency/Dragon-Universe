@@ -1265,6 +1265,19 @@ def scroll_area(nsd, name, controls, collection=None):
     return c("s@common.scrolling_panel", scroll(nsd["namespace"] + "." + name))
 
 
+def header_list(nsd, m, header, h, row_ref, before=()):
+    """Lista no formato de Missões (teste de 07/12): a rolagem SEM collection_name, só com o factory (e o que vier em
+    before). O cabeçalho indexado (pts;, mul;, day;) fica fixo em cima, fora da rolagem, num host próprio com
+    collection_name. Com o factory dentro de um stack com collection_name, o jogo criava linhas a mais, sem dados
+    (Habilidades, Treino, Treino físico e Treino mental com linhas vazias)."""
+    return [c("col", V(["100%", "100%"], [
+        c("head", P(["100%", h], [c("h", header)], collection_name=COL)),
+        pad("100%", 2),
+        c("scroll", P(["100%", "fill"], [scroll_area(nsd, "scroll_" + m, [
+            *before, c("list", factory_list(row_ref))])])),
+    ]))]
+
+
 # ---- Habilidades (kD): 10 = Transformações (não desenhado desde a 1.7.21); 11 = pontos "pts;<n>" (ícone skill_points); 12+ = habilidades
 # (CONTRATO.md §10.5). Script antigo: pontos no body e habilidades a partir do 11.
 sk = {"namespace": "du2_skills"}
@@ -1283,18 +1296,14 @@ def skill_points_header(h):
         c("cap", lbl("ui.dbe.skills.caption.points", ["default", 10], "weak", None, "smooth", "left")), pad(6),
         c("v", value),
     ])
-    # filho direto do stack com collection_name: some inteiro (sem os 14 px) quando o slot 11 não é "pts;"
+    # fica no host fixo acima da lista (header_list); some quando o slot 11 não é "pts;" (script antigo)
     return P(["100%", h], [c("row", row)], collection_index=11, clips_children=True,
              bindings=[coll_text(), view(PTS)])
 
 
 def skills_content(mobile):
     m = "mobile" if mobile else "pc"
-    return [c("col", V(["100%", "100%"], [
-        c("scroll", P(["100%", "fill"], [scroll_area(sk, "scroll_" + m, [
-            c("points", skill_points_header(14)), body_label(), pad("100%", 4),
-            c("list", factory_list("du2_skills.row_" + m))], COL)])),
-    ]))]
+    return header_list(sk, m, skill_points_header(14), 14, "du2_skills.row_" + m, [body_label(), pad("100%", 4)])
 # Sem o atalho "Transformações" embaixo (decisão do usuário, 05/12): a aba lateral (botão 7) já abre a tela. O script
 # ainda manda o botão 10; a lista o esconde (SKILL_HIDE) e nenhum controle o desenha.
 
@@ -1473,7 +1482,7 @@ def code_header(prefix, caption_key, icon_color, h, idx=10):
     return P(["100%", h], [c("row", row)], collection_index=idx, clips_children=True, bindings=[coll_text(), view(has)])
 
 
-# ---- Treino (kH), CONTRATO.md §13: 10 = "mul;x<n>" (cabeçalho), 11 reservado, 12 sombra, 13 concentração,
+# ---- Treino (kH), CONTRATO.md §13: 10 = "mul;x<n>" (cabeçalho fixo, sempre, também em x1), 11 reservado, 12 sombra, 13 concentração,
 # 14 flexões, 15 treino mental. Duas linhas (ação + estado); ícone pelo iconPatch, tingido pelo caminho.
 # Script antigo (sem iconPatch): o ícone sai da chave do texto, como antes.
 tn = {"namespace": "du2_training"}
@@ -1489,9 +1498,7 @@ tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TIN
 
 def training_content(mobile):
     m = "mobile" if mobile else "pc"
-    return [c("scroll", P(["100%", "100%"], [scroll_area(tn, "scroll_" + m, [
-        c("mult", code_header("mul;", "ui.dbe.du2.training_mult", "cyan", 14)), pad("100%", 2),
-        c("list", factory_list("du2_training.row_" + m))], COL)]))]
+    return header_list(tn, m, code_header("mul;", "ui.dbe.du2.training_mult", "cyan", 14), 14, "du2_training.row_" + m)
 
 
 tab_screen(tn, "training_form", training_content)
@@ -1509,9 +1516,7 @@ ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
 
 def physical_list_content(mobile):
     m = "mobile" if mobile else "pc"
-    return [c("scroll", P(["100%", "100%"], [scroll_area(ph, "scroll_" + m, [
-        c("daily", code_header("day;", "ui.dbe.du2.series", "orange", 14)), pad("100%", 2),
-        c("list", factory_list("du2_physical.row_" + m))], COL)]))]
+    return header_list(ph, m, code_header("day;", "ui.dbe.du2.series", "orange", 14), 14, "du2_physical.row_" + m)
 
 
 tab_screen(ph, "physical_list_form", physical_list_content)
@@ -1755,9 +1760,7 @@ def mental_daily_header(h):
 
 def mental_list_content(mobile):
     m = "mobile" if mobile else "pc"
-    return [c("scroll", P(["100%", "100%"], [scroll_area(mt, "scroll_" + m, [
-        c("daily", mental_daily_header(14)), pad("100%", 2),
-        c("list", factory_list("du2_mental.row_" + m))], COL)]))]
+    return header_list(mt, m, mental_daily_header(14), 14, "du2_mental.row_" + m)
 
 
 tab_screen(mt, "mental_list_form", mental_list_content)
