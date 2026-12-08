@@ -217,7 +217,7 @@ export function createSpaceArena(cfg) {
       holdStart.delete(player.id);
       if (system.currentTick - (lastHint.get(player.id) ?? -HINT_TICKS) >= HINT_TICKS && !hasKey(player)) {
         lastHint.set(player.id, system.currentTick);
-        try { player.onScreenDisplay.setActionBar("§eNo invitation: hold sneak to leave"); } catch (e) { /* ignore */ }
+        try { player.onScreenDisplay.setActionBar({ translate: "dbe.arena.no_invitation" }); } catch (e) { /* ignore */ }
       }
       return;
     }
