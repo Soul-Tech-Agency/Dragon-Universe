@@ -5,8 +5,6 @@
         "$screen_animations": [ "@server_form.screen_exit_animation_pop_wait" ],
         "$background_animations": [ "@server_form.screen_exit_animation_pop_wait" ],
         "$screen_content": "server_form.main_screen_content",
-        "force_render_below": true,
-        "low_frequency_rendering": true,
         "render_only_when_topmost": false,
         "render_game_behind": true,
         "button_mappings": [
