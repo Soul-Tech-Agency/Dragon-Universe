@@ -2053,6 +2053,9 @@
          "path" : "scripts/space_planets.js"
       },
       {
+         "path" : "scripts/fog_reconciler.js"
+      },
+      {
          "path" : "scripts/future_terrain.js"
       },
       {
