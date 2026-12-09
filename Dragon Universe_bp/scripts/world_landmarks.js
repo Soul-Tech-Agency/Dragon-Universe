@@ -28,7 +28,7 @@ const { world, system, BlockVolume } = mc;
 
 const OVERWORLD = "minecraft:overworld";
 const PLAN_PROP = "dbe:world_landmarks"; // JSON { v, spots: { key: { x, z, y?, done?, placed?, tries?, rejects?, none? } } }
-const PLAN_VERSION = 2; // 2: 1.7.15 resets the reject and try counters of landmarks not placed yet (migratePlan)
+const PLAN_VERSION = 3; // 2: 1.7.15 and 3: 1.7.22 reset the reject and try counters of landmarks not placed yet (migratePlan)
 const STRUCTURES_PROP = "dbe:world_structures"; // plan of world_structures.js, read only
 const SCAN_TICKS = 40;
 const PLACE_MARGIN = 64; // planets: a player this close to the footprint (horizontally) triggers the placement
@@ -45,6 +45,11 @@ const SHIFT = 48; // overworld: a spot whose ground fails first tries every posi
 const NEARBY_TRIES = 3; // overworld: then this many draws around it, one per scan (spot.nearby keeps the count)
 const NEARBY_MIN = 160; // distance of those draws from the failed spot
 const NEARBY_MAX = 320;
+// A landmark rejected after its nearby draws is drawn again near the rejected spot (plan.redrawNear[key], its center), at
+// REDRAW_MIN..REDRAW_MAX, instead of anywhere between MIN_DIST and MAX_DIST: the player was sent across the map on every
+// reject. A near draw that finds no biome falls back to anywhere.
+const REDRAW_MIN = 200;
+const REDRAW_MAX = 600;
 const BIOME_TOL = 12; // a seed probe closer than this to its biome is inside it
 const BIOME_MARGIN = 24; // ground around the footprint that must also be inside the biome
 const PROBE_STEP = 48; // at most this far between two biome probes across the footprint
@@ -135,8 +140,14 @@ const grid = (prefix, widths, depths) => {
 };
 /**
  * dim: "overworld" or a key of ENV. size: x, y, z of the assembled structure. pieces: structure ids with their offset.
- * biomes: overworld biomes to look for. maxRange: allowed height difference across the footprint. foundation: fill block.
+ * biomes: overworld biomes to look for. biomeShare: share of the biome probes (footprint + BIOME_MARGIN) that must be in them,
+ * the center always (default 1, every probe). maxRange: allowed height difference across the footprint. foundation: fill block.
  */
+// The Capsule and the Tournament (1.7.22): the plains of this pack are patches of plains, dbe:dirtstone_plains and dbe:dirtstone
+// (replace_biomes of minecraft:plains, a mesa with pillars). A ~190 x 200 area without one probe outside was rare, so the spot
+// went to the biome border, failed the ground check and moved away again on every visit. 85%: a corner on another biome is
+// accepted, the ground check (maxRange, water) still decides.
+const BIG_BIOME_SHARE = 0.85;
 // Garrison: enemies of a landmark, put back with a player near; a killed guard comes back GARRISON_EVERY ticks of game time
 // after its death (one that left without dying, on the next check). pad: level ground under points outside the build. Troops only: a boss as guard would be born weak and complete its saga step (quests count every kill of the type).
 const GARRISON_EVERY = 36000; // 30 min
@@ -157,10 +168,10 @@ const SPECS = [
     garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:frieza_soldier", n: 5, at: [23, 1, 23], spread: 4 }] } }, // ground floor, a corner of the yard (off the stage)
   { key: "guru_house", dim: "namek", size: { x: 91, y: 105, z: 91 }, pieces: grid("dbe:landmarks/guru_house_", [64, 27], [64, 27]), maxRange: 12, foundation: "dbe:namek_stone",
     residents: [{ id: "guru", type: "dbe:grand_elder_guru", at: [45.5, 75, 45.5] }] }, // center of the dome, on the carpet
-  { key: "capsule_corp", dim: "overworld", size: { x: 141, y: 42, z: 154 }, pieces: grid("dbe:landmarks/capsule_corp_", [64, 64, 13], [64, 64, 26]), biomes: ["minecraft:plains", "dbe:dirtstone_plains", "dbe:west_forest"], maxRange: 10, foundation: "minecraft:dirt",
+  { key: "capsule_corp", dim: "overworld", size: { x: 141, y: 42, z: 154 }, pieces: grid("dbe:landmarks/capsule_corp_", [64, 64, 13], [64, 64, 26]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 10, foundation: "minecraft:dirt",
     // ground floor of the dome house (capsule_corp_5, oak floor at y=1): new worlds have no engineer since West City left
     residents: [74.5, 76.5, 78.5].map((x, i) => ({ id: "capsule_engineer_" + (i + 1), type: "dbe:capsule_corp_engineer", at: [x, 2, 80.5] })) },
-  { key: "martial_arts_tournament", dim: "overworld", size: { x: 110, y: 21, z: 100 }, pieces: grid("dbe:landmarks/martial_arts_tournament_", [64, 46], [64, 36]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains"], maxRange: 6, foundation: "minecraft:dirt", enabled: () => martialArtsMode() === "relative", onPlaced: martialArtsPlaced,
+  { key: "martial_arts_tournament", dim: "overworld", size: { x: 110, y: 21, z: 100 }, pieces: grid("dbe:landmarks/martial_arts_tournament_", [64, 46], [64, 36]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 6, foundation: "minecraft:dirt", enabled: () => martialArtsMode() === "relative", onPlaced: martialArtsPlaced,
     // the announcer opens the tournament queue; one already placed by an older version (no tag) is adopted
     residents: [{ id: "tournament_announcer", type: "dbe:announcer", at: [38.5, 1, 53.5], adopt: true, onPresent: markAnnouncer }] },
 ];
@@ -240,8 +251,10 @@ function runJobAsync(gen) {
 }
 
 /**
- * Version 1 (1.7.14) rejected spots without trying nearby ground, so test worlds may hold landmarks that gave up.
- * Once, every landmark not placed yet loses none, rejects, tries and its last reject; placed ones are not touched.
+ * Version 1 (1.7.14) rejected spots without trying nearby ground, so test worlds may hold landmarks that gave up. Version 2
+ * (1.7.15-1.7.21) gave up on the Capsule and the Tournament after 12 rejects (biome probes of the whole area, see
+ * BIG_BIOME_SHARE). Once per version, every landmark not placed yet loses none, rejects, tries and its last reject (a spot
+ * that gave up is drawn again); placed ones are not touched.
  */
 function migratePlan(plan) {
   const reset = [];
@@ -253,6 +266,7 @@ function migratePlan(plan) {
   }
   delete plan.rejects;
   delete plan.lastRejects;
+  delete plan.redrawNear;
   plan.v = PLAN_VERSION;
   console.warn("[Landmarks] plan updated to v" + PLAN_VERSION + "; counters reset for: " + (reset.join(", ") || "none"));
   return plan;
@@ -267,7 +281,7 @@ function loadPlan() {
     console.warn("[Landmarks] saved plan unreadable, planning again: " + e);
     return { v: PLAN_VERSION, spots: {} };
   }
-  if (plan && plan.v === 1 && plan.spots) {
+  if (plan && plan.spots && Number.isInteger(plan.v) && plan.v >= 1 && plan.v < PLAN_VERSION) {
     migratePlan(plan); // in memory: a failed save below must not look like an unreadable plan
     try {
       savePlan(plan);
@@ -420,8 +434,9 @@ function probePoints(spec, c) {
 }
 
 /**
- * A center whose whole footprint (and its margin) lies inside the allowed biomes, found from p, the closest biome point to
- * `from`. p is on the border of the biome, so the candidates go into it, away from `from`.
+ * A center whose footprint (and its margin) lies inside the allowed biomes (spec.biomeShare of the probes, the center always),
+ * found from p, the closest biome point to `from`. p is on the border of the biome, so the candidates go into it, away from
+ * `from`. Returns the center with biome: % of the probes inside.
  */
 async function interiorCenter(dim, spec, from, p, taken, spawn) {
   const len = Math.hypot(p.x - from.x, p.z - from.z);
@@ -431,28 +446,31 @@ async function interiorCenter(dim, spec, from, p, taken, spawn) {
     : [{ x: p.x, z: p.z }, { x: p.x + half, z: p.z }, { x: p.x - half, z: p.z }, { x: p.x, z: p.z + half }, { x: p.x, z: p.z - half }];
   for (const c of candidates) {
     if (!overworldFree(taken, spawn, c.x, c.z)) continue;
-    let inside = true;
-    for (const [x, z] of probePoints(spec, c)) {
-      if (!(await inBiome(dim, spec.biomes, x, z))) {
-        inside = false;
+    const points = probePoints(spec, c);
+    const allowed = Math.floor(points.length * (1 - (spec.biomeShare ?? 1)) + 1e-9); // probes that may miss
+    let miss = 0, inside = true;
+    for (const [k, [x, z]] of points.entries()) {
+      if (await inBiome(dim, spec.biomes, x, z)) continue;
+      if (k === 0 || ++miss > allowed) {
+        inside = false; // the center (first probe) never misses
         break;
       }
     }
-    if (inside) return c;
+    if (inside) return { ...c, biome: Math.round((100 * (points.length - miss)) / points.length) };
   }
 }
 
 /**
- * Overworld draw. around: the center of a spot that failed, to draw near it (NEARBY_MIN..NEARBY_MAX) instead of anywhere
+ * Overworld draw. around: the center of a spot that failed, to draw near it (range, NEARBY_MIN..NEARBY_MAX by default) instead of anywhere
  * between MIN_DIST and MAX_DIST from the world spawn. Returns the corner { x, z }, with edge: true when no footprint fully
  * inside the biome was found and the closest biome point is used as before; undefined when no biome is found.
  */
-async function drawOverworld(spec, plan, dim, around) {
+async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN, max: NEARBY_MAX }) {
   const spawn = spawnPoint();
   const taken = takenCenters(spec, plan);
   const a = Math.random() * Math.PI * 2;
   const base = around ?? spawn;
-  const d = around ? NEARBY_MIN + Math.random() * (NEARBY_MAX - NEARBY_MIN) : MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
+  const d = around ? range.min + Math.random() * (range.max - range.min) : MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
   const from = { x: Math.round(base.x + Math.cos(a) * d), y: 64, z: Math.round(base.z + Math.sin(a) * d) };
   const found = [];
   for (const biome of spec.biomes) {
@@ -466,13 +484,13 @@ async function drawOverworld(spec, plan, dim, around) {
   const corner = (c) => ({ x: Math.round(c.x - spec.size.x / 2), z: Math.round(c.z - spec.size.z / 2) });
   for (const p of found.slice(0, 2)) {
     const c = await interiorCenter(dim, spec, from, p, taken, spawn);
-    if (c) return corner(c);
+    if (c) return { ...corner(c), biome: c.biome }; // biome: % of the probes in the biomes (saved in the spot, shown by dbe:landmarks)
   }
   return { ...corner(found[0]), edge: true };
 }
 
-async function draw(spec, plan, dim, around) {
-  return spec.dim === "overworld" ? drawOverworld(spec, plan, dim, around) : drawOnPlanet(spec, plan);
+async function draw(spec, plan, dim, around, range) {
+  return spec.dim === "overworld" ? drawOverworld(spec, plan, dim, around, range) : drawOnPlanet(spec, plan);
 }
 
 // Planet draws and level checks compute heights (and Frieza replays chunk decoration) for every sample point: up to
@@ -839,7 +857,16 @@ async function drawMissing(spec, plan) {
   busy = true;
   try {
     const rejects = plan.rejects?.[spec.key] ?? 0;
-    const drawn = await draw(spec, plan, dimensionOf(spec));
+    const near = spec.dim === "overworld" ? plan.redrawNear?.[spec.key] : undefined;
+    let drawn = await draw(spec, plan, dimensionOf(spec), near, near && { min: REDRAW_MIN, max: REDRAW_MAX });
+    if (near) {
+      delete plan.redrawNear[spec.key]; // one near draw per reject; without a biome there, anywhere
+      if (!Object.keys(plan.redrawNear).length) delete plan.redrawNear;
+      if (!drawn) {
+        console.warn("[Landmarks] " + spec.key + ": no biome near the rejected spot; drawing anywhere");
+        drawn = await draw(spec, plan, dimensionOf(spec));
+      }
+    }
     if (drawn && !stillFree(spec, plan, drawn)) {
       console.warn("[Landmarks] " + spec.key + ": drawn spot " + drawn.x + ", " + drawn.z + " was taken meanwhile; drawing again");
       return;
@@ -850,6 +877,8 @@ async function drawMissing(spec, plan) {
     }
     plan.spots[spec.key] = rejects ? { ...drawn, rejects, lastReject: plan.lastRejects?.[spec.key] } : drawn;
     savePlan(plan);
+    const c = centerOf(spec, drawn);
+    console.log("[Landmarks] " + spec.key + ": planned at X " + Math.round(c.x) + " Z " + Math.round(c.z) + (drawn.biome !== undefined ? " (biome " + drawn.biome + "% of the probes)" : "") + (near ? " near the rejected spot" : "") + (rejects ? ", after " + rejects + " reject(s)" : ""));
     if (drawn.edge) console.warn("[Landmarks] " + spec.key + ": no footprint fully inside its biome found; using the biome border at " + drawn.x + ", " + drawn.z);
   } catch (e) {
     drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
@@ -885,12 +914,14 @@ async function placeLandmark(dim, spec, spot, plan) {
         // No new spot right now is not the end: scan keeps drawing, with the count kept in plan.rejects.
         // The new draw runs in drawMissing on a later scan, so busy is not held for it here.
         const rejects = (spot.rejects ?? 0) + 1;
+        const center = centerOf(spec, spot);
         for (const k of Object.keys(spot)) delete spot[k];
         if (rejects >= MAX_REJECTS) Object.assign(spot, { none: true, rejects, lastReject: level.reason });
         else {
           delete plan.spots[spec.key];
           (plan.rejects ??= {})[spec.key] = rejects;
           (plan.lastRejects ??= {})[spec.key] = level.reason;
+          if (spec.dim === "overworld") (plan.redrawNear ??= {})[spec.key] = { x: Math.round(center.x), z: Math.round(center.z) };
         }
         console.warn("[Landmarks] " + spec.key + ": spot rejected (" + rejects + "): " + level.reason + (rejects >= MAX_REJECTS ? "; giving up" : "; drawing again"));
         return;
@@ -1426,14 +1457,14 @@ function report(player) {
     const s = plan.spots[spec.key];
     let state;
     if (!enabled(spec)) state = "§7not used in this world";
-    else if (!s) state = "§7not planned yet";
+    else if (!s) state = "§7not planned yet" + (plan.rejects?.[spec.key] ? " §7(rejected " + plan.rejects[spec.key] + "x; last: " + (plan.lastRejects?.[spec.key] ?? "?") + (plan.redrawNear?.[spec.key] ? "; next draw near X " + plan.redrawNear[spec.key].x + " Z " + plan.redrawNear[spec.key].z : "") + ")" : "");
     else if (s.none) state = "§cno usable spot found";
     else if (s.placed) state = "§aplaced";
     else if ((s.tries ?? 0) >= MAX_TRIES) state = "§cgave up: " + s.lastError;
     else state = "§6waiting for a player nearby" + (s.waits ? " §7(ground not readable " + s.waits + "x)" : "") + (s.nearby ? " §7(nearby draws " + s.nearby.k + "/" + NEARBY_TRIES + ")" : "");
     // the center of the footprint: walking to the corner put the build behind the player
     const c = s && !s.none ? centerOf(spec, s) : undefined;
-    const where = c ? " §fX: " + Math.round(c.x) + " Z: " + Math.round(c.z) + (s.y !== undefined ? " Y: " + s.y : "") + (s.edge && !s.placed ? " §7(biome border)" : "") : "";
+    const where = c ? " §fX: " + Math.round(c.x) + " Z: " + Math.round(c.z) + (s.y !== undefined ? " Y: " + s.y : "") + (s.edge && !s.placed ? " §7(biome border)" : "") + (s.biome !== undefined && !s.placed ? " §7(biome " + s.biome + "% of the probes)" : "") : "";
     const rejected = s?.rejects ? " §7(rejected " + s.rejects + "x; last: " + (s.lastReject ?? "?") + ")" : "";
     player.sendMessage(" §b" + spec.key + " §7(" + spec.dim + ")" + where + " " + state + rejected);
   }
