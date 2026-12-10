@@ -1635,6 +1635,7 @@
   "size": ["100% - 10px", "100% - 8px"],
   "anchor_from": "center",
   "anchor_to": "center",
+  "layer": 1,
   "controls": [
    {
     "cap": {
@@ -1799,6 +1800,7 @@
   "size": ["100% - 10px", "100% - 8px"],
   "anchor_from": "center",
   "anchor_to": "center",
+  "layer": 1,
   "controls": [
    {
     "cap": {

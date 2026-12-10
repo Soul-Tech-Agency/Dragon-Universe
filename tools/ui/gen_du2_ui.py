@@ -1839,8 +1839,12 @@ def mental_card(title_key, start_idx, level_idx, reward_idx):
             c("reward", reward),
             c("fill", P(["100%", "fill"])),
             c("start", mental_start_button(start_idx, 22)),
-        ], anchor_from="center", anchor_to="center")),
+        ], anchor_from="center", anchor_to="center", layer=1)),
     ])
+    # col na camada 1, acima do fundo panel_row (mesma camada antes). Nos testes de 07/12 (treinomental-4) e 10/12
+    # (treinomental.png), com os DOIS Começar vazios (réplica já vencida hoje), os rótulos fixos do cartão (título,
+    # "Nível", "1ª vitória") sumiam, mas o espaço e os valores ficavam. Hipótese: texto e fundo na mesma camada, e a
+    # ordem de desenho muda quando o botão some. Igual ao conteúdo das linhas (list_item, layer 1).
 
 
 def mental_confirm(mobile):
