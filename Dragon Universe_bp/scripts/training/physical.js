@@ -1,5 +1,5 @@
 // Treino físico: flexões com o agachar (planos/TREINOS.md §2; decisões 9, 10, 11 e 12; CONTRATO §11; contrato do RP com
-// a Aquarela). Uma série de 20, 30 ou 50 flexões; o jogador fica no lugar (Movement, Jump e Mount bloqueados; o agachar
+// a Aquarela). Uma série de 20, 30 ou 50 flexões; o jogador fica no lugar (andar, pulo e montaria bloqueados, ver PHYSICAL_BLOCKED_INPUTS; o agachar
 // fica livre). Cada repetição: pausa curta (… "wait"), DESÇA ("down": segurar o agachar), SUBA ("up": soltar).
 //   - fase de baixo e fase de cima >= MIN_PHASE_TICKS; do pedido de descer até soltar <= MAX_CYCLE_TICKS, senão
 //     "ritmo perdido"; apertar antes do pedido = repetição inválida; a pausa antes de cada pedido tem 0..CUE_JITTER ticks
@@ -42,6 +42,19 @@ const SAVE_KEY = "physical_training";
 const COOLDOWN = "physical_training";
 
 export const isPushupMode = (mode) => PUSHUP_MODES.has(mode);
+// Entradas travadas durante a série. Não usar InputPermissionCategory.Movement: na API ele equivale a travar pulo,
+// AGACHAR, andar, montar e desmontar juntos, e a flexão é feita agachando (teste de 10/12: "aperto e nada acontece",
+// isSneaking nunca virava true). Trava só o andar (LateralMovement, ou as 4 direções onde ele não existir), o pulo e a
+// montaria; o agachar fica livre. Sem nenhuma das categorias de andar, cai no Movement de antes (e avisa no log).
+export function PHYSICAL_BLOCKED_INPUTS(categories = InputPermissionCategory) {
+  const walk = categories.LateralMovement !== undefined ? [categories.LateralMovement]
+    : [categories.MoveForward, categories.MoveBackward, categories.MoveLeft, categories.MoveRight].filter((x) => x !== undefined);
+  if (!walk.length) {
+    console.warn("[Physical training] no lateral movement input category in this API; blocking Movement (sneak may be blocked too)");
+    walk.push(categories.Movement);
+  }
+  return [...walk, categories.Jump, categories.Mount].filter((x) => x !== undefined);
+}
 
 export class PhysicalTraining {
   constructor(dbePlayer) {
@@ -134,8 +147,7 @@ export class PhysicalTraining {
       lastStamina: undefined,
       earlyWarned: false,
     };
-    p.inputPermissionManager.blockInputPermission("physical_training",
-      [InputPermissionCategory.Movement, InputPermissionCategory.Jump, InputPermissionCategory.Mount].filter((x) => x !== undefined));
+    p.inputPermissionManager.blockInputPermission("physical_training", PHYSICAL_BLOCKED_INPUTS());
     // quem começa com o slot 8 selecionado estaria com a guarda ligada (is_defending), que muda a pose
     try {
       p.guard?.isGuarding && p.guard.breakGuard();
