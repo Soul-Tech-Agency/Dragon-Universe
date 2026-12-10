@@ -21,7 +21,10 @@ const safety = read("travel_safety.js");
 const helpers = safety.match(/export const TRAVEL_PROGRESS_TICKS[\s\S]*?(?=export const travelOrigin)/)?.[0];
 if (!helpers) throw new Error("helpers de progresso não encontrados em travel_safety.js");
 const future = read("future_terrain.js");
-const waitCode = future.match(/const CITY_STAGE_SPAN[\s\S]*?\nasync function waitForCity\(entity\) \{[\s\S]*?\n}\n/)?.[0];
+const movedCode = safety.match(/export const TRAVEL_DRIFT_LIMIT[\s\S]*?\n(?=export class TravelError)/)?.[0];
+if (!movedCode) throw new Error("movedFromOrigin não encontrado em travel_safety.js");
+const realMoved = new Function(movedCode.replace(/export /g, "") + "\nreturn { movedFromOrigin, TRAVEL_DRIFT_LIMIT };")();
+const waitCode = future.match(/const FUTURE_WAIT_DRIFT_LIMIT[\s\S]*?\nasync function waitForCity\(entity\) \{[\s\S]*?\n}\n/)?.[0];
 if (!waitCode) throw new Error("waitForCity não encontrado em future_terrain.js");
 
 function load(env) {
@@ -37,7 +40,7 @@ function load(env) {
 }
 
 class FutureCityPreservationError extends Error {}
-function scenario({ stages, failWith, settledAtStart = false, moved = () => false }) {
+function scenario({ stages, failWith, settledAtStart = false, moved = () => false, limits = [] }) {
   const clock = { tick: 0 };
   const chat = [], bar = [], deferrals = [];
   const entity = {
@@ -52,7 +55,7 @@ function scenario({ stages, failWith, settledAtStart = false, moved = () => fals
   let i = 0;
   const env = {
     system: { get currentTick() { return clock.tick; } },
-    movedFromOrigin: () => moved(), activityDetails: () => "", FutureCityPreservationError,
+    movedFromOrigin: (entity, origin, limit) => (limits.push(limit), typeof moved === "function" && moved.length >= 2 ? moved(entity, origin, limit) : moved()), activityDetails: () => "", FutureCityPreservationError,
     reportCityDeferral: (e, err) => deferrals.push(err?.message),
     step: async (o, progress) => {
       clock.tick += 20; activity.lastTick = clock.tick;
@@ -98,6 +101,26 @@ const STAGES = [["loading", 0], ["preflight", 210], ["generation", 210], ["verif
   s.chat.length = 0;
   const run = s.m.waitForCity(other); walking = true; try { await run; } catch {} walking = false;
   check("Futuro: numa preparação nova, outro jogador recebe o 'começou'", s.chat[0] === "outro:dbe.future.start", JSON.stringify(s.chat));
+}
+{
+  // Falha 9 (10/12, decisão do usuário): a espera do Futuro cancela a ~3 blocos da origem; as outras viagens, 32.
+  // Cada checagem da origem anda o jogador: 5 vezes parado, 5 vezes a ~2,7 blocos, depois ~3,4 blocos.
+  const limits = [];
+  let calls = 0, firstMoved = 0;
+  const s = scenario({ stages: STAGES, limits, moved: (entity, origin, limit) => {
+    calls++;
+    const pos = calls <= 5 ? { x: 0, z: 0 } : calls <= 10 ? { x: 2.5, z: 1 } : { x: 3, z: 1.5 };
+    const out = realMoved.movedFromOrigin({ ...entity, location: { ...entity.location, ...pos } }, origin, limit);
+    if (out && !firstMoved) firstMoved = calls;
+    return out;
+  } });
+  let cancelled = false;
+  try { await s.m.waitForCity(s.entity); } catch (e) { cancelled = e.playerMessage?.translate === "dbe.future.wait_cancelled"; }
+  check("Futuro: a espera usa o limite próprio de 3 blocos (não o 32 das outras viagens)", limits.length > 0 && limits.every((l) => l === 3) && realMoved.TRAVEL_DRIFT_LIMIT === 32, JSON.stringify([...new Set(limits)]));
+  check("Futuro: a ~2,7 blocos continua esperando; a ~3,4 blocos cancela, 1 vez e sem 'pronto'", firstMoved === 11 && cancelled &&
+    JSON.stringify(s.chat) === JSON.stringify(["dbe.future.start"]), JSON.stringify([firstMoved, cancelled, s.chat]));
+  check("travel_safety: movedFromOrigin sem limite continua em 32 (outras viagens)", !realMoved.movedFromOrigin({ dimension: { id: "o" }, location: { x: 31, z: 0 } }, { dimension: "o", x: 0, z: 0 }) &&
+    realMoved.movedFromOrigin({ dimension: { id: "o" }, location: { x: 33, z: 0 } }, { dimension: "o", x: 0, z: 0 }));
 }
 {
   const s = scenario({ stages: STAGES, settledAtStart: true });
