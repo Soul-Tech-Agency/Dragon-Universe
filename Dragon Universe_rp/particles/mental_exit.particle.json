@@ -18,13 +18,13 @@
 			"minecraft:emitter_shape_box": {
 				"offset": [
 					0,
-					"(v.height > 0 ? v.height : 2.0) / 2",
+					"((v.height ?? 0) > 0 ? v.height : 2.0) / 2",
 					0
 				],
 				"half_dimensions": [
-					"(v.radius > 0 ? v.radius : 0.7) * 0.8",
-					"(v.height > 0 ? v.height : 2.0) / 2",
-					"(v.radius > 0 ? v.radius : 0.7) * 0.8"
+					"((v.radius ?? 0) > 0 ? v.radius : 0.7) * 0.8",
+					"((v.height ?? 0) > 0 ? v.height : 2.0) / 2",
+					"((v.radius ?? 0) > 0 ? v.radius : 0.7) * 0.8"
 				],
 				"direction": [
 					0,
