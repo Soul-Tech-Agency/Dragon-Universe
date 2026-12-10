@@ -4,14 +4,32 @@
 
 | Item | Valor |
 |---|---|
-| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.977.922 bytes, 3272 arquivos): **use este para jogar e testar** |
+| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.983.847 bytes, 3272 arquivos): **use este para jogar e testar** |
 | Arquivo de depuração | `Dragon-Universe-1.7.22-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE` e o log de tempo das viagens (`DU_TRAVEL_TIMING`) ligados. Use **só** nos itens 🐞 do roteiro |
-| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `8b3e38ea…94ae`, depuração `17920547…9368`) |
+| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `39184c1d…1fc8`, depuração `97c0ba65…0bbe`) |
 | Fonte | branch `integration/1.7.22` |
 | Alvo | Minecraft Bedrock **26.70** (também deve abrir na 26.60), PC (Windows) e celular (Android) |
 | Versão dos packs | BP e RP `[1,7,22]`, `min_engine_version` `[1,26,50]`, UUIDs iguais aos da 1.7.11 |
 
 Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um antes de instalar o outro.
+
+## O que mudou depois do teste de 10/12 (pacote de 11/12)
+O pacote anterior (`683345b0…`, testado em 10/12) deixava o personagem invisível. Não use mais ele.
+
+**Menus e treinos**
+- Listas de Habilidades, Treinamento, Treino físico e Treino mental sem linhas vazias: a linha agora aparece pela mesma regra da lista de Missões, que funcionava. O cabeçalho (pontos, Treino xN, séries, réplicas) saiu de dentro das linhas.
+- HUD do addon não aparece mais atrás dos menus (o mundo continua visível).
+- Placar da Concentração com valores de novo (pontos, prêmio, chances, combo, tempo), e o Tempo do treino mental aparece. Antes os três treinos usavam o mesmo campo, e o mental mostrava os números das flexões.
+- O HUD não acumula mais atualizações com o tempo de jogo (deixava o jogo mais pesado depois de treinar).
+- Flexão volta a funcionar: o treino travava o agachar.
+- Treino mental: "1ª vitória" não fica mais por cima da recompensa; a descrição explica o nível da Memória (o da missão) e do Desafio (o seu × 1,1); o contador virou "Repetidas hoje" (a 1ª vitória de cada dificuldade não conta); a barra do chefe só aparece quando a réplica nasce; as partículas não geram mais erro e têm o tamanho de cada chefe.
+
+**Mundo**
+- Torre Red Ribbon não nasce mais no oceano.
+- Cápsula, Torneio e as outras estruturas deixam de cair na borda do bioma na 26.70.
+- **Base para chão irregular** (aprovada em 10/12 pelo desenho): a Cápsula aceita até 14 blocos de desnível e o Torneio até 10, com rampa no lado baixo. Só em estruturas novas.
+- Guardas Battle Jacket carregam ki vermelho e dão dash (só os que nascerem a partir desta versão).
+- Espera da viagem ao Futuro cancela com ~3 blocos (escolha de 10/12). As outras viagens continuam com 32.
 
 ## O que mudou em relação à 1.7.21 (teste de 07/12, decisões de 08/12)
 
@@ -52,6 +70,10 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
 - Vegeta Beast com visual próprio (variante 1, escolha de 08/12): o mesmo cabelo prata de antes, mas com as mechas de trás levantadas, para não ficar igual ao SSJ3.
 
 ## Riscos aceitos e pontos de atenção
+- Num mundo novo, o 1º ou 2º minuto pode ficar mais pesado enquanto as estruturas procuram lugar. O `/scriptevent dbe:landmarks` mostra o tempo das buscas: anote no roteiro.
+- No mundo do teste de 10/12, a Torre Red Ribbon que nasceu no oceano continua lá (estrutura colocada não muda).
+- Battle Jackets que já existiam continuam sem ki e sem dash até a guarnição trazer outros.
+- No celular, o joystick some durante a série de flexões (o andar fica travado). Volta ao terminar.
 - Continuam os da 1.7.21.
 - O "%" depende de como o jogo trata o símbolo. Se aparecer "%%" ou nenhum símbolo, avise: a troca é simples. O roteiro tem um teste com comando para isso.
 - Joystick na seleção de personagem: ele pode parar de piscar ou só piscar menos. Se sobrar, a solução seria transformar a seleção num formulário único, e isso eu te mostro antes de fazer.

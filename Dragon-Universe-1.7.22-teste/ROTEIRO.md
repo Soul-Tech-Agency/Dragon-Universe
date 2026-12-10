@@ -1,6 +1,6 @@
 # 1.7.22: roteiro de teste no Minecraft (Sentinela)
 
-Base: integration/1.7.22 @ e4d9352 (manifests `[1,7,22]`). Entram nesta versão:
+Base: integration/1.7.22 @ 2fa2df4 (manifests `[1,7,22]`). Entram nesta versão:
 - **Engrenagem:** listas de Habilidades, Treino, Treino físico e Treino mental sem linhas vazias e com cabeçalho fixo; "Treino x1" sempre visível; barras e valores do HUD dos treinos; menus sem o HUD do addon atrás.
 - **Bússola:** a % das viagens com o símbolo "%" e o texto da posição corrigido; o "começou" do Futuro uma vez só; as frases de viagem e das arenas traduzidas.
 - **Aquarela:** névoa do Torneio do Poder fechando em 60 blocos; o despawn do Battle Jacket num grupo próprio; Vegeta Beast com as mechas de trás erguidas (variante 1, escolha de 08/12).
@@ -14,7 +14,13 @@ Base: integration/1.7.22 @ e4d9352 (manifests `[1,7,22]`). Entram nesta versão:
 
 Fica **fora** deste roteiro, sem mudança e esperando decisão do usuário: Trunks SSJ3.
 
-Nada deste roteiro foi executado. Todos os itens estão pendentes até o teste no jogo.
+## Ordem desta rodada (pacote de 11/12, depois do teste de 10/12)
+1. **Seção 13, primeiro item:** jogador visível. Se falhar, pare e mande o log.
+2. **Seção 14:** as correções do teste de 10/12 (listas, treinos, Red Ribbon, Cápsula e Torneio, guardas, Futuro).
+3. O que ficou `[?]` no teste de 10/12 nas outras seções (o resultado está em `ROTEIRO_RESULTADO_10-12.md`).
+4. **Não precisa repetir** o que passou em 10/12 (`[Y]`): viagens V1, V3 a V9, névoas F1 a F5 e N1/N2, G8, G9.
+
+Nada desta rodada foi executado no Minecraft. Os itens estão pendentes até o teste no jogo.
 
 ## Como usar
 - 📜 marca o que se confere no Content Log (Configurações → Criador: **Content Log File** e **Content Log GUI** ligados; arquivo `ContentLog*.txt`).
@@ -63,13 +69,8 @@ Faça no PC, com a interface no tamanho normal. O celular está na seção 9.
 - [ ] 📜 Nenhuma linha `Unknown property [collection_index]`.
 
 ## 3. Viagens: porcentagem e mensagens (Bússola)
-### 3a. Teste direto do "%" (antes das viagens)
-- [ ] Com o jogo em **pt**, digitar no chat:
-  `/titleraw @s actionbar {"rawtext":[{"translate":"dbe.future.progress","with":["42"]}]}`
-  Esperado, no alto da tela, à esquerda: `Preparando o Futuro… 42% — fique parado no local de origem.`, com **um** símbolo %.
-  📸 Se aparecer `42%%`, `42` sem % ou a chave crua, mande o print.
-- [ ] O mesmo com `dbe.space.progress`: `Preparando o local de chegada… 42%`.
-- [ ] Repetir os dois em **en** e **es**.
+### 3a. Teste direto do "%"
+Retirado: a viagem de verdade (V1) já mostrou o "%" em 10/12. O `/titleraw` some em menos de 1 s porque o addon reescreve essa linha.
 
 ### 3b. Futuro, mundo novo
 - [ ] **V1** 🎥 1ª viagem ao Futuro, jogo em pt:
@@ -266,9 +267,60 @@ Content Log ligado. Faça no 26.70 (PC e celular, se der).
 - [ ] 📸 As 8 raças (Saiyajin, Terráqueo, Namekuseijin, Majin, Freeza, Bio-Androide, Demônio, Glind) e a fusão, em 1ª pessoa com a mão vazia e com mapa: braço com a pele/roupa certa.
 - [ ] Controle: em 3ª pessoa, raças, cabelos, transformações e montaria continuam iguais à 1.7.21.
 
+## 14. Correções do teste de 10/12
+Content Log ligado. Mundo **novo** quando o item não disser outra coisa.
+
+### 14a. Listas e menus (Engrenagem)
+- [ ] **M1** 📸 Habilidades, Treinamento, Treino físico (flexões) e Treino mental, rolando até o fim: **nenhuma** linha só com o fundo ou só com o "+". O cabeçalho no topo mostra Pontos de habilidade N / Treino xN (também x1) / Séries hoje n/máx / Réplicas hoje n/máx.
+- [ ] Clicar na 1ª e na última linha de cada lista: abre a habilidade, o treino, a série ou o chefe certo.
+- [ ] Habilidades com um personagem novo sem habilidade: 1 linha com o aviso "Você ainda não aprendeu…". Com habilidades: o "+" só nas que ainda sobem.
+- [ ] **J2** Com qualquer menu do DU aberto (inclusive NPC, loja e Shenlong), o HUD do addon (barras e HUD de treino) **não** aparece atrás, e o **mundo continua visível** ao fundo (não preto). Ao fechar, o HUD volta.
+- [ ] 📜 Nenhum "unsolvable layout" nem erro de UI ao abrir essas telas.
+
+### 14b. Treino mental (Engrenagem + Bússola + Aquarela)
+- [ ] 📸 **Escolha da dificuldade**, nos dois casos: com o Começar à vista **e** com a réplica já vencida hoje (os dois Começar vazios). Título MEMÓRIA/DESAFIO, "Nível", "1ª vitória" e a recompensa visíveis, sem nada cortado nem por cima.
+- [ ] Recompensa da 1ª vitória já ganha: ✓ verde e texto apagado; ainda não ganha: ícone de pontos dourado.
+- [ ] 📸 A descrição aparece **inteira** (até 4 linhas), incluindo "Memória: o chefe no nível que tinha na missão. Desafio: o chefe no seu nível × 1,1 (cresce com você)", no PC e no celular. Os cartões não cortam.
+- [ ] O rótulo agora é **"Repetidas hoje"**. Vencer pela 1ª vez numa dificuldade: a mensagem diz que não conta e o contador fica 0/3. Vencer de novo um chefe já vencido antes (em outro dia): 1/3.
+- [ ] 📸 HUD do treino: o **Tempo** aparece já na contagem e desce; o Modo mostra "Memória" ou "Desafio" limpo, sem letras por cima; **nenhuma** barra do chefe na contagem, e ela aparece cheia quando a réplica nasce.
+- [ ] Fazer as flexões **antes** e depois o mental: nenhum valor das flexões (0/20, 0/3) no HUD do mental.
+- [ ] Partículas: com um chefe grande (Yakon, Dabura ou Botamo) e um normal (Raditz): a aura e o anel de entrada e saída do tamanho de cada chefe. 📜 Nenhum "unknown variable 'variable.radius'/'variable.height'".
+
+### 14c. Concentração e flexões (Engrenagem + Bússola)
+- [ ] 📸 **Concentração:** o painel mostra Pontos, Prêmio n/máx, Chances n/máx, Combo xN e Tempo em segundos. O Tempo desce 1 por segundo sem pular; acertar um orbe muda pontos/combo/prêmio em até ~1,5 s.
+- [ ] Terminar a Concentração e começar de novo: nenhum número da vez anterior aparece.
+- [ ] **Flexões:** série de 20 agachando. Cada descer e subir conta. Durante a série, andar, pular e montar não funcionam (no celular o joystick some enquanto durar a série; é esperado). Ao terminar ou cancelar, tudo volta. O HUD mostra repetições, séries e AFK ("–" longe do limite).
+- [ ] Sair do mundo no meio das flexões e voltar: você anda normal.
+- [ ] Depois de fazer os três treinos, jogar 10 min: vida, ki e zeni respondem sem atraso, e o HUD de treino não mostra número nenhum.
+- [ ] 👥 Se der: 2 jogadores treinando ao mesmo tempo, cada um vê só os próprios valores.
+
+### 14d. Estruturas (Marco)
+- [ ] 📜 Mundo novo (2 seeds diferentes): em ~2 min, `[Landmarks] <marco>: planned at X … Z … (biome N% of the probes)` para piccolo_house, red_ribbon_tower, martial_arts_tournament, capsule_corp e yamcha_house. N ≥ 85 na Cápsula e no Torneio. Anote quantos ainda dizem "using the biome border" (o esperado é nenhum ou quase nenhum).
+- [ ] `/scriptevent dbe:landmarks`: anote a linha "biome searches this session: N, average X ms, max Y ms; probes: …". Diga se o jogo travou nesses 2 primeiros minutos.
+- [ ] 📸 **Torre Red Ribbon em terra firme**, sem água em cima do piso nem algas em volta. 📜 "garrison: 2/2", sem "no standing room".
+- [ ] 📸 Cápsula e Torneio inteiros, em planície. Em chão irregular: **rampa no lado baixo** (até 8 blocos, descendo 1 por bloco, com grama em cima), contínua, sem buraco entre trechos; no lado alto, corte reto. 📜 "capsule_corp: skirt done (12 strip(s))" e "martial_arts_tournament: skirt done (8 strip(s))", sem "capacity exceeded". Se aparecer "skirt not finished", fique perto por mais de 30 s: deve virar "skirt done".
+- [ ] Água, árvores e baús perto da borda ficam intactos.
+- [ ] Piccolo e Yamcha colocados em terra.
+- [ ] 📜 Se aparecer "area not loaded in time (n/3), drawing another one", anote (não conta como recusa).
+- [ ] **Cópia do mundo de 10/12:** a Torre Red Ribbon que nasceu no oceano **continua lá** (estrutura colocada não muda) e os guardas dela continuam sem lugar. Cápsula e Torneio ainda não colocados passam a ser colocados em terra. Yamcha e Base do Freeza seguem com a guarnição.
+- [ ] Mundo da 1.7.21 com a Cápsula ou o Torneio já colocados: nada muda em volta deles (nenhuma rampa nova).
+
+### 14e. Guardas Battle Jacket (Aquarela)
+- [ ] 🎥 Com um Battle Jacket **novo** (`/summon dbe:battle_jacket` ou a guarnição de um mundo novo): ele carrega o ki (animação de carga) e solta a rajada **vermelha**; perto do alvo, dá o dash com a animação estável.
+- [ ] Mundo antigo: os Battle Jackets que já existiam continuam sem carga e sem dash até morrerem e a guarnição trazer outros (30 min de jogo). É o esperado.
+- [ ] 📜 Nenhum erro de skill ou de cor de ki ao nascer um Battle Jacket.
+
+### 14f. Viagem ao Futuro (Bússola, escolha de 10/12)
+- [ ] Mundo sem o Futuro preparado: pedir a viagem e ficar parado. "Primeira viagem ao Futuro…" uma vez e a % sobe até viajar.
+- [ ] Outro mundo: pedir a viagem e andar ~2 blocos: continua esperando. Andar ~4 blocos: **1** mensagem de cancelamento. Pedir de novo: a % continua de onde estava, sem "Primeira viagem…" de novo, e no fim **1** "O Futuro está pronto! Partindo…".
+- [ ] Pular ou voar para cima no lugar não cancela. Um golpe forte ou correnteza que te tire mais de 3 blocos cancela (é o esperado).
+- [ ] Controle: outra viagem com espera (Namek, Planeta do Bills ou espaço): andar ~10 blocos não cancela.
+
 ## Pendências e limitações
 - Nenhum item foi executado no Minecraft. Só revisão de código e testes automáticos.
-- Item 3a: a .lang agora usa `%s%%`. Se o jogo mostrar `%%`, a correção é trocar o escape. O teste do `/titleraw` diz isso antes das viagens.
+- Item 3a: retirado; o "%" já apareceu certo na viagem de verdade em 10/12.
+- 14b: o título e o "Nível" que sumiam na escolha da dificuldade têm uma correção ainda em hipótese (camada do cartão); só o jogo confirma.
+- 14d: no mundo de 10/12, a Torre submersa não é recolocada. Para vê-la em terra, use um mundo novo.
 - Item 2: a tela de confirmação do treino mental depois da vitória (`treinomental-4.png`) não mudou nesta versão. Ela está no roteiro para confirmar o defeito com o log.
 - Item 4 (N1): em 4 chunks, pode sobrar uma faixa fina de borda. Se aparecer, o fim da névoa desce para ~50 blocos.
 - Item 8: só diagnóstico. A correção do bioma depende da aprovação do usuário.
