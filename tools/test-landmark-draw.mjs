@@ -38,13 +38,18 @@ export const world = {
   getPlayers: () => [],
   getAbsoluteTime: () => 0,
   structureManager: { get: () => undefined },
+  get tickingAreaManager() { return W.tam; },
   afterEvents: events, beforeEvents: events,
 };
+const cancelled = new Set();
+let timers = 0;
 export const system = {
   get currentTick() { return W.tick; },
-  runTimeout: (f) => { W.tick++; setImmediate(f); return 0; },
+  runTimeout: (f) => { const id = ++timers; W.tick++; setImmediate(() => { if (!cancelled.delete(id)) f(); }); return id; },
+  clearRun: (id) => cancelled.add(id),
   run: (f) => setImmediate(f),
-  runJob: () => 0,
+  runJob: (g) => { setImmediate(function step() { for (let i = 0; i < 5000; i++) if (g.next().done) return; setImmediate(step); }); return 0; },
+  clearJob() {},
   afterEvents: events, beforeEvents: events,
 };
 export class BlockVolume { constructor(a, b) { this.a = a; this.b = b; } }
@@ -52,7 +57,13 @@ export class BlockPermutation {}
 `);
 fs.writeFileSync(path.join(work, "fake-travel.mjs"), `
 let n = 0;
-export const acquireLoadedArea = async () => "area" + n++;
+export const acquireLoadedArea = async (dim, a, b, label) => {
+  if (globalThis.__fakeLandmarks.timeouts > 0) {
+    globalThis.__fakeLandmarks.timeouts--;
+    const e = new Error(label + ": chunk loading timed out"); e.stage = "loading"; throw e;
+  }
+  return "area" + n++;
+};
 export const releaseLoadedArea = () => {};
 export const isSafeStanding = () => true;
 export const areaReady = () => true;
@@ -65,15 +76,18 @@ export const addResident = () => {};
 export const every = () => 0;
 `);
 
-/** Carrega uma versão do módulo (texto) e devolve as funções internas usadas aqui. */
-async function load(source, name) {
+// travel_safety.js de verdade (acquireLoadedArea com o TickingAreaManager), para o caso da saia por faixas
+fs.writeFileSync(path.join(work, "travel_real.mjs"), fs.readFileSync(path.join(ROOT, "Dragon Universe_bp/scripts/travel_safety.js"), "utf8").replace(/from "@minecraft\/server"/g, 'from "./fake-mc.mjs"'));
+
+/** Carrega uma versão do módulo (texto) e devolve as funções internas usadas aqui. realTravel: com o travel_safety.js real. */
+async function load(source, name, realTravel = false) {
   const text = source
     .replace(/from "@minecraft\/server"/g, 'from "./fake-mc.mjs"')
-    .replace(/from "\.\/travel_safety\.js"/, 'from "./fake-travel.mjs"')
+    .replace(/from "\.\/travel_safety\.js"/, realTravel ? 'from "./travel_real.mjs"' : 'from "./fake-travel.mjs"')
     .replace(/from "\.\/(space_planets|namek_dimension|world_residents)\.js"/g, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/data\/tournaments_data\.js"/, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/core\/scheduler\.js"/, 'from "./fake-misc.mjs"')
-    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
+    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, reskirt, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
   fs.writeFileSync(path.join(work, name), text);
   return (await import(href(name))).__t;
 }
@@ -92,7 +106,7 @@ function noise(x, z, s) {
 }
 const fbm = (x, z, s) => (noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 7) * 0.3 + noise(x * 4.3, z * 4.3, s + 13) * 0.1);
 
-function makeDim(seed) {
+function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = false } = {}) {
   const vanilla = (x, z) => {
     // limiares pelos quantis do fbm (0,369 = 20%, 0,54 = 60%, 0,605 = 75%, 0,63 = 80%, 0,692 = 90%)
     const v = fbm(x / 700, z / 700, seed);
@@ -136,7 +150,8 @@ function makeDim(seed) {
   const typeAt = (x, y, z) => {
     const g = ground(x, z), b = biomeAt(x, z);
     const wet = b === "minecraft:ocean" || river(x, z);
-    if (wet) return y <= g - 1 ? "minecraft:sand" : y <= 62 ? "minecraft:water" : "minecraft:air";
+    // no fundo, algas (kelp) até perto da superfície em parte das colunas, como no oceano do teste de 10/12
+    if (wet) return y <= g - 1 ? "minecraft:sand" : y === g ? "minecraft:gravel" : y <= 58 && hash(x, z, seed + 333) < 0.3 ? "minecraft:kelp" : y <= 62 ? "minecraft:water" : "minecraft:air";
     if (y < g) return "minecraft:dirt";
     if (y === g) return b === "dbe:dirtstone" ? "dbe:dirtstone" : b === "minecraft:desert" ? "minecraft:sand" : b.startsWith("dbe:") ? "dbe:dirtstone_grass" : "minecraft:grass_block";
     if (tree(x, z)) {
@@ -147,10 +162,14 @@ function makeDim(seed) {
   };
   const block = (x, y, z) => {
     const t = typeAt(x, y, z);
-    return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: t === "minecraft:water", below: () => block(x, y - 1, z) };
+    return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: t === "minecraft:water", isWaterlogged: false, below: () => block(x, y - 1, z), above: () => block(x, y + 1, z) };
   };
+  // skipWater: getTopmostBlock que não devolve a água (o 26.70 deu o fundo do mar sob as algas); sem ele, devolve a água
   const top = (x, z) => {
-    for (let y = ground(x, z) + 8; y > -64; y--) if (typeAt(x, y, z) !== "minecraft:air") return y;
+    for (let y = Math.max(ground(x, z) + 8, 64); y > -64; y--) {
+      const t = typeAt(x, y, z);
+      if (t !== "minecraft:air" && !(skipWater && t === "minecraft:water")) return y;
+    }
   };
   // busca pela seed: o ponto mais próximo do bioma; com boundingSize, só dentro da caixa
   const closest = (from, biome, options) => {
@@ -174,10 +193,12 @@ function makeDim(seed) {
     id: "minecraft:overworld",
     heightRange: { min: -64, max: 320 },
     biomeAt,
-    calculateClosestBiomeFromSeed: closest,
+    // boundedBroken: a busca com boundingSize nunca acha nada (o que o log de 10/12 sugere no 26.70: tudo na borda)
+    calculateClosestBiomeFromSeed: (from, biome, options) => (boundedBroken && options?.boundingSize ? undefined : closest(from, biome, options)),
     getTopmostBlock: ({ x, z }) => { const y = top(x, z); return y === undefined ? undefined : block(x, y, z); },
     getBlock: ({ x, y, z }) => block(x, y, z),
     getBlocks: () => ({ getCapacity: () => 0, getBlockLocationIterator: function* () {} }),
+    ...(getBiome ? { getBiome: ({ x, z }) => ({ id: biomeAt(Math.floor(x), Math.floor(z)) }) } : {}),
     getPlayers: () => [],
   };
 }
@@ -206,6 +227,7 @@ async function acceptance(T, key) {
       const plan = { v: 2, spots: {} };
       const drawn = await T.drawOverworld(spec, plan, W.dim);
       if (!drawn) { out.noDraw++; continue; }
+      if (drawn.edge) out.edge = (out.edge ?? 0) + 1;
       let level = await T.chooseOverworldLevel(W.dim, spec, drawn);
       if (level.y !== undefined) { out.first++; continue; }
       const why = (level.reason ?? "?").replace(/\d+/g, "N").replace(/;.*/, "");
@@ -226,7 +248,8 @@ async function acceptance(T, key) {
   out.rate = Math.round((100 * (out.first + out.nearby)) / SEEDS);
   return out;
 }
-const fmt = (r) => r.rate + "% (" + r.first + " na 1ª, " + r.nearby + " em vizinho, " + r.none + " rejeitados, " + r.noDraw + " sem sorteio) motivos: " + JSON.stringify(r.reasons);
+const LANDS = ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:forest", "minecraft:birch_forest", "minecraft:savanna", "minecraft:taiga", "dbe:dirtstone_plains", "dbe:west_forest"];
+const fmt = (r) => r.rate + "% (borda " + (r.edge ?? 0) + ", " + r.first + " na 1ª, " + r.nearby + " em vizinho, " + r.none + " rejeitados, " + r.noDraw + " sem sorteio) motivos: " + JSON.stringify(r.reasons);
 
 const results = [];
 const check = (name, ok, detail) => results.push({ name, ok, detail });
@@ -254,6 +277,199 @@ try {
   quiet();
   for (const [key, r] of Object.entries(rates))
     check("taxa " + key, r.after.rate >= 50 && (!r.before || r.after.rate > r.before.rate), r.after.rate + "%" + (r.before ? " (antes " + r.before.rate + "%)" : ""));
+
+  // ------------------------------------------------------------ oceano com algas e borda do bioma (falha 6 do teste de 10/12)
+  {
+    const spec = now.SPECS.find((s) => s.key === "red_ribbon_tower");
+    // procura um oceano e uma borda planície/deserto num mundo falso
+    const dim = makeDim(1000);
+    let ocean, edge;
+    for (let x = -3000; x <= 3000 && !(ocean && edge); x += 32)
+      for (let z = -3000; z <= 3000 && !(ocean && edge); z += 32) {
+        const b = (dx, dz) => dim.biomeAt(x + dx, z + dz);
+        if (!ocean && [0, 32, 64].every((d) => b(d, 0) === "minecraft:ocean" && b(0, d) === "minecraft:ocean" && b(d, d) === "minecraft:ocean")) ocean = { x, z };
+        if (!edge && b(0, 0) === "minecraft:desert" && b(spec.size.x - 1, 0) === "minecraft:desert" && b(0, spec.size.z - 1) === "minecraft:desert" && b(16, 16) === "minecraft:desert" && [b(-48, 16), b(-40, 16)].every((v) => LANDS.includes(v))) edge = { x: x - 18, z };
+      }
+    const run = async (T, d, at) => { W.dim = d; return T.chooseOverworldLevel(d, spec, at, 0); };
+    const nowOcean = await run(now, makeDim(1000), ocean);
+    const oldOcean = before ? await run(before, makeDim(1000), ocean) : undefined;
+    check("oceano com algas", nowOcean.y === undefined && /water/.test(nowOcean.reason) && (!oldOcean || oldOcean.y !== undefined),
+      "agora: " + (nowOcean.reason ?? "aceito y " + nowOcean.y) + (oldOcean ? "; antes: " + (oldOcean.reason ?? "aceito em y " + oldOcean.y + " (fundo do mar)") : ""));
+    const withWater = await run(now, makeDim(1000, { skipWater: false }), ocean);
+    check("oceano sem algas", withWater.y === undefined && /water/.test(withWater.reason), withWater.reason ?? "aceito");
+    if (edge) {
+      const nowEdge = await run(now, makeDim(1000), edge);
+      const noApi = await run(now, makeDim(1000, { getBiome: false }), edge);
+      check("borda do bioma", nowEdge.y === undefined && /in its biomes/.test(nowEdge.reason) && noApi.y !== undefined,
+        "com getBiome: " + (nowEdge.reason ?? "aceito") + "; sem getBiome (API antiga): " + (noApi.reason ?? "aceito, como antes"));
+    } else check("borda do bioma", false, "nenhuma borda achada no mundo falso");
+  }
+
+  // ------------------------------------------------------------ busca limitada que nunca acha (falha 7 do teste de 10/12)
+  {
+    const edgesOf = async (T) => {
+      let edge = 0, interior = 0;
+      for (let n = 0; n < 8; n++) {
+        W.dim = makeDim(1000 + n * 7919, { boundedBroken: true });
+        const realRandom = Math.random;
+        Math.random = seeded(9000 + n);
+        try {
+          const d = await T.drawOverworld(T.SPECS.find((x) => x.key === "red_ribbon_tower"), { v: 3, spots: {} }, W.dim);
+          if (d?.edge) edge++;
+          else if (d) interior++;
+        } finally {
+          Math.random = realRandom;
+        }
+      }
+      return { edge, interior };
+    };
+    const fresh = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "fresh.mjs");
+    const n = await edgesOf(fresh);
+    const old = compareRev ? await edgesOf(await load(execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }), "fresh_before.mjs")) : undefined;
+    check("busca limitada quebrada", n.interior >= 6 && (!old || old.interior < n.interior),
+      "Red Ribbon, 8 mundos: " + n.interior + " dentro do bioma, " + n.edge + " na borda" + (old ? " (antes: " + old.interior + " dentro, " + old.edge + " na borda)" : ""));
+  }
+
+  // ------------------------------------------------------------ vizinho com timeout de carga (falha 7)
+  {
+    const spec = now.SPECS.find((x) => x.key === "martial_arts_tournament");
+    W.dim = makeDim(1000);
+    const plan = { v: 3, spots: { martial_arts_tournament: { x: 300, z: 300, nearby: { k: 0, reason: "ground uneven by 21 blocks (max 10)" } } } };
+    const spot = plan.spots.martial_arts_tournament;
+    const realRandom = Math.random;
+    Math.random = seeded(4242);
+    W.timeouts = 99; // toda carga dá timeout
+    const ks = [];
+    for (let i = 0; i < 3; i++) {
+      await now.placeLandmark(W.dim, spec, spot, plan);
+      ks.push(spot.nearby?.k);
+    }
+    const kept = !!plan.spots.martial_arts_tournament && spot.nearby?.timeouts === 3;
+    await now.placeLandmark(W.dim, spec, spot, plan); // 4º timeout: agora conta como rejeição deste vizinho
+    const counted = spot.nearby?.k === 1;
+    W.timeouts = 0;
+    Math.random = realRandom;
+    check("vizinho com timeout", ks.join() === "0,0,0" && kept && counted, "k depois de 3 timeouts: " + ks.join(",") + "; no 4º: k " + spot.nearby?.k);
+  }
+
+  // ------------------------------------------------------------ item b: limites e saia com o chão do lugar
+  {
+    const cap = now.SPECS.find((x) => x.key === "capsule_corp"), mar = now.SPECS.find((x) => x.key === "martial_arts_tournament");
+    // o followUp da saia só pega uma saia começada por uma colocação (skirtTiles); Cápsula já colocada antes: nada
+    const old = { x: 0, z: 0, y: 70, placed: true };
+    const limits = cap.maxRange === 14 && mar.maxRange === 10 && cap.skirt?.width === 8 && mar.skirt === cap.skirt && !cap.followUp.pending(old) && !mar.followUp.pending(old);
+    check("item b: limites", limits, "Cápsula " + cap.maxRange + ", Torneio " + mar.maxRange + ", saia " + JSON.stringify(cap.skirt) + ", followUp numa Cápsula já colocada: " + cap.followUp.pending(old));
+    // saia ao redor da Cápsula com piso em y=70 sobre chão natural em y=64 (dbe:dirtstone_grass sobre dbe:dirtstone);
+    // uma coluna com água, uma com folha e uma com bloco de jogador (baú) no chão: ficam como estão
+    const blocks = new Map(), K = (x, y, z) => x + "," + y + "," + z;
+    const spot = { x: 0, z: 0, y: 70 };
+    const inside = (x, z) => x >= 0 && x < cap.size.x && z >= 0 && z < cap.size.z;
+    const special = { "-3,10": "minecraft:water", "-3,20": "minecraft:oak_leaves", "-3,30": "minecraft:chest" };
+    const typeAt = (x, y, z) => {
+      const k = K(x, y, z);
+      if (blocks.has(k)) return blocks.get(k);
+      if (inside(x, z)) return y <= 70 ? "minecraft:smooth_stone" : "minecraft:air";
+      if (y === 64 && special[x + "," + z]) return special[x + "," + z];
+      return y > 64 ? "minecraft:air" : y === 64 ? "dbe:dirtstone_grass" : "dbe:dirtstone";
+    };
+    const block = (x, y, z) => { const t = typeAt(x, y, z); return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: /water/.test(t), below: () => block(x, y - 1, z), above: () => block(x, y + 1, z), setType: (n) => blocks.set(K(x, y, z), n) }; };
+    const dim = { getBlock: ({ x, y, z }) => block(x, y, z), getPlayers: () => [] };
+    const job = now.skirtJob(dim, cap, spot);
+    while (!job.next().done);
+    // na linha z = 50, a oeste da Cápsula (x = -1 ... -8): o topo desce de 69 a 62; abaixo de 64 (d >= 7) não há nada a pôr
+    const col = (x, z) => { const out = []; for (let y = 65; y <= 70; y++) out.push(typeAt(x, y, z)); return out; };
+    let ramp = true;
+    for (let d = 1; d <= 8; d++) {
+      const t = 70 - d, c = col(-d, 50);
+      for (let y = 65; y <= 70; y++) {
+        const want = y > t ? "minecraft:air" : y === t ? "dbe:dirtstone_grass" : "dbe:dirtstone";
+        if (c[y - 65] !== want) ramp = false;
+      }
+    }
+    const untouched = ["-3,10", "-3,20", "-3,30"].every((k) => { const [x, z] = k.split(",").map(Number); return [65, 66, 67].every((y) => typeAt(x, y, z) === "minecraft:air"); });
+    const onlyAir = [...blocks.keys()].every((k) => { const [x, y, z] = k.split(",").map(Number); return !inside(x, z) && y > 64; });
+    check("item b: saia", ramp && untouched && onlyAir && blocks.size > 0, "rampa 1 por 1 com o bloco do chão: " + ramp + "; água/folha/baú intactos: " + untouched + "; só ar fora da área: " + onlyAir + " (" + blocks.size + " blocos)");
+  }
+
+  // ------------------------------------------------------------ saia por faixas com um TickingAreaManager pequeno (Sentinela 2)
+  {
+    const R = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "real_travel.mjs", true);
+    const T2 = await import(href("travel_real.mjs"));
+    const cap = R.SPECS.find((x) => x.key === "capsule_corp");
+    const CAP = 30;
+    const loaded = new Map(); // "cx,cz" -> referências
+    const chunksOf = ({ from, to }) => { const out = []; for (let cx = Math.floor(Math.min(from.x, to.x) / 16); cx <= Math.floor(Math.max(from.x, to.x) / 16); cx++) for (let cz = Math.floor(Math.min(from.z, to.z) / 16); cz <= Math.floor(Math.max(from.z, to.z) / 16); cz++) out.push(cx + "," + cz); return out; };
+    const areas = new Map();
+    let maxArea = 0, creates = 0;
+    W.tam = {
+      maxChunkCount: CAP,
+      get chunkCount() { let n = 0; for (const c of areas.values()) n += c.length; return n; },
+      hasCapacity(o) { return this.chunkCount + chunksOf(o).length <= CAP; },
+      createTickingArea(id, o) {
+        creates++;
+        if (W.failArea?.(o)) return Promise.reject(new Error("falha de teste"));
+        const c = chunksOf(o);
+        if (this.chunkCount + c.length > CAP) return Promise.reject(new Error("over capacity"));
+        maxArea = Math.max(maxArea, c.length);
+        areas.set(id, c);
+        for (const k of c) loaded.set(k, (loaded.get(k) ?? 0) + 1);
+        return Promise.resolve();
+      },
+      removeTickingArea(id) { for (const k of areas.get(id) ?? []) loaded.set(k, loaded.get(k) - 1); areas.delete(id); },
+    };
+    const blocks = new Map(), K = (x, y, z) => x + "," + y + "," + z;
+    const inside = (x, z) => x >= 0 && x < cap.size.x && z >= 0 && z < cap.size.z;
+    const typeAt = (x, y, z) => blocks.get(K(x, y, z)) ?? (inside(x, z) ? (y <= 70 ? "minecraft:smooth_stone" : "minecraft:air") : y > 64 ? "minecraft:air" : y === 64 ? "minecraft:grass_block" : "minecraft:dirt");
+    const isLoaded = (x, z) => (loaded.get(Math.floor(x / 16) + "," + Math.floor(z / 16)) ?? 0) > 0;
+    const block = (x, y, z) => {
+      if (!isLoaded(x, z)) { const e = new Error("LocationInUnloadedChunk"); e.name = "LocationInUnloadedChunkError"; throw e; }
+      const t = typeAt(x, y, z);
+      return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: false, below: () => block(x, y - 1, z), above: () => block(x, y + 1, z), setType: (n) => blocks.set(K(x, y, z), n) };
+    };
+    const dim = { id: "minecraft:overworld", getBlock: ({ x, y, z }) => block(x, y, z), isChunkLoaded: ({ x, z }) => isLoaded(x, z), getPlayers: () => [] };
+    // antes: uma área só para a saia toda
+    const whole = chunksOf({ from: { x: -8, z: -8 }, to: { x: cap.size.x + 7, z: cap.size.z + 7 } }).length;
+    let wholeError = "";
+    try { await T2.acquireLoadedArea(dim, { x: -8, y: 70, z: -8 }, { x: cap.size.x + 7, y: 70, z: cap.size.z + 7 }, "uma área"); } catch (e) { wholeError = String(e.message); }
+    check("saia: uma área só (antes)", whole > CAP && /capacity exceeded/.test(wholeError), whole + " chunks numa área; " + wholeError.slice(0, 90));
+    // agora: por faixas
+    const spot = { x: 0, z: 0, y: 70, placed: false };
+    creates = 0;
+    const okLogs = [];
+    const ll = console.log; console.log = (...a) => okLogs.push(a.join(" "));
+    const ok = await R.reskirt(dim, cap, spot);
+    console.log = ll;
+    const capAreas = creates;
+    const ramp = [1, 2, 3, 4, 5, 6].every((d) => typeAt(-d, 70 - d, 50) === "minecraft:grass_block" && typeAt(-d, 70 - d + 1, 50) === "minecraft:air");
+    // o Torneio: 8 faixas com saia (a do meio, toda dentro da pegada, não pede área)
+    creates = 0;
+    const mar = R.SPECS.find((x) => x.key === "martial_arts_tournament");
+    const marOk = await R.reskirt(dim, mar, { x: 0, z: 0, y: 70, placed: false });
+    const marAreas = creates;
+    check("saia: por faixas", ok && spot.skirt === 1 && spot.skirtTiles === undefined && maxArea <= 25 && W.tam.chunkCount === 0 && ramp && blocks.size > 0 &&
+      capAreas === 12 && okLogs.some((l) => l.includes("skirt done (12 strip(s))")) && marOk && marAreas === 8,
+      "áreas pedidas: Cápsula " + capAreas + " (das 16 da grade, 4 inteiras dentro da pegada puladas), Torneio " + marAreas + " (das 9); feita " + ok + ", maior área " + maxArea + " chunks (limite " + CAP + "), áreas abertas no fim " + W.tam.chunkCount + ", rampa " + ramp + ", " + blocks.size + " blocos");
+    // uma faixa falha: fica pendente, o resto é feito; o followUp espera e depois termina só ela
+    blocks.clear();
+    const spot2 = { x: 0, z: 0, y: 70, placed: true };
+    let failOnce = true;
+    W.failArea = (o) => { if (failOnce && o.from.x <= 40 && o.to.x >= 40 && o.from.z <= 100 && o.to.z >= 100) { failOnce = false; return true; } return false; };
+    const logs = [];
+    const lw = console.warn; console.warn = (...a) => logs.push(a.join(" "));
+    const first = await R.reskirt(dim, cap, spot2);
+    console.warn = lw;
+    const left = spot2.skirtTiles && spot2.skirt === undefined;
+    const doneFirst = spot2.skirtTiles?.length; // 11 com saia (as 4 de dentro não entram na lista)
+    const waits = !cap.followUp.pending(spot2);
+    W.tick += 601;
+    const due = cap.followUp.pending(spot2);
+    creates = 0;
+    await cap.followUp.run(spot2, dim);
+    W.failArea = undefined;
+    check("saia: faixa falha", first === false && left && doneFirst === 11 && waits && due && creates === 1 && spot2.skirt === 1 && spot2.skirtTiles === undefined && logs.some((l) => /skirt not finished, 1 of 12 strip\(s\) left \(tried again when a player comes near\)/.test(l)),
+      "1ª vez: " + first + " (" + doneFirst + " faixas feitas e gravadas em skirtTiles, saia ainda não marcada); espera antes de tentar de novo " + waits + ", depois " + due + "; na 2ª, " + creates + " área(s) nova(s); log: " + (logs[0] ?? "").slice(0, 120));
+    W.tam = undefined;
+  }
 
   // ------------------------------------------------------------ v3: zera none e contadores dos não colocados, placed intacto
   {
