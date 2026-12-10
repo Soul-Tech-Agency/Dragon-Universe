@@ -4,9 +4,9 @@
 
 | Item | Valor |
 |---|---|
-| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.977.900 bytes, 3272 arquivos): **use este para jogar e testar** |
+| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.977.922 bytes, 3272 arquivos): **use este para jogar e testar** |
 | Arquivo de depuração | `Dragon-Universe-1.7.22-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE` e o log de tempo das viagens (`DU_TRAVEL_TIMING`) ligados. Use **só** nos itens 🐞 do roteiro |
-| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `683345b0…9802`, depuração `fff7b059…b3b8`) |
+| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `8b3e38ea…94ae`, depuração `17920547…9368`) |
 | Fonte | branch `integration/1.7.22` |
 | Alvo | Minecraft Bedrock **26.70** (também deve abrir na 26.60), PC (Windows) e celular (Android) |
 | Versão dos packs | BP e RP `[1,7,22]`, `min_engine_version` `[1,26,50]`, UUIDs iguais aos da 1.7.11 |
@@ -42,7 +42,8 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
 - O erro de Molang que repetia sem parar na tela (`first_person_map`, `two_handed_map`) foi corrigido: a parte do jogo no arquivo do jogador do addon agora é igual à da 26.70.
 - O braço em 1ª pessoa de todas as raças e da fusão segura o mapa e a foto como no jogo sem addon.
 - O "unsolvable layout rule" da tela do treino mental foi corrigido, sem mudar o visual.
-- Teste na seção 13 do roteiro.
+- **Personagem invisível corrigido** (pacote `683345b0…` de 10/12, que não deve mais ser usado): um trecho copiado da 26.70 estava no formato errado para o nosso arquivo do jogador, e o jogo recusava o arquivo inteiro. Agora há uma verificação automática para isso.
+- Teste na seção 13 do roteiro, **começando pelo primeiro item (jogador visível)**.
 
 **Celular**
 - Técnicas no celular (opção A, escolha de 08/12): numa linha acima da barra de itens, com a barra de carga logo acima. No PC nada muda.

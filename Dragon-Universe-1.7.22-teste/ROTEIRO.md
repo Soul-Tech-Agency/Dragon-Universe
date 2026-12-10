@@ -1,6 +1,6 @@
 # 1.7.22: roteiro de teste no Minecraft (Sentinela)
 
-Base: integration/1.7.22 @ d72d91f (manifests `[1,7,22]`). Entram nesta versão:
+Base: integration/1.7.22 @ e4d9352 (manifests `[1,7,22]`). Entram nesta versão:
 - **Engrenagem:** listas de Habilidades, Treino, Treino físico e Treino mental sem linhas vazias e com cabeçalho fixo; "Treino x1" sempre visível; barras e valores do HUD dos treinos; menus sem o HUD do addon atrás.
 - **Bússola:** a % das viagens com o símbolo "%" e o texto da posição corrigido; o "começou" do Futuro uma vez só; as frases de viagem e das arenas traduzidas.
 - **Aquarela:** névoa do Torneio do Poder fechando em 60 blocos; o despawn do Battle Jacket num grupo próprio; Vegeta Beast com as mechas de trás erguidas (variante 1, escolha de 08/12).
@@ -243,6 +243,11 @@ Relato de 08/12: a Corporação Cápsula e o Torneio de Artes Marciais não apar
 ## 13. Minecraft 26.70: treino mental, mapa e braço em 1ª pessoa
 Content Log ligado. Faça no 26.70 (PC e celular, se der).
 
+**Jogador visível (Aquarela, c187d31): faça PRIMEIRO, antes de tudo**
+- [ ] Entre num mundo no 26.70 com o Content Log ligado e escolha uma raça. 📸 3ª pessoa (F5): o personagem aparece com a raça, o cabelo e a roupa (nada invisível, nada de Steve). 📸 1ª pessoa: o braço da raça aparece com a mão vazia. 📜 O log **não** pode ter "Unable to find matching closing section symbol" / Right Brace, "texture.empty", "missing its default texture" nem "rightarm_visible". **Se qualquer um aparecer, pare e mande o log: o resto do roteiro não vale.**
+- [ ] Repita em 2 raças diferentes e na fusão (Potara ou Metamoran), e depois de reabrir o mundo.
+- [ ] 📸 Prévia nas telas (inventário, Estatísticas, Transformações): personagem visível, igual à 3ª pessoa.
+
 **Treino mental (Engrenagem, 3675b56)**
 - [ ] Abra o treino mental: 📜 nenhuma linha "unsolvable layout rule set for controls: todo, pad, done, pad" no log.
 - [ ] 📸 Cartão de cada dificuldade: a recompensa com o ícone de pontos, o espaço e o texto na mesma linha, sem cortar nem sobrepor. Com a 1ª vitória já feita: ✓ verde e texto esmaecido.
@@ -255,7 +260,7 @@ Content Log ligado. Faça no 26.70 (PC e celular, se der).
 - [ ] Mapa só na secundária: o mapa aparece na mão esquerda, e a mão direita vazia continua visível.
 - [ ] Mapa na principal e uma tocha na secundária: o mapa na mão direita e a tocha na esquerda (o braço esquerdo não aparece; é assim no jogo sem addon).
 - [ ] Bater com o mapa na mão: o braço não some nem dá salto.
-- [ ] Lança: segurar o uso e atacar, em 1ª e 3ª pessoa. Sem erro no log.
+- [ ] Lança: segurar o uso até o fim e atacar, em 1ª e 3ª pessoa. O braço e a lança se movem, nada congela, sem erro no log.
 - [ ] Arco (puxar), besta (carregar e segurar carregada) e vara de pescar (lançar), em 1ª e 3ª pessoa: braços e item na posição normal.
 - [ ] Mão vazia e mão vazia soltando ki (ki blast/Kamehameha) em 1ª pessoa: o braço aparece como na 1.7.21.
 - [ ] 📸 As 8 raças (Saiyajin, Terráqueo, Namekuseijin, Majin, Freeza, Bio-Androide, Demônio, Glind) e a fusão, em 1ª pessoa com a mão vazia e com mapa: braço com a pele/roupa certa.
