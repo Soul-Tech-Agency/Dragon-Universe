@@ -47,6 +47,7 @@ const FOUNDATION_DEPTH = 48;
 const SHIFT = 48; // overworld: a spot whose ground fails first tries every position this close (SAMPLE_STEP apart)
 const NEARBY_TRIES = 3; // overworld: then this many draws around it, one per scan (spot.nearby keeps the count)
 const NEARBY_MIN = 160; // distance of those draws from the failed spot
+const NEARBY_TIMEOUTS = 3; // nearby draws whose area did not load in time, tried again before they count as rejected
 const NEARBY_MAX = 320;
 // A landmark rejected after its nearby draws is drawn again near the rejected spot (plan.redrawNear[key], its center), at
 // REDRAW_MIN..REDRAW_MAX, instead of anywhere between MIN_DIST and MAX_DIST: the player was sent across the map on every
@@ -396,11 +397,13 @@ function closestBiome(dim, from, biome, options) {
 }
 
 // A probe only needs to know whether the biome is right here, so its search is bounded to a small box. Until a bounded search
-// has found a biome once (or PROBE_CHECKS misses agreed), a miss is checked with an open search: if that one finds the biome
-// here, the option is dropped.
+// has found a biome once, every bounded miss is checked with an open search; after PROBE_OPEN_HITS open hits with no bounded
+// hit, the bounded search is dropped for the session. (Before 1.7.22 three misses on which both agreed made the bounded search
+// trusted for good: on 26.70 every landmark then fell to "using the biome border", test of 10/12.)
 const PROBE_BOX = { boundingSize: { x: 64, y: 64, z: 64 } };
-const PROBE_CHECKS = 3; // open searches that may check a bounded miss before the bounded mode is kept for good
-let probeBounded = true, probeVerified = false, probeChecks = 0;
+const PROBE_OPEN_HITS = 2;
+let probeBounded = true, probeVerified = false, probeOpenHits = 0;
+const probeStats = { bounded: 0, boundedHits: 0, open: 0, openHits: 0 }; // shown by dbe:landmarks
 
 const nearTo = (p, x, z) => !!p && Math.hypot(p.x - x, p.z - z) <= BIOME_TOL;
 
@@ -409,17 +412,26 @@ async function inBiome(dim, biomes, x, z) {
   const at = { x, y: 64, z };
   for (const biome of biomes) {
     let inside;
+    const open = () => {
+      probeStats.open++;
+      const hit = nearTo(closestBiome(dim, at, biome), x, z);
+      if (hit) probeStats.openHits++;
+      return hit;
+    };
     if (probeBounded) {
+      probeStats.bounded++;
       inside = nearTo(closestBiome(dim, at, biome, PROBE_BOX), x, z);
-      if (inside) probeVerified = true;
-      else if (!probeVerified) {
-        if (nearTo(closestBiome(dim, at, biome), x, z)) {
+      if (inside) {
+        probeStats.boundedHits++;
+        probeVerified = true;
+      } else if (!probeVerified && open()) {
+        inside = true;
+        if (++probeOpenHits >= PROBE_OPEN_HITS) {
           probeBounded = false;
-          inside = true;
-          console.warn("[Landmarks] bounded biome search not usable here; probes use the open search");
-        } else if (++probeChecks >= PROBE_CHECKS) probeVerified = true; // both agreed every time: keep the bounded search
+          console.warn("[Landmarks] bounded biome search not usable here (" + probeOpenHits + " open hits, no bounded hit); probes use the open search");
+        }
       }
-    } else inside = nearTo(closestBiome(dim, at, biome), x, z);
+    } else inside = open();
     await waitTicks(1);
     if (inside) return true;
   }
@@ -441,19 +453,27 @@ function probePoints(spec, c) {
  * found from p, the closest biome point to `from`. p is on the border of the biome, so the candidates go into it, away from
  * `from`. Returns the center with biome: % of the probes inside.
  */
-async function interiorCenter(dim, spec, from, p, taken, spawn) {
+async function interiorCenter(dim, spec, from, p, taken, spawn, budget = { left: Infinity }) {
   const len = Math.hypot(p.x - from.x, p.z - from.z);
   const half = Math.hypot(spec.size.x, spec.size.z) / 2 + BIOME_MARGIN;
-  const candidates = len > 1
-    ? [1, 1.75, 2.5].map((k) => ({ x: p.x + ((p.x - from.x) / len) * half * k, z: p.z + ((p.z - from.z) / len) * half * k }))
-    : [{ x: p.x, z: p.z }, { x: p.x + half, z: p.z }, { x: p.x - half, z: p.z }, { x: p.x, z: p.z + half }, { x: p.x, z: p.z - half }];
+  // into the biome, straight on first, then turned up to ~70 degrees each way (1.7.22: three candidates on one line were not
+  // enough for the Capsule and the Tournament)
+  const base = len > 1 ? Math.atan2(p.z - from.z, p.x - from.x) : 0;
+  const turns = len > 1 ? [0, 0.6, -0.6, 1.2, -1.2] : [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  const candidates = [];
+  if (len <= 1) candidates.push({ x: p.x, z: p.z });
+  for (const k of [1, 1.75, 2.5]) for (const t of turns) candidates.push({ x: p.x + Math.cos(base + t) * half * k, z: p.z + Math.sin(base + t) * half * k });
   for (const c of candidates) {
+    if (budget.left <= 0) return undefined;
     if (!overworldFree(taken, spawn, c.x, c.z)) continue;
     const points = probePoints(spec, c);
     const allowed = Math.floor(points.length * (1 - (spec.biomeShare ?? 1)) + 1e-9); // probes that may miss
     let miss = 0, inside = true;
     for (const [k, [x, z]] of points.entries()) {
-      if (await inBiome(dim, spec.biomes, x, z)) continue;
+      const calls = biomeCost.calls;
+      const hit = await inBiome(dim, spec.biomes, x, z);
+      budget.left -= biomeCost.calls - calls;
+      if (hit) continue;
       if (k === 0 || ++miss > allowed) {
         inside = false; // the center (first probe) never misses
         break;
@@ -468,28 +488,38 @@ async function interiorCenter(dim, spec, from, p, taken, spawn) {
  * between MIN_DIST and MAX_DIST from the world spawn. Returns the corner { x, z }, with edge: true when no footprint fully
  * inside the biome was found and the closest biome point is used as before; undefined when no biome is found.
  */
+// A draw tries DRAW_ATTEMPTS starting points before it settles for a biome border, within DRAW_PROBE_BUDGET seed searches
+// (one per tick: the draw runs in the background, ~1 min at most).
+const DRAW_ATTEMPTS = 3;
+const DRAW_PROBE_BUDGET = 1200;
+
 async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN, max: NEARBY_MAX }) {
   const spawn = spawnPoint();
   const taken = takenCenters(spec, plan);
-  const a = Math.random() * Math.PI * 2;
   const base = around ?? spawn;
-  const d = around ? range.min + Math.random() * (range.max - range.min) : MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
-  const from = { x: Math.round(base.x + Math.cos(a) * d), y: 64, z: Math.round(base.z + Math.sin(a) * d) };
-  const found = [];
-  for (const biome of spec.biomes) {
-    const p = closestBiome(dim, from, biome);
-    await waitTicks(1);
-    if (!p || !overworldFree(taken, spawn, p.x, p.z)) continue;
-    found.push({ x: p.x, z: p.z, d: Math.hypot(p.x - from.x, p.z - from.z) });
-  }
-  if (!found.length) return undefined;
-  found.sort((u, v) => u.d - v.d);
   const corner = (c) => ({ x: Math.round(c.x - spec.size.x / 2), z: Math.round(c.z - spec.size.z / 2) });
-  for (const p of found.slice(0, 2)) {
-    const c = await interiorCenter(dim, spec, from, p, taken, spawn);
-    if (c) return { ...corner(c), biome: c.biome }; // biome: % of the probes in the biomes (saved in the spot, shown by dbe:landmarks)
+  const budget = { left: DRAW_PROBE_BUDGET };
+  let border;
+  for (let attempt = 0; attempt < DRAW_ATTEMPTS && budget.left > 0; attempt++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = around ? range.min + Math.random() * (range.max - range.min) : MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
+    const from = { x: Math.round(base.x + Math.cos(a) * d), y: 64, z: Math.round(base.z + Math.sin(a) * d) };
+    const found = [];
+    for (const biome of spec.biomes) {
+      const p = closestBiome(dim, from, biome);
+      await waitTicks(1);
+      if (!p || !overworldFree(taken, spawn, p.x, p.z)) continue;
+      found.push({ x: p.x, z: p.z, d: Math.hypot(p.x - from.x, p.z - from.z) });
+    }
+    if (!found.length) continue;
+    found.sort((u, v) => u.d - v.d);
+    for (const p of found.slice(0, 2)) {
+      const c = await interiorCenter(dim, spec, from, p, taken, spawn, budget);
+      if (c) return { ...corner(c), biome: c.biome }; // biome: % of the probes in the biomes (saved in the spot, shown by dbe:landmarks)
+    }
+    border ??= corner(found[0]);
   }
-  return { ...corner(found[0]), edge: true };
+  return border && { ...border, edge: true };
 }
 
 async function draw(spec, plan, dim, around, range) {
@@ -881,7 +911,15 @@ async function nextNearby(dim, spec, spot, plan) {
     if (level.transient) level = { reason: level.reason }; // an alternative is never waited for
     if (level.y !== undefined && !stillFree(spec, plan, level)) level = { reason: "another spot was planned there meanwhile" };
   } catch (e) {
-    level = { reason: "error: " + String(e?.message ?? e).slice(0, 80) }; // loading failure or other: this draw is rejected
+    // chunks of a nearby draw (up to ~480 blocks from the player) that did not load in time: the same draw again on a later
+    // scan, up to NEARBY_TIMEOUTS times per spot (test of 10/12: two of the three nearby draws were lost this way)
+    if ((e?.stage === "loading" || /timed out/i.test(String(e?.message ?? e))) && (state.timeouts ?? 0) < NEARBY_TIMEOUTS) {
+      state.timeouts = (state.timeouts ?? 0) + 1;
+      state.k = k - 1;
+      console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + ": area not loaded in time (" + state.timeouts + "/" + NEARBY_TIMEOUTS + "), tried again");
+      return { pending: true };
+    }
+    level = { reason: "error: " + String(e?.message ?? e).slice(0, 80) }; // other failure: this draw is rejected
   }
   console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + (alt ? " at " + alt.x + ", " + alt.z : "") + (level.y === undefined ? " rejected: " + level.reason : " usable"));
   if (level.y !== undefined) return { ...level, nearby: k };
@@ -915,7 +953,7 @@ async function drawMissing(spec, plan) {
     plan.spots[spec.key] = rejects ? { ...drawn, rejects, lastReject: plan.lastRejects?.[spec.key] } : drawn;
     savePlan(plan);
     const c = centerOf(spec, drawn);
-    console.log("[Landmarks] " + spec.key + ": planned at X " + Math.round(c.x) + " Z " + Math.round(c.z) + (drawn.biome !== undefined ? " (biome " + drawn.biome + "% of the probes)" : "") + (near ? " near the rejected spot" : "") + (rejects ? ", after " + rejects + " reject(s)" : ""));
+    console.log("[Landmarks] " + spec.key + ": planned at X " + Math.round(c.x) + " Z " + Math.round(c.z) + (drawn.biome !== undefined ? " (biome " + drawn.biome + "% of the probes)" : "") + (near ? " near the rejected spot" : "") + (rejects ? ", after " + rejects + " reject(s)" : "") + "; probes so far: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in");
     if (drawn.edge) console.warn("[Landmarks] " + spec.key + ": no footprint fully inside its biome found; using the biome border at " + drawn.x + ", " + drawn.z);
   } catch (e) {
     drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
@@ -1488,7 +1526,7 @@ export function landmarkSummary() {
 
 function report(player) {
   const plan = loadPlan();
-  if (biomeCost.calls) player.sendMessage("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms");
+  if (biomeCost.calls) player.sendMessage("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms; probes: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in" + (probeBounded ? "" : " (open search only)"));
   player.sendMessage("§e[Landmarks] spots:");
   for (const spec of SPECS) {
     const s = plan.spots[spec.key];

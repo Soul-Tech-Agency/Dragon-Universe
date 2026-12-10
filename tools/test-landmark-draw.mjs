@@ -52,7 +52,13 @@ export class BlockPermutation {}
 `);
 fs.writeFileSync(path.join(work, "fake-travel.mjs"), `
 let n = 0;
-export const acquireLoadedArea = async () => "area" + n++;
+export const acquireLoadedArea = async (dim, a, b, label) => {
+  if (globalThis.__fakeLandmarks.timeouts > 0) {
+    globalThis.__fakeLandmarks.timeouts--;
+    const e = new Error(label + ": chunk loading timed out"); e.stage = "loading"; throw e;
+  }
+  return "area" + n++;
+};
 export const releaseLoadedArea = () => {};
 export const isSafeStanding = () => true;
 export const areaReady = () => true;
@@ -92,7 +98,7 @@ function noise(x, z, s) {
 }
 const fbm = (x, z, s) => (noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 7) * 0.3 + noise(x * 4.3, z * 4.3, s + 13) * 0.1);
 
-function makeDim(seed, { skipWater = true, getBiome = true } = {}) {
+function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = false } = {}) {
   const vanilla = (x, z) => {
     // limiares pelos quantis do fbm (0,369 = 20%, 0,54 = 60%, 0,605 = 75%, 0,63 = 80%, 0,692 = 90%)
     const v = fbm(x / 700, z / 700, seed);
@@ -179,7 +185,8 @@ function makeDim(seed, { skipWater = true, getBiome = true } = {}) {
     id: "minecraft:overworld",
     heightRange: { min: -64, max: 320 },
     biomeAt,
-    calculateClosestBiomeFromSeed: closest,
+    // boundedBroken: a busca com boundingSize nunca acha nada (o que o log de 10/12 sugere no 26.70: tudo na borda)
+    calculateClosestBiomeFromSeed: (from, biome, options) => (boundedBroken && options?.boundingSize ? undefined : closest(from, biome, options)),
     getTopmostBlock: ({ x, z }) => { const y = top(x, z); return y === undefined ? undefined : block(x, y, z); },
     getBlock: ({ x, y, z }) => block(x, y, z),
     getBlocks: () => ({ getCapacity: () => 0, getBlockLocationIterator: function* () {} }),
@@ -288,6 +295,53 @@ try {
       check("borda do bioma", nowEdge.y === undefined && /in its biomes/.test(nowEdge.reason) && noApi.y !== undefined,
         "com getBiome: " + (nowEdge.reason ?? "aceito") + "; sem getBiome (API antiga): " + (noApi.reason ?? "aceito, como antes"));
     } else check("borda do bioma", false, "nenhuma borda achada no mundo falso");
+  }
+
+  // ------------------------------------------------------------ busca limitada que nunca acha (falha 7 do teste de 10/12)
+  {
+    const edgesOf = async (T) => {
+      let edge = 0, interior = 0;
+      for (let n = 0; n < 8; n++) {
+        W.dim = makeDim(1000 + n * 7919, { boundedBroken: true });
+        const realRandom = Math.random;
+        Math.random = seeded(9000 + n);
+        try {
+          const d = await T.drawOverworld(T.SPECS.find((x) => x.key === "red_ribbon_tower"), { v: 3, spots: {} }, W.dim);
+          if (d?.edge) edge++;
+          else if (d) interior++;
+        } finally {
+          Math.random = realRandom;
+        }
+      }
+      return { edge, interior };
+    };
+    const fresh = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "fresh.mjs");
+    const n = await edgesOf(fresh);
+    const old = compareRev ? await edgesOf(await load(execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }), "fresh_before.mjs")) : undefined;
+    check("busca limitada quebrada", n.interior >= 6 && (!old || old.interior < n.interior),
+      "Red Ribbon, 8 mundos: " + n.interior + " dentro do bioma, " + n.edge + " na borda" + (old ? " (antes: " + old.interior + " dentro, " + old.edge + " na borda)" : ""));
+  }
+
+  // ------------------------------------------------------------ vizinho com timeout de carga (falha 7)
+  {
+    const spec = now.SPECS.find((x) => x.key === "martial_arts_tournament");
+    W.dim = makeDim(1000);
+    const plan = { v: 3, spots: { martial_arts_tournament: { x: 300, z: 300, nearby: { k: 0, reason: "ground uneven by 21 blocks (max 10)" } } } };
+    const spot = plan.spots.martial_arts_tournament;
+    const realRandom = Math.random;
+    Math.random = seeded(4242);
+    W.timeouts = 99; // toda carga dá timeout
+    const ks = [];
+    for (let i = 0; i < 3; i++) {
+      await now.placeLandmark(W.dim, spec, spot, plan);
+      ks.push(spot.nearby?.k);
+    }
+    const kept = !!plan.spots.martial_arts_tournament && spot.nearby?.timeouts === 3;
+    await now.placeLandmark(W.dim, spec, spot, plan); // 4º timeout: agora conta como rejeição deste vizinho
+    const counted = spot.nearby?.k === 1;
+    W.timeouts = 0;
+    Math.random = realRandom;
+    check("vizinho com timeout", ks.join() === "0,0,0" && kept && counted, "k depois de 3 timeouts: " + ks.join(",") + "; no 4º: k " + spot.nearby?.k);
   }
 
   // ------------------------------------------------------------ v3: zera none e contadores dos não colocados, placed intacto
