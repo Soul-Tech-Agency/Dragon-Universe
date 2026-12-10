@@ -37,6 +37,20 @@ const DEFAULTS = {
   LEASH: 1.5,
   BLOCK_ON_BOSS_FIGHT: true, // pergunta I (provisório): bloqueia com tarefa defeat_enemy ativa e chefe surgido
 };
+// HUD de treino (CONTRATO §11.3): um subtítulo de 1 linha por valor, nome = prefixo + índice, texto = "§r" + valor
+// ("§r" sozinho é o vazio: com "" o setSubtitle não atualiza). Só manda o que mudou desde o último envio da sessão; o
+// cache da sessão começa vazio, então o primeiro envio manda todos. O valor de índice `first` (o tempo) vai antes dos
+// outros: a fila do hv anda 1 subtítulo a cada 5 ticks e guarda a ordem em que cada nome entrou nela.
+function sendHudValues(title, sent, prefix, values, first = 0) {
+  for (const i of [first, ...values.keys()]) {
+    const text = "§r" + (values[i] ?? "");
+    if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text);
+  }
+}
+// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima.
+function clearHudValues(title, prefix, count) {
+  for (let i = 0; i < count; i++) title.setSubtitle(prefix + i, "§r");
+}
 const PUSHUP_MODES = new Set(["pushup", "pushup_down"]);
 const SAVE_KEY = "physical_training";
 const COOLDOWN = "physical_training";
@@ -143,7 +157,7 @@ export class PhysicalTraining {
       altDown: false,
       down: false,
       mode: undefined,
-      lastVals: undefined,
+      hudSent: {},
       lastStamina: undefined,
       earlyWarned: false,
     };
@@ -271,9 +285,9 @@ export class PhysicalTraining {
     const stamina = Math.round((10 * p.stamina.currentValue) / Math.max(1, p.stamina.maxValue));
     if (stamina !== s.lastStamina) (s.lastStamina = stamina), p.title.setTitle("phys_stamina", stamina + ";");
     const idle = s.state === "wait" ? 0 : now - s.lastInput;
-    const afk = idle > c.AFK_TICKS / 2 ? Math.max(0, Math.ceil((c.AFK_TICKS - idle) / 20)) + "s" : "";
-    const vals = [s.reps + "/" + s.goal, this.seriesDone + "/" + c.DAILY_SERIES, afk].join("\n");
-    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", "§r" + vals); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
+    const afk = idle > c.AFK_TICKS / 2 ? Math.max(0, Math.ceil((c.AFK_TICKS - idle) / 20)) + "s" : "–";
+    // phys_v0 repetições, phys_v1 séries de hoje, phys_v2 AFK ("–" longe do limite; é contagem em segundos, vai primeiro)
+    sendHudValues(p.title, s.hudSent, "phys_v", [s.reps + "/" + s.goal, this.seriesDone + "/" + c.DAILY_SERIES, afk], 2);
   }
   /** outcome: "complete" | "interrupted". Um finally só (TREINOS §2.3): destrava, pose, HUD, pagamento e save. */
   finish(outcome) {
@@ -299,7 +313,7 @@ export class PhysicalTraining {
     } catch {}
     try {
       for (const key of ["train_hud", "train_count", "phys_cue", "phys_stamina"]) p.title.setTitle(key, undefined);
-      p.title.setSubtitle("train_vals");
+      clearHudValues(p.title, "phys_v", 3);
     } catch (error) {
       console.warn("[Physical training] HUD cleanup: " + error);
     }

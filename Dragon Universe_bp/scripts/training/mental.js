@@ -88,6 +88,20 @@ export function removeOrphanReplica(entity) {
   }
 }
 
+// HUD de treino (CONTRATO §11.3): um subtítulo de 1 linha por valor, nome = prefixo + índice, texto = "§r" + valor
+// ("§r" sozinho é o vazio: com "" o setSubtitle não atualiza). Só manda o que mudou desde o último envio da sessão; o
+// cache da sessão começa vazio, então o primeiro envio manda todos. O valor de índice `first` (o tempo) vai antes dos
+// outros: a fila do hv anda 1 subtítulo a cada 5 ticks e guarda a ordem em que cada nome entrou nela.
+function sendHudValues(title, sent, prefix, values, first = 0) {
+  for (const i of [first, ...values.keys()]) {
+    const text = "§r" + (values[i] ?? "");
+    if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text);
+  }
+}
+// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima.
+function clearHudValues(title, prefix, count) {
+  for (let i = 0; i < count; i++) title.setSubtitle(prefix + i, "§r");
+}
 /** Definições de poder da réplica na Memória: as da 1ª tarefa defeat_enemy do chefe nas missões principais. */
 function memoryDefinitions(bossId) {
   for (const q of main_quests_data)
@@ -225,7 +239,7 @@ export class MentalTraining {
       ticks: 0,
       replica: undefined,
       replicaDbe: undefined,
-      lastVals: undefined,
+      hudSent: {},
       lastHp: undefined,
       ending: undefined,
       loggedDamage: new Set(),
@@ -235,6 +249,7 @@ export class MentalTraining {
       player.runCommand("fog @s push dbe:fog_mental dbe_mental");
     } catch {}
     p.title.setTitle("train_hud", "ment;");
+    this.updateHud(); // início: ment_v0 com o tempo cheio (não fica o valor da sessão anterior na contagem)
     this.session.runId = system.runInterval(() => {
       try {
         this.tick();
@@ -292,7 +307,7 @@ export class MentalTraining {
       p.title.setTitle("train_count", Math.ceil(s.countdown / 20) + ";");
       if (--s.countdown === 0) {
         p.title.setTitle("train_count", undefined);
-        p.title.setTitle("ment_mode", s.difficulty + ";"); // 38237c1: o modo vai por token; a 2ª linha do train_vals fica vazia
+        p.title.setTitle("ment_mode", s.difficulty + ";"); // 38237c1: o modo vai por token
         this.spawnReplica();
         this.updateHud();
       }
@@ -312,8 +327,7 @@ export class MentalTraining {
     const p = this.dbePlayer, c = this.config, health = s.replicaDbe?.health;
     const hp = health ? Math.max(0, Math.min(10, Math.round((10 * health.currentValue) / Math.max(1, health.maxValue)))) : 10;
     if (hp !== s.lastHp) (s.lastHp = hp), p.title.setTitle("ment_boss_hp", hp + ";");
-    const vals = formatTicks(c.TIME_LIMIT_TICKS - s.ticks) + "\n";
-    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", "§r" + vals); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
+    sendHudValues(p.title, s.hudSent, "ment_v", [formatTicks(c.TIME_LIMIT_TICKS - s.ticks)]); // ment_v0 tempo; o modo vai no token ment_mode
   }
   /** outcome: "win" | "lose" | "timeout" | "cancel". Um caminho só de fim: réplica, névoa, HUD, recompensa e save. */
   finish(outcome) {
@@ -334,7 +348,7 @@ export class MentalTraining {
     } catch {}
     try {
       for (const key of ["train_hud", "train_count", "ment_boss_hp", "ment_mode"]) p.title.setTitle(key, undefined);
-      p.title.setSubtitle("train_vals");
+      clearHudValues(p.title, "ment_v", 1);
     } catch {}
     if (!player.isValid) return;
     try {
