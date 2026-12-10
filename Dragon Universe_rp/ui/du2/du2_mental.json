@@ -1864,7 +1864,7 @@
    {
     "desc": {
      "type": "panel",
-     "size": ["100%", 20],
+     "size": ["100%", 40],
      "clips_children": true,
      "controls": [
       {
@@ -1976,7 +1976,7 @@
    {
     "desc": {
      "type": "panel",
-     "size": ["100%", 20],
+     "size": ["100%", 40],
      "clips_children": true,
      "controls": [
       {
@@ -1995,7 +1995,7 @@
      ]
     }
    },
-   {"pad": {"type": "panel", "size": ["100%", 4]}},
+   {"pad": {"type": "panel", "size": ["100%", 2]}},
    {
     "cards": {
      "type": "stack_panel",
@@ -2026,7 +2026,7 @@
      ]
     }
    },
-   {"pad": {"type": "panel", "size": ["100%", 4]}},
+   {"pad": {"type": "panel", "size": ["100%", 2]}},
    {"foot@du2_mental.h35": {}}
   ]
  }

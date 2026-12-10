@@ -1832,7 +1832,13 @@ def mental_confirm(mobile):
             pad(4), c("v", slot(4, [30, 14], "value", align="right", anchor="right_middle")),
         ])),
     ])
-    desc = P(["100%", 20], [c("l", lbl("#form_text", ["100%", "default"], "desc", None, "smooth", "left",
+    # descrição com 4 linhas (40): o texto de ui.dbe.training.mental.desc passou de ~93 para ~195 caracteres (Memória x
+    # Desafio, 33012f0) e cortava na 2ª linha. Os cartões ("fill") encolhem. Conta (altura fixa fora dos cartões: 14+2+40
+    # +gap+gap+12; cartão mínimo 93 = 85 de conteúdo + 8): PC cabe com moldura >= 203 (tela >= 211; 1280x720 escala 3 dá
+    # 240); celular, com gap 2, cabe com moldura >= 191 (tela >= 197). O body desta tela continua sendo a descrição
+    # (setBody da confirmação); os "day;"/"pts;"/"mul;" vão só no body das listas.
+    gap = 2 if mobile else 4
+    desc = P(["100%", 40], [c("l", lbl("#form_text", ["100%", "default"], "desc", None, "smooth", "left",
                                        anchor_from="top_left", anchor_to="top_left"))], clips_children=True)
     foot = H(["100%", 12], [
         c("warn", slot(6, ["fill", 12], "red")),
@@ -1841,13 +1847,13 @@ def mental_confirm(mobile):
         pad(4), c("dv", slot(5, [28, 12], "value", align="right", anchor="right_middle")),
     ])
     body = [c("inner", V([f"100% - {inset}px", f"100% - {inset - 2}px"], [
-        c("head", head), pad("100%", 2), c("desc", desc), pad("100%", 4),
+        c("head", head), pad("100%", 2), c("desc", desc), pad("100%", gap),
         c("cards", H(["100%", "fill"], [
             c("memory", mental_card("ui.dbe.training.mental.memory", 1, 7, 8)),
             pad(6),
             c("challenge", mental_card("ui.dbe.training.mental.challenge", 2, 9, 10)),
         ])),
-        pad("100%", 4), c("foot", foot),
+        pad("100%", gap), c("foot", foot),
     ], anchor_from="center", anchor_to="center"))]
     size, mx = (["100% - 8px", "100% - 8px"], [400, 240]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
     return frame(size, mx, th_, [], 22 if mobile else 18, body, left=back_button(24, th_ - 4 if th_ >= 24 else th_))
