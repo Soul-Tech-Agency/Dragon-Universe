@@ -67,6 +67,8 @@ const entity_data = [
   {
     id: "dbe:battle_jacket",
     entityDefinitions: {
+      kiColor: "red",
+      skills: ["aura_boost", "ki_blast"], // carga do ki (dbe:charging_attack) e dash (dbe:aura_boost) nas animações do RP
       powerDefinition: {
         level: 13, // garrison of the Red Ribbon tower (world_landmarks.js): ~12-15, like the Frieza soldier
         focus: {
