@@ -91,11 +91,11 @@ export function removeOrphanReplica(entity) {
 // HUD de treino (CONTRATO §11.3): um subtítulo de 1 linha por valor, nome = prefixo + índice, texto = "§r" + valor
 // ("§r" sozinho é o vazio: com "" o setSubtitle não atualiza). Só manda o que mudou desde o último envio da sessão; o
 // cache da sessão começa vazio, então o primeiro envio manda todos. O valor de índice `first` (o tempo) vai antes dos
-// outros: a fila do hv anda 1 subtítulo a cada 5 ticks e guarda a ordem em que cada nome entrou nela.
+// outros e marcado como rápido: a fila do hv anda 1 subtítulo a cada 5 ticks, e o rápido passa para a frente dela.
 function sendHudValues(title, sent, prefix, values, first = 0) {
   for (const i of [first, ...values.keys()]) {
     const text = "§r" + (values[i] ?? "");
-    if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text);
+    if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text, i === first);
   }
 }
 // No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima.

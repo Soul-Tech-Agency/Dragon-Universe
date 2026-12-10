@@ -1,7 +1,8 @@
 // Testa o envio do HUD de treino (CONTRATO §11.3, contrato da Engrenagem c494a31): um subtítulo de 1 linha por valor
 // (conc_v0..v4, phys_v0..v2, ment_v0), "§r" + valor, só o que mudou, o tempo antes dos outros, e "§r" em todos no fim.
 // Roda o updateHud real de cada treino com um título falso e, no fim, a fila real do hv (core/13) com o ritmo do k1
-// (reloadTitles a cada 20 ticks) para medir quanto o tempo da Concentração atrasa e ver que nenhum valor fica preso.
+// (reloadTitles a cada 20 ticks) para medir quanto o tempo da Concentração atrasa, ver que nenhum valor fica preso e que
+// só 1 reloadTitles fica vivo por vez (antes eles se acumulavam sem fim).
 // Uso: node tools/test-training-hud.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -39,7 +40,7 @@ const fail = (msg) => { console.log("FALHA " + msg); process.exit(1); };
 for (const [k, src] of Object.entries(SRC)) check(FILES[k] + ": helpers iguais aos da Concentração", helpers(src) === helpers(SRC.conc));
 const formatTicks = new Function(SRC.ment.match(/export const formatTicks = [\s\S]*?\n};\n/)[0].replace("export ", "") + "return formatTicks;")();
 const method = (k, name) => new Function("formatTicks", "system", helpers(SRC[k]) + "return function () {" + between(SRC[k], name + "() {") + "};")(formatTicks, { currentTick: 0 });
-const recorder = () => { const calls = []; return { calls, setTitle() {}, setSubtitle: (n, v) => calls.push([n, v]) }; };
+const recorder = () => { const calls = [], fast = []; return { calls, fast, setTitle() {}, setSubtitle: (n, v, f) => (calls.push([n, v]), f && fast.push(n)) }; };
 const noBreaks = (calls) => calls.every(([, v]) => typeof v === "string" && v.startsWith("§r") && !/[\r\n]/.test(v));
 
 { // Concentração
@@ -48,6 +49,7 @@ const noBreaks = (calls) => calls.every(([, v]) => typeof v === "string" && v.st
   const hud = method("conc", "updateHud").bind(self);
   hud();
   check("conc: o início manda os 5, o tempo primeiro", same(t.calls, [["conc_v4", "§r90s"], ["conc_v0", "§r0"], ["conc_v1", "§r0/10"], ["conc_v2", "§r3/5"], ["conc_v3", "§rx0"]]), JSON.stringify(t.calls));
+  check("conc: só o tempo vai marcado como rápido", same(t.fast, ["conc_v4"]), JSON.stringify(t.fast));
   t.calls.length = 0; hud();
   check("conc: sem mudança, nada", t.calls.length === 0, JSON.stringify(t.calls));
   session.ticksLeft = 1780; hud();
@@ -105,12 +107,12 @@ async function queueRun(extraNames) {
   const flush = () => new Promise((r) => setImmediate(r));
   for (const k of ["health_bar_value", "ki_bar_value", "zeni_value", ...extraNames]) title.setSubtitle(k, "§r1");
   const history = []; // [tick, texto do tempo]
-  let maxLag = 0;
+  let maxLag = 0, live = 0, maxLive = 0;
   const START = 100, END = START + 1800;
   for (tick = 1; tick <= END + 400; tick++) {
     for (const w of waiters.splice(0)) if (w.at <= tick) w.r(); else waiters.push(w);
     await flush();
-    if (tick % 20 === 0) title.reloadTitles(); // k1
+    if (tick % 20 === 0) (live++, title.reloadTitles().finally(() => live--)); // k1
     if (tick % 7 === 0 && tick <= END) title.setSubtitle("ki_bar_value", "§r" + tick); // ki subindo
     if (tick >= START && tick < END) {
       self.session.ticksLeft = END - tick;
@@ -126,20 +128,22 @@ async function queueRun(extraNames) {
     await flush();
     for (const [id, iv] of [...intervals]) if (iv.next <= tick && intervals.has(id)) (iv.next = tick + iv.n), iv.fn();
     await flush();
+    maxLive = Math.max(maxLive, live); // depois dos microtasks: o reload que só retorna já saiu da conta
     if (tick > START + 40 && tick <= END) { // quanto tempo faz que o valor na tela já foi trocado no script
       const i = history.findIndex(([, v]) => v === display.conc_v4);
       if (i >= 0 && i < history.length - 1) maxLag = Math.max(maxLag, tick - history[i + 1][0]);
     }
   }
   const stuck = Object.keys(title.currentSubtitlesMap ? Object.fromEntries(title.currentSubtitlesMap) : {}).filter((k) => title.currentSubtitlesMap.get(k) !== k + ":" + display[k]);
-  return { maxLag, stuck, pendingReloads: waiters.length, cleared: NAMES.conc.every((n) => display[n] === "§r") };
+  return { maxLag, maxLive, stuck, pendingReloads: waiters.length, cleared: NAMES.conc.every((n) => display[n] === "§r") };
 }
 for (const [label, extra] of [["jogador novo (vida, ki, zeni + 5)", []], ["já fez flexões e mental (+ phys_v0..2, ment_v0)", [...NAMES.phys, ...NAMES.ment]]]) {
   const r = await queueRun(extra);
-  console.log("--    fila do hv, " + label + ": o tempo da Concentração atrasa até " + r.maxLag + " ticks (" + (r.maxLag / 20).toFixed(2) + " s); reloadTitles do k1 parados esperando: " + r.pendingReloads);
+  console.log("--    fila do hv, " + label + ": o tempo da Concentração atrasa até " + r.maxLag + " ticks (" + (r.maxLag / 20).toFixed(2) + " s); reloadTitles vivos ao mesmo tempo: no máximo " + r.maxLive + ", esperando no fim: " + r.pendingReloads);
+  check("fila do hv (" + label + "): no máximo 1 reloadTitles vivo em 2000 ticks", r.maxLive <= 1 && r.pendingReloads <= 1, r.maxLive + " / " + r.pendingReloads);
   check("fila do hv (" + label + "): nenhum valor preso no fim", r.stuck.length === 0, r.stuck.join(" "));
   check("fila do hv (" + label + "): o fim deixa conc_v0..v4 em §r", r.cleared);
-  check("fila do hv (" + label + "): atraso do tempo abaixo de 3 s", r.maxLag < 60, String(r.maxLag));
+  check("fila do hv (" + label + "): o tempo (rápido) atrasa no máximo 1 passo da fila (5 ticks)", r.maxLag <= 5, String(r.maxLag));
 }
 
 console.log(failed ? "\n" + failed + " falha(s)." : "\nTudo certo.");
