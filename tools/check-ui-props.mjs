@@ -11,6 +11,9 @@
 // E falha com subtração de texto ("(S - 'p') = S") numa expressão com and/or: no teste de 10/12 as únicas listas com
 // esse formato (Habilidades, Treino, Treino físico e mental) mostraram as linhas que deviam sumir; cada subtração vai
 // sozinha num controle (o gerador aninha).
+// E falha com o mesmo $update_string em mais de um preserved_title_display (em qualquer arquivo): o template lê o
+// valor pelo nome do painel filho (source_control_name = $update_string), e com nomes repetidos um rótulo lê o de
+// outro (teste de 10/12: o HUD do treino mental mostrou os valores das flexões; "train_vals:" tinha 5 cópias).
 // Uso: node tools/check-ui-props.mjs [pasta ui ...]   (sem argumentos: Dragon Universe_rp/ui)
 import fs from "node:fs";
 import path from "node:path";
@@ -110,11 +113,17 @@ export async function run(dirs = []) {
     const e = expr.replace(/'[^']*'/g, "''");
     return /\)\s*-\s*''/.test(e) && /\b(and|or)\b/.test(e);
   };
+  // aviso (não erro): #visible por subtração sobre o texto do botão ou o título do HUD, fora do preserved_title_display.
+  // Decisão de 10/12: telas novas só com igualdade. O que resta (rótulos ativo/inativo com "*", tokens do HUD) está
+  // listado aqui até ser trocado; vira erro quando zerar.
+  const subVisible = new Map(); // arquivo -> n
   const checkBindings = (node, file, where) => {
     if (!Array.isArray(node.bindings)) return;
     for (const b of node.bindings) {
       const expr = b && typeof b.source_property_name === "string" ? b.source_property_name : null;
       if (!expr) continue;
+      if (b.target_property_name === "#visible" && /#(form_button_text|hud_title_text_string)\)?\s*-\s*'/.test(expr))
+        subVisible.set(rel(file), (subVisible.get(rel(file)) ?? 0) + 1);
       if (hasSubInLogic(expr)) {
         const id = `${rel(file)}: ${expr}`;
         const r = subInLogic.get(id) ?? { count: 0, example: where };
@@ -154,9 +163,15 @@ export async function run(dirs = []) {
       cycles.set(id, r);
     }
   };
+  const updateStrings = new Map(); // $update_string -> [onde]
   const visit = (ns, key, node, file, where, parent = null) => {
     if (!node || typeof node !== "object" || Array.isArray(node)) return;
     const name = key.split("@")[0];
+    if (key.includes("@templates.preserved_title_display") && typeof node.$update_string === "string") {
+      const list = updateStrings.get(node.$update_string) ?? [];
+      list.push(`${rel(file)}: ${where}${name}`);
+      updateStrings.set(node.$update_string, list);
+    }
     const type = typeOf(ns, key, node);
     checkCycle(ns, key, node, parent, file, `${where}${name}`);
     checkBindings(node, file, `${where}${name}`);
@@ -191,6 +206,12 @@ export async function run(dirs = []) {
   }
   for (const [id, { count, example }] of nestedNot) {
     report.error("Expressão com \"not\" dentro de outro \"not\" (o jogo avalia errado; use De Morgan com and)", `${id} — ${count}× (ex.: ${example})`);
+  }
+  for (const [f, n] of subVisible) {
+    report.warn("#visible por subtração sobre #form_button_text/#hud_title_text_string (decisão de 10/12: prefira igualdade)", `${f} — ${n}×`);
+  }
+  for (const [u, list] of updateStrings) {
+    if (list.length > 1) report.error("$update_string repetido em preserved_title_display (um rótulo lê o valor de outro)", `"${u}" — ${list.length}×: ${list.join("; ")}`);
   }
   for (const [id, { count, example }] of subInLogic) {
     report.error("Subtração de texto numa expressão com and/or (o jogo avalia errado; uma subtração por controle)", `${id} — ${count}× (ex.: ${example})`);

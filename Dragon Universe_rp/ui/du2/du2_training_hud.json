@@ -106,7 +106,7 @@
      ],
      "controls": [
       {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-      {"inner@du2_training_hud.h46": {}},
+      {"inner@du2_training_hud.h47": {}},
       {
        "count": {
         "type": "panel",
@@ -146,7 +146,7 @@
      ],
      "controls": [
       {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-      {"inner@du2_training_hud.h47": {}},
+      {"inner@du2_training_hud.h48": {}},
       {
        "count": {
         "type": "panel",
@@ -192,7 +192,7 @@
      ],
      "controls": [
       {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-      {"inner@du2_training_hud.h61": {}},
+      {"inner@du2_training_hud.h62": {}},
       {
        "count": {
         "type": "panel",
@@ -232,7 +232,7 @@
      ],
      "controls": [
       {"bg": {"type": "image", "texture": "textures/ui/du2/panel_dark", "size": ["100%", "100%"]}},
-      {"inner@du2_training_hud.h62": {}},
+      {"inner@du2_training_hud.h63": {}},
       {
        "count": {
         "type": "panel",
@@ -482,6 +482,78 @@
  },
  "h4": {
   "type": "panel",
+  "size": [30, "100%"],
+  "clips_children": true,
+  "controls": [
+   {
+    "v0@templates.preserved_title_display": {
+     "$update_string": "conc_v0:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 0]
+    }
+   },
+   {
+    "v1@templates.preserved_title_display": {
+     "$update_string": "conc_v1:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 10]
+    }
+   },
+   {
+    "v2@templates.preserved_title_display": {
+     "$update_string": "conc_v2:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 20]
+    }
+   },
+   {
+    "v3@templates.preserved_title_display": {
+     "$update_string": "conc_v3:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 30]
+    }
+   },
+   {
+    "v4@templates.preserved_title_display": {
+     "$update_string": "conc_v4:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 40]
+    }
+   }
+  ]
+ },
+ "h5": {
+  "type": "panel",
   "size": [9, 9],
   "controls": [
    {"bg": {"type": "image", "texture": "textures/ui/du2/xp_off", "size": [9, 9]}},
@@ -555,7 +627,7 @@
    }
   ]
  },
- "h5": {
+ "h6": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -630,7 +702,7 @@
    }
   ]
  },
- "h6": {
+ "h7": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -705,7 +777,7 @@
    }
   ]
  },
- "h7": {
+ "h8": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -780,7 +852,7 @@
    }
   ]
  },
- "h8": {
+ "h9": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -855,7 +927,7 @@
    }
   ]
  },
- "h9": {
+ "h10": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -930,7 +1002,7 @@
    }
   ]
  },
- "h10": {
+ "h11": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -1005,7 +1077,7 @@
    }
   ]
  },
- "h11": {
+ "h12": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -1080,7 +1152,7 @@
    }
   ]
  },
- "h12": {
+ "h13": {
   "type": "panel",
   "size": [9, 9],
   "controls": [
@@ -1155,7 +1227,7 @@
    }
   ]
  },
- "h13": {
+ "h14": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": [29, 29],
@@ -1166,11 +1238,11 @@
      "orientation": "horizontal",
      "size": ["100%", 9],
      "controls": [
-      {"cell0@du2_training_hud.h4": {}},
+      {"cell0@du2_training_hud.h5": {}},
       {"pad": {"type": "panel", "size": [1, 9]}},
-      {"cell1@du2_training_hud.h5": {}},
+      {"cell1@du2_training_hud.h6": {}},
       {"pad": {"type": "panel", "size": [1, 9]}},
-      {"cell2@du2_training_hud.h6": {}}
+      {"cell2@du2_training_hud.h7": {}}
      ]
     }
    },
@@ -1181,11 +1253,11 @@
      "orientation": "horizontal",
      "size": ["100%", 9],
      "controls": [
-      {"cell3@du2_training_hud.h7": {}},
+      {"cell3@du2_training_hud.h8": {}},
       {"pad": {"type": "panel", "size": [1, 9]}},
-      {"cell4@du2_training_hud.h8": {}},
+      {"cell4@du2_training_hud.h9": {}},
       {"pad": {"type": "panel", "size": [1, 9]}},
-      {"cell5@du2_training_hud.h9": {}}
+      {"cell5@du2_training_hud.h10": {}}
      ]
     }
    },
@@ -1196,58 +1268,17 @@
      "orientation": "horizontal",
      "size": ["100%", 9],
      "controls": [
-      {"cell6@du2_training_hud.h10": {}},
+      {"cell6@du2_training_hud.h11": {}},
       {"pad": {"type": "panel", "size": [1, 9]}},
-      {"cell7@du2_training_hud.h11": {}},
+      {"cell7@du2_training_hud.h12": {}},
       {"pad": {"type": "panel", "size": [1, 9]}},
-      {"cell8@du2_training_hud.h12": {}}
+      {"cell8@du2_training_hud.h13": {}}
      ]
     }
    }
   ],
   "anchor_from": "center",
   "anchor_to": "center"
- },
- "h14": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", 50],
-  "controls": [
-   {
-    "vals": {
-     "type": "stack_panel",
-     "orientation": "horizontal",
-     "size": [92, 50],
-     "controls": [
-      {"icons@du2_training_hud.h2": {}},
-      {"caps@du2_training_hud.h3": {}},
-      {
-       "vals": {
-        "type": "panel",
-        "size": [30, "100%"],
-        "clips_children": true,
-        "controls": [
-         {
-          "v@templates.preserved_title_display": {
-           "$update_string": "train_vals:",
-           "size": ["100%", "default"],
-           "color": [0.333, 1.0, 1.0],
-           "font_type": "default",
-           "text_alignment": "right",
-           "shadow": true,
-           "anchor_from": "top_right",
-           "anchor_to": "top_right"
-          }
-         }
-        ]
-       }
-      }
-     ]
-    }
-   },
-   {"fill": {"type": "panel", "size": ["fill", "100%"]}},
-   {"grid": {"type": "panel", "size": [29, "100%"], "controls": [{"g@du2_training_hud.h13": {}}]}}
-  ]
  },
  "h15": {
   "type": "stack_panel",
@@ -1897,7 +1928,29 @@
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 4]}},
-   {"mid@du2_training_hud.h14": {}},
+   {
+    "mid": {
+     "type": "stack_panel",
+     "orientation": "horizontal",
+     "size": ["100%", 50],
+     "controls": [
+      {
+       "vals": {
+        "type": "stack_panel",
+        "orientation": "horizontal",
+        "size": [92, 50],
+        "controls": [
+         {"icons@du2_training_hud.h2": {}},
+         {"caps@du2_training_hud.h3": {}},
+         {"vals@du2_training_hud.h4": {}}
+        ]
+       }
+      },
+      {"fill": {"type": "panel", "size": ["fill", "100%"]}},
+      {"grid": {"type": "panel", "size": [29, "100%"], "controls": [{"g@du2_training_hud.h14": {}}]}}
+     ]
+    }
+   },
    {"pad": {"type": "panel", "size": ["100%", 4]}},
    {
     "pace": {
@@ -2022,7 +2075,29 @@
   "anchor_from": "center",
   "anchor_to": "center",
   "controls": [
-   {"mid@du2_training_hud.h14": {}},
+   {
+    "mid": {
+     "type": "stack_panel",
+     "orientation": "horizontal",
+     "size": ["100%", 50],
+     "controls": [
+      {
+       "vals": {
+        "type": "stack_panel",
+        "orientation": "horizontal",
+        "size": [92, 50],
+        "controls": [
+         {"icons@du2_training_hud.h2": {}},
+         {"caps@du2_training_hud.h3": {}},
+         {"vals@du2_training_hud.h4": {}}
+        ]
+       }
+      },
+      {"fill": {"type": "panel", "size": ["fill", "100%"]}},
+      {"grid": {"type": "panel", "size": [29, "100%"], "controls": [{"g@du2_training_hud.h14": {}}]}}
+     ]
+    }
+   },
    {"pad": {"type": "panel", "size": ["100%", 4]}},
    {
     "pace": {
@@ -2394,6 +2469,52 @@
   ]
  },
  "h36": {
+  "type": "panel",
+  "size": [56, "100%"],
+  "clips_children": true,
+  "controls": [
+   {
+    "v0@templates.preserved_title_display": {
+     "$update_string": "phys_v0:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 0]
+    }
+   },
+   {
+    "v1@templates.preserved_title_display": {
+     "$update_string": "phys_v1:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 10]
+    }
+   },
+   {
+    "v2@templates.preserved_title_display": {
+     "$update_string": "phys_v2:",
+     "size": ["100%", 10],
+     "color": [0.333, 1.0, 1.0],
+     "font_type": "default",
+     "text_alignment": "right",
+     "shadow": true,
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [0, 20]
+    }
+   }
+  ]
+ },
+ "h37": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2422,7 +2543,7 @@
    }
   ]
  },
- "h37": {
+ "h38": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2458,7 +2579,7 @@
    }
   ]
  },
- "h38": {
+ "h39": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2501,7 +2622,7 @@
    }
   ]
  },
- "h39": {
+ "h40": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2551,7 +2672,7 @@
    }
   ]
  },
- "h40": {
+ "h41": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2608,7 +2729,7 @@
    }
   ]
  },
- "h41": {
+ "h42": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2672,7 +2793,7 @@
    }
   ]
  },
- "h42": {
+ "h43": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2743,7 +2864,7 @@
    }
   ]
  },
- "h43": {
+ "h44": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2821,7 +2942,7 @@
    }
   ]
  },
- "h44": {
+ "h45": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -2906,7 +3027,7 @@
    }
   ]
  },
- "h45": {
+ "h46": {
   "type": "panel",
   "size": ["100%", 5],
   "controls": [
@@ -2935,18 +3056,18 @@
      ]
     }
    },
-   {"lv2@du2_training_hud.h36": {}},
-   {"lv3@du2_training_hud.h37": {}},
-   {"lv4@du2_training_hud.h38": {}},
-   {"lv5@du2_training_hud.h39": {}},
-   {"lv6@du2_training_hud.h40": {}},
-   {"lv7@du2_training_hud.h41": {}},
-   {"lv8@du2_training_hud.h42": {}},
-   {"lv9@du2_training_hud.h43": {}},
-   {"lv10@du2_training_hud.h44": {}}
+   {"lv2@du2_training_hud.h37": {}},
+   {"lv3@du2_training_hud.h38": {}},
+   {"lv4@du2_training_hud.h39": {}},
+   {"lv5@du2_training_hud.h40": {}},
+   {"lv6@du2_training_hud.h41": {}},
+   {"lv7@du2_training_hud.h42": {}},
+   {"lv8@du2_training_hud.h43": {}},
+   {"lv9@du2_training_hud.h44": {}},
+   {"lv10@du2_training_hud.h45": {}}
   ]
  },
- "h46": {
+ "h47": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": [126, 79],
@@ -2974,27 +3095,7 @@
      "controls": [
       {"icons@du2_training_hud.h34": {}},
       {"caps@du2_training_hud.h35": {}},
-      {
-       "vals": {
-        "type": "panel",
-        "size": [56, "100%"],
-        "clips_children": true,
-        "controls": [
-         {
-          "v@templates.preserved_title_display": {
-           "$update_string": "train_vals:",
-           "size": ["100%", "default"],
-           "color": [0.333, 1.0, 1.0],
-           "font_type": "default",
-           "text_alignment": "right",
-           "shadow": true,
-           "anchor_from": "top_right",
-           "anchor_to": "top_right"
-          }
-         }
-        ]
-       }
-      }
+      {"vals@du2_training_hud.h36": {}}
      ]
     }
    },
@@ -3034,13 +3135,13 @@
         "text_alignment": "left"
        }
       },
-      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h45": {}}]}}
+      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h46": {}}]}}
      ]
     }
    }
   ]
  },
- "h47": {
+ "h48": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": [126, 63],
@@ -3057,27 +3158,7 @@
      "controls": [
       {"icons@du2_training_hud.h34": {}},
       {"caps@du2_training_hud.h35": {}},
-      {
-       "vals": {
-        "type": "panel",
-        "size": [56, "100%"],
-        "clips_children": true,
-        "controls": [
-         {
-          "v@templates.preserved_title_display": {
-           "$update_string": "train_vals:",
-           "size": ["100%", "default"],
-           "color": [0.333, 1.0, 1.0],
-           "font_type": "default",
-           "text_alignment": "right",
-           "shadow": true,
-           "anchor_from": "top_right",
-           "anchor_to": "top_right"
-          }
-         }
-        ]
-       }
-      }
+      {"vals@du2_training_hud.h36": {}}
      ]
     }
    },
@@ -3117,13 +3198,13 @@
         "text_alignment": "left"
        }
       },
-      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h45": {}}]}}
+      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h46": {}}]}}
      ]
     }
    }
   ]
  },
- "h48": {
+ "h49": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -3172,21 +3253,22 @@
    }
   ]
  },
- "h49": {
+ "h50": {
   "type": "panel",
   "size": [56, "100%"],
   "clips_children": true,
   "controls": [
    {
-    "v@templates.preserved_title_display": {
-     "$update_string": "train_vals:",
-     "size": ["100%", "default"],
+    "v0@templates.preserved_title_display": {
+     "$update_string": "ment_v0:",
+     "size": ["100%", 10],
      "color": [0.333, 1.0, 1.0],
      "font_type": "default",
      "text_alignment": "right",
      "shadow": true,
      "anchor_from": "top_right",
-     "anchor_to": "top_right"
+     "anchor_to": "top_right",
+     "offset": [0, 0]
     }
    },
    {
@@ -3235,7 +3317,7 @@
    }
   ]
  },
- "h50": {
+ "h51": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": [126, 20],
@@ -3312,10 +3394,10 @@
      ]
     }
    },
-   {"vals@du2_training_hud.h49": {}}
+   {"vals@du2_training_hud.h50": {}}
   ]
  },
- "h51": {
+ "h52": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3344,7 +3426,7 @@
    }
   ]
  },
- "h52": {
+ "h53": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3380,7 +3462,7 @@
    }
   ]
  },
- "h53": {
+ "h54": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3423,7 +3505,7 @@
    }
   ]
  },
- "h54": {
+ "h55": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3473,7 +3555,7 @@
    }
   ]
  },
- "h55": {
+ "h56": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3530,7 +3612,7 @@
    }
   ]
  },
- "h56": {
+ "h57": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3594,7 +3676,7 @@
    }
   ]
  },
- "h57": {
+ "h58": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3665,7 +3747,7 @@
    }
   ]
  },
- "h58": {
+ "h59": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3743,7 +3825,7 @@
    }
   ]
  },
- "h59": {
+ "h60": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 5],
@@ -3828,7 +3910,7 @@
    }
   ]
  },
- "h60": {
+ "h61": {
   "type": "panel",
   "size": ["100%", 5],
   "controls": [
@@ -3857,18 +3939,18 @@
      ]
     }
    },
-   {"lv2@du2_training_hud.h51": {}},
-   {"lv3@du2_training_hud.h52": {}},
-   {"lv4@du2_training_hud.h53": {}},
-   {"lv5@du2_training_hud.h54": {}},
-   {"lv6@du2_training_hud.h55": {}},
-   {"lv7@du2_training_hud.h56": {}},
-   {"lv8@du2_training_hud.h57": {}},
-   {"lv9@du2_training_hud.h58": {}},
-   {"lv10@du2_training_hud.h59": {}}
+   {"lv2@du2_training_hud.h52": {}},
+   {"lv3@du2_training_hud.h53": {}},
+   {"lv4@du2_training_hud.h54": {}},
+   {"lv5@du2_training_hud.h55": {}},
+   {"lv6@du2_training_hud.h56": {}},
+   {"lv7@du2_training_hud.h57": {}},
+   {"lv8@du2_training_hud.h58": {}},
+   {"lv9@du2_training_hud.h59": {}},
+   {"lv10@du2_training_hud.h60": {}}
   ]
  },
- "h61": {
+ "h62": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": [126, 50],
@@ -3881,12 +3963,12 @@
      "size": ["100%", 12],
      "controls": [
       {"bg": {"type": "image", "texture": "textures/ui/du2/pill_gold", "size": ["100%", "100%"]}},
-      {"row@du2_training_hud.h48": {}}
+      {"row@du2_training_hud.h49": {}}
      ]
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 4]}},
-   {"vals@du2_training_hud.h50": {}},
+   {"vals@du2_training_hud.h51": {}},
    {"pad": {"type": "panel", "size": ["100%", 4]}},
    {
     "boss": {
@@ -3923,20 +4005,20 @@
         "text_alignment": "left"
        }
       },
-      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h60": {}}]}}
+      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h61": {}}]}}
      ]
     }
    }
   ]
  },
- "h62": {
+ "h63": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": [126, 34],
   "anchor_from": "center",
   "anchor_to": "center",
   "controls": [
-   {"vals@du2_training_hud.h50": {}},
+   {"vals@du2_training_hud.h51": {}},
    {"pad": {"type": "panel", "size": ["100%", 4]}},
    {
     "boss": {
@@ -3973,7 +4055,7 @@
         "text_alignment": "left"
        }
       },
-      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h60": {}}]}}
+      {"bar": {"type": "panel", "size": ["fill", "100%"], "controls": [{"b@du2_training_hud.h61": {}}]}}
      ]
     }
    }

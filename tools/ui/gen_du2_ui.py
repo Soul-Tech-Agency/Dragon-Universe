@@ -1868,7 +1868,7 @@ mt["mental_confirm_form@du2.root"] = {"controls": [
 
 
 # ---- HUD: painel de treino (CONTRATO.md §11). Canal e tokens: §11 (título com valores terminados em ';',
-# números no subtítulo único "train_vals:"). Visual: mapa da Aquarela (planos/TREINOS_TEXTURAS.md).
+# números em um subtítulo por valor, "<modo>_v<n>:" desde 10/12). Visual: mapa da Aquarela (planos/TREINOS_TEXTURAS.md).
 th = {"namespace": "du2_training_hud"}
 HUD_W = 136
 C["orb_black"] = hexc("#242424")  # mesmo preto do orbe no mundo (hK em index.js)
@@ -1907,19 +1907,24 @@ def hud_bar_row(icon, icol, cap_key, key, on_tex):
     ])
 
 
-def hud_values(rows, w_caps, w_vals, token_vals=None):
-    """Ícone fixo + legenda traduzida por linha e, à direita, as linhas do subtítulo train_vals.
-    token_vals: {linha: [(token, chave de lang)]} = valor traduzido pelo JSON na linha, escolhido por token do
-    título (o train_vals chega cru e não traduz código; a linha correspondente do train_vals vem vazia)."""
+def hud_values(rows, w_caps, w_vals, channel, token_vals=None):
+    """Ícone fixo + legenda traduzida por linha e, à direita, um valor por linha, cada um no seu subtítulo
+    "<channel>_v<linha>:" (CONTRATO §11.3, 10/12). Antes era um subtítulo só, "train_vals:", com as linhas separadas
+    por quebra e 5 cópias do mesmo $update_string no arquivo: o template lê o valor pelo NOME do painel filho
+    (source_control_name = $update_string), e com nomes repetidos um rótulo lia o de outro cartão (o HUD mental
+    mostrou "0/20" e "0/3" das flexões, teste de 10/12). Agora cada $update_string aparece uma vez só, como nas barras
+    de vida e ki. token_vals: {linha: [(token, chave de lang)]} = valor traduzido pelo JSON, escolhido por token do
+    título; essa linha não tem subtítulo."""
     icons = [c(f"i{k}", P([12, 10], [c("x", img(I + ic, [9, 9], col))])) for k, (ic, col, _) in enumerate(rows)]
     caps = [c(f"c{k}", hud_lbl(key, ["100%", 10], "weak")) for k, (_, _, key) in enumerate(rows)]
-    vals = c("v@templates.preserved_title_display", {
-        "$update_string": "train_vals:", "size": ["100%", "default"], "color": C["value"], "font_type": "default",
-        "text_alignment": "right", "shadow": True, "anchor_from": "top_right", "anchor_to": "top_right"})
+    vals = [c(f"v{k}@templates.preserved_title_display", {
+        "$update_string": f"{channel}_v{k}:", "size": ["100%", 10], "color": C["value"], "font_type": "default",
+        "text_alignment": "right", "shadow": True, "anchor_from": "top_right", "anchor_to": "top_right",
+        "offset": [0, 10 * k]}) for k in range(len(rows)) if k not in (token_vals or {})]
     return H([12 + w_caps + w_vals, 10 * len(rows)], [
         c("icons", V([12, "100%"], icons)),
         c("caps", V([w_caps, "100%"], caps)),
-        c("vals", P([w_vals, "100%"], [vals] + [
+        c("vals", P([w_vals, "100%"], vals + [
             c(f"t{row}_{k}", hud_lbl(key, ["100%", 10], "value", "right", offset=[0, 10 * row],
                                      anchor_from="top_right", anchor_to="top_right", bindings=has_token(tok)))
             for row, opts in (token_vals or {}).items() for k, (tok, key) in enumerate(opts)],
@@ -1998,7 +2003,7 @@ th["concentration"] = hud_card("conc", "train_concentration", "ui.dbe.training.c
     c("mid", H(["100%", 50], [
         c("vals", hud_values([("quest_main", "gold", "ui.dbe.du2.score"), ("plus", "green", "ui.dbe.du2.reward"),
                               ("restart", "soft", "ui.dbe.du2.tries"), ("tab_skills", "orange", "ui.dbe.du2.combo"),
-                              ("clock", "cyan", "ui.dbe.du2.time")], 50, 30)),
+                              ("clock", "cyan", "ui.dbe.du2.time")], 50, 30, "conc")),
         c("fill", P(["fill", "100%"])),
         c("grid", P([29, "100%"], [c("g", orb_grid() | {"anchor_from": "center", "anchor_to": "center"})])),
     ])),
@@ -2029,14 +2034,14 @@ th["physical"] = hud_card("phys", "train_physical", "ui.dbe.training.physical.ti
     c("cue", phys_cue()),
     pad("100%", 3),
     c("vals", hud_values([("train_physical", "gold", "ui.dbe.du2.reps"), ("check", "green", "ui.dbe.du2.series"),
-                          ("clock", "orange", "ui.dbe.du2.afk")], 58, HUD_W - 10 - 12 - 58)),
+                          ("clock", "orange", "ui.dbe.du2.afk")], 58, HUD_W - 10 - 12 - 58, "phys")),
     pad("100%", 4),
     c("stamina", hud_bar_row("tab_training", "gold", "ui.dbe.du2.stamina", "phys_stamina", "bar_gold_on")),
 ])
 
 th["mental"] = hud_card("ment", "train_mental", "ui.dbe.training.mental.title", [
     c("vals", hud_values([("clock", "cyan", "ui.dbe.du2.time"), ("train_mental", "purple", "ui.dbe.du2.mode")],
-                         58, HUD_W - 10 - 12 - 58,
+                         58, HUD_W - 10 - 12 - 58, "ment",
                          token_vals={1: [("ment_mode:memory;", "ui.dbe.training.mental.memory"),
                                          ("ment_mode:challenge;", "ui.dbe.training.mental.challenge")]})),
     pad("100%", 4),
