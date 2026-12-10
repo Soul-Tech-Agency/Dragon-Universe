@@ -995,12 +995,13 @@ var kB = class extends jY {
       for (let sK of sH.skills.getSkills())
         (!sK.canBeUpgraded ? single : sK.level >= sK.maxLevel ? maximized : upgradable).push(sK);
       let sI = [...upgradable, ...maximized, ...single];
-      // 12e (CONTRATO §10.5): 10 = Transformações, 11 = pontos ("pts;<n>", só leitura, com ícone), 12+ = habilidades
+      // 12e (CONTRATO §10.5): body = pontos ("pts;<n>", cabeçalho), 10 e 11 = "" (a linha some pela igualdade, como em
+      // Missões; teste de 10/12), 12+ = habilidades; sem habilidades, uma linha com o aviso
       this.setTitle("ui.dbe.skills.title"),
-        this.setBody(this.listInfo(sI)),
-        this.addButton("ui.dbe.skills.button.transformations", () => cj.displayForm(sG, "transformations"));
-      this.addButton("pts;" + aO.shortenNumber(sH.pointsManager.get("skill_points")), () => cj.displayForm(sG, "skills"),
-        { iconPatch: DU_ICON + "skill_points" });
+        this.setBody("pts;" + aO.shortenNumber(sH.pointsManager.get("skill_points"))),
+        this.addButton("", () => cj.displayForm(sG, "transformations")); // 10
+      this.addButton("", () => cj.displayForm(sG, "skills")); // 11
+      sI.length || this.addButton("ui.dbe.skills.text.empty", () => cj.displayForm(sG, "skills"));
       for (let sL of sI) {
         if (!sL.canBeUpgraded) {
           this.addButton({ rawtext: [{ translate: "ui.dbe.skills.button.learned_skill", with: { rawtext: [{ translate: "skill." + sL.id }] } }] },
@@ -1092,7 +1093,8 @@ var kB = class extends jY {
   };
 import { CONFIG as kG } from "../config/config.js";
 var kH = class extends jZ {
-    // Tela Treino (CONTRATO §13.1, Engrenagem): 10 = "mul;x<n>" (multiplicador de treino, também em x1), 11 = "",
+    // Tela Treino (CONTRATO §13.1, Engrenagem): body = "mul;x<n>" (multiplicador, também em x1; cabeçalho lido do body
+    // desde 10/12), 10 e 11 = "",
     // 12 sombra, 13 concentração, 14 flexões, 15 treino mental. As 4 linhas vêm sempre; o estado decide o texto (duas
     // linhas: ação e estado), o ícone (iconPatch) e o clique. Prioridade: em andamento > outro treino ativo > bloqueado
     // > recarga/limite > disponível. Linha bloqueada ou em recarga: mensagem do motivo e reabre a tela.
@@ -1106,7 +1108,8 @@ var kH = class extends jZ {
         warn = (key) => () => (sG.sendMessage({ translate: key }), reopen()),
         mult = sH.trainingMultiplier ?? 1;
       sI.checkAndUpdateAttempts();
-      this.addButton("mul;" + duTrainingMult(mult), reopen, { iconPatch: DU_ICON + "tab_training" }); // 10 (sempre, também "mul;x1": decisão 9 de 08/12)
+      this.setBody("mul;" + duTrainingMult(mult)); // cabeçalho (sempre, também "mul;x1": decisão 9 de 08/12)
+      this.addButton("", reopen); // 10 (era o "mul;": a linha usa só igualdade e esconde o vazio, teste de 10/12)
       this.addButton("", reopen); // 11
       // 12 sombra
       let shadowCd = sH.cooldowns.getCooldown("shadow_dummy");
@@ -1171,7 +1174,7 @@ var kH = class extends jZ {
       }
     }
   },
-  // Séries das flexões (CONTRATO §13.2): 10 = "day;<feitas>/<máx>", 11 = "", 12–14 = séries 20/30/50, 15 = modo
+  // Séries das flexões (CONTRATO §13.2): body = "day;<feitas>/<máx>" (cabeçalho), 10 e 11 = "", 12–14 = séries 20/30/50, 15 = modo
   // alternativo. Clique numa série: confere os requisitos; se falhar, mensagem do motivo e reabre; senão a contagem
   // começa (a tela fecha).
   kHPhysical = class extends jZ {
@@ -1181,7 +1184,8 @@ var kH = class extends jZ {
         reopen = () => cj.displayForm(sG, "training_physical"),
         sI = sH.config,
         sK = sH.checkSeries();
-      this.addButton("day;" + sH.seriesDone + "/" + sI.DAILY_SERIES, reopen, { iconPatch: DU_ICON + "train_physical" }); // 10
+      this.setBody("day;" + sH.seriesDone + "/" + sI.DAILY_SERIES); // cabeçalho (teste de 10/12)
+      this.addButton("", reopen); // 10
       this.addButton("", reopen); // 11
       for (let sL of [20, 30, 50]) {
         let sM = { translate: "ui.dbe.training.physical.series", with: ["" + sL] },
@@ -1204,8 +1208,8 @@ var kH = class extends jZ {
         () => (sH.toggleAltMode(), reopen()), { iconPatch: DU_ICON + (sP ? "check" : "close") });
     }
   },
-  // Treino mental, lista de réplicas (CONTRATO §12.1): 10 = "day;<n>/<máx>" (vitórias repetidas que contam hoje) com
-  // train_mental, 11 = "", 12+ = um botão por chefe na ordem da campanha (progression_data), vencidos ou não. Texto: nome
+  // Treino mental, lista de réplicas (CONTRATO §12.1): body = "day;<n>/<máx>" (vitórias repetidas que contam hoje,
+  // cabeçalho), 10 e 11 = "", 12+ = um botão por chefe na ordem da campanha (progression_data), vencidos ou não. Texto: nome
   // + "\n" + estado; ícone lock (não vencido na campanha) / quest_done (as duas dificuldades) / train_mental.
   kHMental = class extends jZ {
     constructor(sG) {
@@ -1213,7 +1217,8 @@ var kH = class extends jZ {
       let sH = hO(sG).mentalTraining,
         sI = sH.config,
         reopen = () => cj.displayForm(sG, "training_mental");
-      this.addButton("day;" + sH.dailyDone + "/" + sI.DAILY_REPEATS, reopen, { iconPatch: DU_ICON + "train_mental" }); // 10
+      this.setBody("day;" + sH.dailyDone + "/" + sI.DAILY_REPEATS); // cabeçalho (teste de 10/12)
+      this.addButton("", reopen); // 10
       this.addButton("", reopen); // 11
       for (let sK of DU_BOSS_IDS) {
         let sL = { translate: "entity." + sK + ".name" };

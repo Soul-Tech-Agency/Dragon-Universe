@@ -284,7 +284,7 @@ LOCK_TINTS = [("lock", "weak")]
 SKILL_TINTS = [("skill_max", "gold"), ("check", "cyan")]
 # linha de habilidade sem "+": no máximo (ícone skill_max) ou de nível único, só leitura (ícone check, 1.7.20). O
 # contains() cobre o script sem iconPatch (a chave vem no texto do botão).
-NO_PLUS_TERMS = (contains("maximized_skill"), contains("learned_skill"), tex_is("skill_max"), tex_is("check"))
+NO_PLUS_TERMS = (tex_is("skill_max"), tex_is("check"))  # só igualdade (10/12): o script manda o iconPatch
 
 
 def plus_nest(size, controls):
@@ -1292,13 +1292,26 @@ def scroll_area(nsd, name, controls, collection=None):
     return c("s@common.scrolling_panel", scroll(nsd["namespace"] + "." + name))
 
 
+def body_header(prefix, caption_key, icon, icon_color, h):
+    """Cabeçalho fixo lido do body ("<prefixo><valor>", decisão do Coordenador de 10/12): ícone e legenda fixos e o
+    valor por subtração com o trecho PRESENTE (mostrar texto, que funciona). Sem #visible: nada de subtração para
+    esconder. O slot de botão que levava o código vem "" e a linha some pela igualdade, como em Missões."""
+    value = lbl("#du2_code", ["default", 10], "value", None, "smooth", "left",
+                bindings=[{"binding_name": "#form_text"},
+                          view(f"(('§r' + #form_text) - '§r{prefix}')", "#du2_code")])
+    return H(["100%", h], [
+        centered(12, img(I + icon, [10, 10], icon_color)), pad(4),
+        c("cap", lbl(caption_key, ["default", 10], "weak", None, "smooth", "left")), pad(6),
+        c("v", value),
+    ], clips_children=True)
+
+
 def header_list(nsd, m, header, h, row_ref, before=()):
     """Lista no formato de Missões (teste de 07/12): a rolagem SEM collection_name, só com o factory (e o que vier em
     before). O cabeçalho indexado (pts;, mul;, day;) fica fixo em cima, fora da rolagem, num host próprio com
-    collection_name. (Isso NÃO resolveu as linhas vazias do teste de 07/12; a causa era a subtração de texto dentro do
-    and da linha, teste de 10/12: veja is_sub e list_item.)"""
+    collection_name. Desde o teste de 10/12 o cabeçalho vem do body (body_header) e as linhas só usam igualdade.)"""
     return [c("col", V(["100%", "100%"], [
-        c("head", P(["100%", h], [c("h", header)], collection_name=COL)),
+        c("head", P(["100%", h], [c("h", header)])),
         pad("100%", 2),
         c("scroll", P(["100%", "fill"], [scroll_area(nsd, "scroll_" + m, [
             *before, c("list", factory_list(row_ref))])])),
@@ -1308,31 +1321,18 @@ def header_list(nsd, m, header, h, row_ref, before=()):
 # ---- Habilidades (kD): 10 = Transformações (não desenhado desde a 1.7.21); 11 = pontos "pts;<n>" (ícone skill_points); 12+ = habilidades
 # (CONTRATO.md §10.5). Script antigo: pontos no body e habilidades a partir do 11.
 sk = {"namespace": "du2_skills"}
-PTS = has_prefix("pts;")
-SKILL_HIDE = (eq("ui.dbe.skills.button.transformations"), PTS)
-sk["row_pc"] = list_item(20, plus=True, extra_hide=SKILL_HIDE)
-sk["row_mobile"] = list_item(22, plus=True, extra_hide=SKILL_HIDE)
-
-
-def skill_points_header(h):
-    icon = img("", [10, 10], "gold", bindings=coll_tex())
-    value = lbl("#du2_pts", ["default", 10], "value", None, "smooth", "left",
-                bindings=[coll_text(), view(strip_prefix("pts;"), "#du2_pts")])
-    row = H(["100%", h], [
-        centered(12, icon), pad(4),
-        c("cap", lbl("ui.dbe.skills.caption.points", ["default", 10], "weak", None, "smooth", "left")), pad(6),
-        c("v", value),
-    ])
-    # fica no host fixo acima da lista (header_list); some quando o slot 11 não é "pts;" (script antigo)
-    return P(["100%", h], [c("row", row)], collection_index=11, clips_children=True,
-             bindings=[coll_text(), view(PTS)])
+# body = "pts;<n>" (cabeçalho); 10 e 11 vêm "" (a linha some como em Missões); sem habilidades, uma linha com o aviso
+# #visible da linha igual ao de Missões, byte a byte (decisão do Coordenador, 10/12)
+sk["row_pc"] = list_item(20, plus=True)
+sk["row_mobile"] = list_item(22, plus=True)
 
 
 def skills_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(sk, m, skill_points_header(14), 14, "du2_skills.row_" + m, [body_label(), pad("100%", 4)])
+    return header_list(sk, m, body_header("pts;", "ui.dbe.skills.caption.points", "skill_points", "gold", 14), 14,
+                       "du2_skills.row_" + m)
 # Sem o atalho "Transformações" embaixo (decisão do usuário, 05/12): a aba lateral (botão 7) já abre a tela. O script
-# ainda manda o botão 10; a lista o esconde (SKILL_HIDE) e nenhum controle o desenha.
+# manda o botão 10 vazio (desde 10/12); a lista o esconde como em Missões.
 
 
 tab_screen(sk, "skills_form", skills_content)
@@ -1494,21 +1494,6 @@ detail_screen(qd, "detail_form", lambda mobile: [
                                           ("ui.dbe.quest.button.restart", "restart")]))])
 
 
-def code_header(prefix, caption_key, icon_color, h, idx=10):
-    """Slot de código "<prefixo><valor>" no topo de uma lista (ícone do iconPatch do slot, legenda fixa, valor).
-    Some inteiro sem o prefixo; a lista esconde o mesmo slot (extra_hide)."""
-    has = has_prefix(prefix)
-    icon = img("", [10, 10], icon_color, bindings=coll_tex())
-    value = lbl("#du2_code", ["default", 10], "value", None, "smooth", "left",
-                bindings=[coll_text(), view(strip_prefix(prefix), "#du2_code")])
-    row = H(["100%", h], [
-        centered(12, icon), pad(4),
-        c("cap", lbl(caption_key, ["default", 10], "weak", None, "smooth", "left")), pad(6),
-        c("v", value),
-    ])
-    return P(["100%", h], [c("row", row)], collection_index=idx, clips_children=True, bindings=[coll_text(), view(has)])
-
-
 # ---- Treino (kH), CONTRATO.md §13: 10 = "mul;x<n>" (cabeçalho fixo, sempre, também em x1), 11 reservado, 12 sombra, 13 concentração,
 # 14 flexões, 15 treino mental. Duas linhas (ação + estado); ícone pelo iconPatch, tingido pelo caminho.
 # Script antigo (sem iconPatch): o ícone sai da chave do texto, como antes.
@@ -1518,14 +1503,13 @@ TRAIN_ICONS = [("ui.dbe.training.button.shadow_dummy", "train_shadow", "cyan"),
                ("ui.dbe.training.button.stop_concentration", "train_stop", "red")]
 TRAIN_TINTS = [("train_shadow", "cyan"), ("train_concentration", "gold"), ("train_physical", "orange"),
                ("train_mental", "purple"), ("train_stop", "red"), ("clock", "soft"), ("lock", "weak")]
-MUL = has_prefix("mul;")
-tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
-tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
+tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS)
+tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS)
 
 
 def training_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(tn, m, code_header("mul;", "ui.dbe.du2.training_mult", "cyan", 14), 14, "du2_training.row_" + m)
+    return header_list(tn, m, body_header("mul;", "ui.dbe.du2.training_mult", "tab_training", "cyan", 14), 14, "du2_training.row_" + m)
 
 
 tab_screen(tn, "training_form", training_content)
@@ -1534,16 +1518,15 @@ tab_screen(tn, "training_form", training_content)
 # ---- Séries das flexões (CONTRATO.md §13.2, título ui.dbe.training_physical.title, aba Treino acesa):
 # 10 = "day;<feitas>/<máx>", 11 reservado, 12-14 = séries 20/30/50, 15 = modo alternativo.
 ph = {"namespace": "du2_physical"}
-DAY_P = has_prefix("day;")
 PHYS_TINTS = [("train_physical", "orange"), ("lock", "weak"), ("clock", "soft"), ("check", "green"),
               ("close", "weak")]
-ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
-ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
+ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS)
+ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS)
 
 
 def physical_list_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(ph, m, code_header("day;", "ui.dbe.du2.series", "orange", 14), 14, "du2_physical.row_" + m)
+    return header_list(ph, m, body_header("day;", "ui.dbe.du2.series", "train_physical", "orange", 14), 14, "du2_physical.row_" + m)
 
 
 tab_screen(ph, "physical_list_form", physical_list_content)
@@ -1766,28 +1749,14 @@ def write(name, data):
 
 # ---- Treino mental (CONTRATO.md §12): lista de réplicas (com abas) e confirmação (sem abas)
 mt = {"namespace": "du2_mental"}
-DAY = has_prefix("day;")
 MENTAL_TINTS = [("lock", "weak"), ("quest_done", "green"), ("train_mental", "purple")]
-mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
-mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
-
-
-def mental_daily_header(h):
-    """Slot 10 "day;n/max" (ícone train_mental do slot): some inteiro sem o prefixo."""
-    icon = img("", [10, 10], "purple", bindings=coll_tex())
-    value = lbl("#du2_day", ["default", 10], "value", None, "smooth", "left",
-                bindings=[coll_text(), view(strip_prefix("day;"), "#du2_day")])
-    row = H(["100%", h], [
-        centered(12, icon), pad(4),
-        c("cap", lbl("ui.dbe.training.mental.daily", ["default", 10], "weak", None, "smooth", "left")), pad(6),
-        c("v", value),
-    ])
-    return P(["100%", h], [c("row", row)], collection_index=10, clips_children=True, bindings=[coll_text(), view(DAY)])
+mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS)
+mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS)
 
 
 def mental_list_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(mt, m, mental_daily_header(14), 14, "du2_mental.row_" + m)
+    return header_list(mt, m, body_header("day;", "ui.dbe.training.mental.daily", "train_mental", "purple", 14), 14, "du2_mental.row_" + m)
 
 
 tab_screen(mt, "mental_list_form", mental_list_content)
