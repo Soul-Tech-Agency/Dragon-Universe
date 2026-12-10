@@ -92,7 +92,7 @@ function noise(x, z, s) {
 }
 const fbm = (x, z, s) => (noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 7) * 0.3 + noise(x * 4.3, z * 4.3, s + 13) * 0.1);
 
-function makeDim(seed) {
+function makeDim(seed, { skipWater = true, getBiome = true } = {}) {
   const vanilla = (x, z) => {
     // limiares pelos quantis do fbm (0,369 = 20%, 0,54 = 60%, 0,605 = 75%, 0,63 = 80%, 0,692 = 90%)
     const v = fbm(x / 700, z / 700, seed);
@@ -136,7 +136,8 @@ function makeDim(seed) {
   const typeAt = (x, y, z) => {
     const g = ground(x, z), b = biomeAt(x, z);
     const wet = b === "minecraft:ocean" || river(x, z);
-    if (wet) return y <= g - 1 ? "minecraft:sand" : y <= 62 ? "minecraft:water" : "minecraft:air";
+    // no fundo, algas (kelp) até perto da superfície em parte das colunas, como no oceano do teste de 10/12
+    if (wet) return y <= g - 1 ? "minecraft:sand" : y === g ? "minecraft:gravel" : y <= 58 && hash(x, z, seed + 333) < 0.3 ? "minecraft:kelp" : y <= 62 ? "minecraft:water" : "minecraft:air";
     if (y < g) return "minecraft:dirt";
     if (y === g) return b === "dbe:dirtstone" ? "dbe:dirtstone" : b === "minecraft:desert" ? "minecraft:sand" : b.startsWith("dbe:") ? "dbe:dirtstone_grass" : "minecraft:grass_block";
     if (tree(x, z)) {
@@ -147,10 +148,14 @@ function makeDim(seed) {
   };
   const block = (x, y, z) => {
     const t = typeAt(x, y, z);
-    return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: t === "minecraft:water", below: () => block(x, y - 1, z) };
+    return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: t === "minecraft:water", isWaterlogged: false, below: () => block(x, y - 1, z), above: () => block(x, y + 1, z) };
   };
+  // skipWater: getTopmostBlock que não devolve a água (o 26.70 deu o fundo do mar sob as algas); sem ele, devolve a água
   const top = (x, z) => {
-    for (let y = ground(x, z) + 8; y > -64; y--) if (typeAt(x, y, z) !== "minecraft:air") return y;
+    for (let y = Math.max(ground(x, z) + 8, 64); y > -64; y--) {
+      const t = typeAt(x, y, z);
+      if (t !== "minecraft:air" && !(skipWater && t === "minecraft:water")) return y;
+    }
   };
   // busca pela seed: o ponto mais próximo do bioma; com boundingSize, só dentro da caixa
   const closest = (from, biome, options) => {
@@ -178,6 +183,7 @@ function makeDim(seed) {
     getTopmostBlock: ({ x, z }) => { const y = top(x, z); return y === undefined ? undefined : block(x, y, z); },
     getBlock: ({ x, y, z }) => block(x, y, z),
     getBlocks: () => ({ getCapacity: () => 0, getBlockLocationIterator: function* () {} }),
+    ...(getBiome ? { getBiome: ({ x, z }) => ({ id: biomeAt(Math.floor(x), Math.floor(z)) }) } : {}),
     getPlayers: () => [],
   };
 }
@@ -206,6 +212,7 @@ async function acceptance(T, key) {
       const plan = { v: 2, spots: {} };
       const drawn = await T.drawOverworld(spec, plan, W.dim);
       if (!drawn) { out.noDraw++; continue; }
+      if (drawn.edge) out.edge = (out.edge ?? 0) + 1;
       let level = await T.chooseOverworldLevel(W.dim, spec, drawn);
       if (level.y !== undefined) { out.first++; continue; }
       const why = (level.reason ?? "?").replace(/\d+/g, "N").replace(/;.*/, "");
@@ -226,7 +233,8 @@ async function acceptance(T, key) {
   out.rate = Math.round((100 * (out.first + out.nearby)) / SEEDS);
   return out;
 }
-const fmt = (r) => r.rate + "% (" + r.first + " na 1ª, " + r.nearby + " em vizinho, " + r.none + " rejeitados, " + r.noDraw + " sem sorteio) motivos: " + JSON.stringify(r.reasons);
+const LANDS = ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:forest", "minecraft:birch_forest", "minecraft:savanna", "minecraft:taiga", "dbe:dirtstone_plains", "dbe:west_forest"];
+const fmt = (r) => r.rate + "% (borda " + (r.edge ?? 0) + ", " + r.first + " na 1ª, " + r.nearby + " em vizinho, " + r.none + " rejeitados, " + r.noDraw + " sem sorteio) motivos: " + JSON.stringify(r.reasons);
 
 const results = [];
 const check = (name, ok, detail) => results.push({ name, ok, detail });
@@ -254,6 +262,33 @@ try {
   quiet();
   for (const [key, r] of Object.entries(rates))
     check("taxa " + key, r.after.rate >= 50 && (!r.before || r.after.rate > r.before.rate), r.after.rate + "%" + (r.before ? " (antes " + r.before.rate + "%)" : ""));
+
+  // ------------------------------------------------------------ oceano com algas e borda do bioma (falha 6 do teste de 10/12)
+  {
+    const spec = now.SPECS.find((s) => s.key === "red_ribbon_tower");
+    // procura um oceano e uma borda planície/deserto num mundo falso
+    const dim = makeDim(1000);
+    let ocean, edge;
+    for (let x = -3000; x <= 3000 && !(ocean && edge); x += 32)
+      for (let z = -3000; z <= 3000 && !(ocean && edge); z += 32) {
+        const b = (dx, dz) => dim.biomeAt(x + dx, z + dz);
+        if (!ocean && [0, 32, 64].every((d) => b(d, 0) === "minecraft:ocean" && b(0, d) === "minecraft:ocean" && b(d, d) === "minecraft:ocean")) ocean = { x, z };
+        if (!edge && b(0, 0) === "minecraft:desert" && b(spec.size.x - 1, 0) === "minecraft:desert" && b(0, spec.size.z - 1) === "minecraft:desert" && b(16, 16) === "minecraft:desert" && [b(-48, 16), b(-40, 16)].every((v) => LANDS.includes(v))) edge = { x: x - 18, z };
+      }
+    const run = async (T, d, at) => { W.dim = d; return T.chooseOverworldLevel(d, spec, at, 0); };
+    const nowOcean = await run(now, makeDim(1000), ocean);
+    const oldOcean = before ? await run(before, makeDim(1000), ocean) : undefined;
+    check("oceano com algas", nowOcean.y === undefined && /water/.test(nowOcean.reason) && (!oldOcean || oldOcean.y !== undefined),
+      "agora: " + (nowOcean.reason ?? "aceito y " + nowOcean.y) + (oldOcean ? "; antes: " + (oldOcean.reason ?? "aceito em y " + oldOcean.y + " (fundo do mar)") : ""));
+    const withWater = await run(now, makeDim(1000, { skipWater: false }), ocean);
+    check("oceano sem algas", withWater.y === undefined && /water/.test(withWater.reason), withWater.reason ?? "aceito");
+    if (edge) {
+      const nowEdge = await run(now, makeDim(1000), edge);
+      const noApi = await run(now, makeDim(1000, { getBiome: false }), edge);
+      check("borda do bioma", nowEdge.y === undefined && /in its biomes/.test(nowEdge.reason) && noApi.y !== undefined,
+        "com getBiome: " + (nowEdge.reason ?? "aceito") + "; sem getBiome (API antiga): " + (noApi.reason ?? "aceito, como antes"));
+    } else check("borda do bioma", false, "nenhuma borda achada no mundo falso");
+  }
 
   // ------------------------------------------------------------ v3: zera none e contadores dos não colocados, placed intacto
   {

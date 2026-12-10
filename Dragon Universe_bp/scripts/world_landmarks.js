@@ -40,6 +40,9 @@ const MAX_TRIES = 5; // placement errors before a spot gives up
 const MAX_REJECTS = 12; // spots drawn again before a landmark gives up
 const SAMPLE_STEP = 8; // blocks between surface samples
 const MAX_WET = 0.1; // share of samples that may be liquid
+// Share of the ground samples (loaded, dim.getBiome) that must be in spec.biomes; spec.biomeShare when set. The seed probes of the
+// draw only choose where to look: a spot on the biome border used to be accepted over the ocean (test of 10/12, Red Ribbon).
+const GROUND_BIOME_SHARE = 0.75;
 const FOUNDATION_DEPTH = 48;
 const SHIFT = 48; // overworld: a spot whose ground fails first tries every position this close (SAMPLE_STEP apart)
 const NEARBY_TRIES = 3; // overworld: then this many draws around it, one per scan (spot.nearby keeps the count)
@@ -571,10 +574,38 @@ async function withPieceArea(dim, spec, spot, piece, y, work) {
 // Same test as the core (aF.isUnavailable in index.js): the block is outside loaded chunks or the world, not a real error.
 const isUnavailable = (error) => /LocationInUnloadedChunk|LocationOutOfWorldBoundaries|unloaded chunk|outside.*(?:world|bound)/i.test(error?.name + ": " + error);
 
+// Water plants and waterlogged blocks: the ground under them is under water (test of 10/12: the Red Ribbon read the sea bed under
+// kelp and seagrass as dry ground and was placed at y=46 with the sea above it).
+const UNDERWATER = /kelp|seagrass|sea_pickle|coral|water/;
+function isWet(block) {
+  try {
+    return !!block && (block.isLiquid || block.isWaterlogged || UNDERWATER.test(block.typeId));
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Surface of a column: { block, wet } (wet: water at or above the ground), or undefined. */
 function surfaceAt(dim, x, z) {
   let block = dim.getTopmostBlock({ x, z });
-  while (block && !block.isLiquid && SOFT.test(block.typeId)) block = block.below();
-  return block;
+  let wet = false;
+  while (block && !block.isLiquid && SOFT.test(block.typeId)) {
+    if (isWet(block)) wet = true;
+    block = block.below();
+  }
+  if (!block) return undefined;
+  // getTopmostBlock may skip the water itself: the block right above the ground tells
+  if (block.isLiquid || isWet(block) || isWet(block.above())) wet = true;
+  return { block, wet };
+}
+
+/** Biome id at a loaded location, or undefined (API without getBiome, or not readable). */
+function biomeIdAt(dim, location) {
+  try {
+    return dim.getBiome?.(location)?.id;
+  } catch (e) {
+    return undefined;
+  }
 }
 
 /** Sample offsets of a spec relative to its spot: every SAMPLE_STEP inside each piece. */
@@ -606,7 +637,7 @@ async function sampleGround(dim, spec, spot, offsets, shift) {
               ground.set(x + "," + z, null); // chunk not readable yet
               continue;
             }
-            ground.set(x + "," + z, block ? { y: block.location.y, wet: block.isLiquid } : { none: true });
+            ground.set(x + "," + z, block ? { y: block.block.location.y, wet: block.wet, biome: biomeIdAt(dim, { x, y: block.block.location.y + 1, z }) } : { none: true });
           }
         }
       } finally {
@@ -620,15 +651,21 @@ async function sampleGround(dim, spec, spot, offsets, shift) {
 /** Verdict of the ground for the spot moved by (ox, oz): { y } or { why, unreadable? }. */
 function groundVerdict(spec, spot, offsets, ground, ox, oz) {
   const heights = [];
-  let wet = 0;
+  let wet = 0, known = 0, inBiomes = 0;
   for (const [i, j] of offsets) {
     const sample = ground.get(spot.x + ox + i + "," + (spot.z + oz + j));
     if (!sample) return { why: "surface not readable", unreadable: true };
     if (sample.none) return { why: "no ground in a column" };
     heights.push(sample.y);
     if (sample.wet) wet++;
+    if (sample.biome !== undefined && spec.biomes) {
+      known++;
+      if (spec.biomes.includes(sample.biome)) inBiomes++;
+    }
   }
   if (wet / heights.length > MAX_WET) return { why: "water on " + Math.round((100 * wet) / heights.length) + "% of the ground (max " + MAX_WET * 100 + "%)" };
+  const need = spec.biomeShare ?? GROUND_BIOME_SHARE;
+  if (spec.biomes && known && inBiomes / known < need) return { why: "only " + Math.round((100 * inBiomes) / known) + "% of the ground in its biomes (min " + Math.round(need * 100) + "%)" };
   const low = Math.min(...heights), high = Math.max(...heights);
   const y = surfaceLevel(spec, heights);
   if (y === undefined) return { why: high - low > spec.maxRange ? "ground uneven by " + (high - low) + " blocks (max " + spec.maxRange + ")" : "top would leave the world" };
