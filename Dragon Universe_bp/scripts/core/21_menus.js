@@ -1238,7 +1238,7 @@ var kH = class extends jZ {
   },
   // Treino mental, confirmação (CONTRATO §12.2): 0 Voltar, 1/2 Começar Memória/Desafio ("" quando não pode), 3 nome com
   // train_mental, 4 melhor tempo, 5 vitórias repetidas hoje, 6 aviso, 7/9 nível de cada dificuldade, 8/10 recompensa da
-  // 1ª vitória com skill_points ("*" no começo se já feita). Body: ui.dbe.training.mental.desc.
+  // 1ª vitória: iconPatch skill_points (a ganhar) ou check (já feita; desde 10/12, no lugar do "*" no texto). Body: ui.dbe.training.mental.desc.
   kHMentalConfirm = class extends jY {
     constructor(sG, sH) {
       super(sG), this.setTitle("ui.dbe.training_mental.confirm.title"), this.setBody({ rawtext: [{ translate: "ui.dbe.training.mental.desc" }] });
@@ -1263,9 +1263,9 @@ var kH = class extends jZ {
       this.addButton(sK.dailyDone + "/" + sL.DAILY_REPEATS, noop); // 5
       this.addButton(sM && sN ? { rawtext: [{ translate: "ui.dbe.training.mental.blocked." + sR }] } : "", noop); // 6
       this.addButton("" + duMemoryLevel(sH), noop); // 7
-      this.addButton({ rawtext: [...(sQ.memory ? [{ text: "*" }] : []), { translate: "ui.dbe.training.mental.reward_memory" }] }, noop, { iconPatch: DU_ICON + "skill_points" }); // 8
+      this.addButton({ rawtext: [{ translate: "ui.dbe.training.mental.reward_memory" }] }, noop, { iconPatch: DU_ICON + (sQ.memory ? "check" : "skill_points") }); // 8
       this.addButton("" + Math.max(1, Math.round(sI.level.currentLevel * sL.CHALLENGE_LEVEL_MULT)), noop); // 9
-      this.addButton({ rawtext: [...(sQ.challenge ? [{ text: "*" }] : []), { translate: "ui.dbe.training.mental.reward_challenge" }] }, noop, { iconPatch: DU_ICON + "skill_points" }); // 10
+      this.addButton({ rawtext: [{ translate: "ui.dbe.training.mental.reward_challenge" }] }, noop, { iconPatch: DU_ICON + (sQ.challenge ? "check" : "skill_points") }); // 10
     }
   },
   kI = class extends jY {

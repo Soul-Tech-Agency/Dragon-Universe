@@ -1776,22 +1776,24 @@ def mental_start_button(idx, h):
 
 
 def mental_card(title_key, start_idx, level_idx, reward_idx):
-    """Cartão de uma dificuldade: nível, recompensa da 1ª vitória (✓ e esmaecida com '*') e Começar."""
+    """Cartão de uma dificuldade: nível, recompensa da 1ª vitória (✓ e esmaecida quando já ganha) e Começar.
+    Estado da recompensa pelo ícone do botão (iconPatch skill_points = a ganhar, check = já ganha), comparado com
+    igualdade na textura (decisão do Coordenador, 10/12: sem subtração em #visible; antes era o prefixo '*')."""
     # todo/done com altura FIXA de 10 (uma linha: ícone 10, texto 10), centrados no s de 22 como na 1.7.21. Com
     # "100%c" e o texto em "default", o 26.70 deu ao stack uma altura maior que a linha (teste de 10/12): o texto
     # subiu e ficou cortado por cima, sob o "1ª vitória". Antes disso, o pad em "100%" dentro do "100%c" era circular
     # ("unsolvable layout rule set for controls: todo, pad, done, pad").
     # o índice fica só no painel s (label e stack_panel não aceitam collection_index); todo/done herdam dele
     reward_on = lbl("#form_button_text", ["fill", 10], "text", None, "smooth", "left", bindings=text_direct())
-    reward_done = lbl("#du2_text", ["fill", 10], "weak", None, "smooth", "left",
-                      bindings=[coll_text(), view(strip_prefix("*"), "#du2_text")])
+    reward_done = lbl("#form_button_text", ["fill", 10], "weak", None, "smooth", "left", bindings=text_direct())
+    tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
     reward = P(["100%", 22], [c("s", P(["100%", 22], [
-        c("todo", H(["100%", 10], [c("ic", P([12, 10], [c("i", tinted_icon([9, 9], [("skill_points", "gold")]))])),
-                                        pad(3, 10), c("t", reward_on)],
-                       bindings=[coll_text(), view(INACTIVE)])),
+        c("todo", H(["100%", 10], [centered(12, img(I + "skill_points", [9, 9], "gold"), h=10), pad(3, 10),
+                                        c("t", reward_on)],
+                       bindings=[tex_b, view(neg(tex_is("check")))])),
         c("done", H(["100%", 10], [centered(12, img(I + "check", [9, 9], "green"), h=10), pad(3, 10),
                                         c("t", reward_done)],
-                       bindings=[coll_text(), view(ACTIVE)])),
+                       bindings=[tex_b, view(tex_is("check"))])),
     ], collection_index=reward_idx, bindings=[coll_text(), view(NONEMPTY)]))], collection_name=COL, clips_children=True)
     return P(["fill", "100%"], [
         bg(T + "panel_row"),

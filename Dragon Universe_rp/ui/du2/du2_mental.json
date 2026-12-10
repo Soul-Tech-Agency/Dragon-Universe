@@ -318,7 +318,7 @@
         ]
        }
       },
-      {"body": {"type": "panel", "size": ["100%", "fill"], "controls": [{"inner@du2_mental.h38": {}}]}}
+      {"body": {"type": "panel", "size": ["100%", "fill"], "controls": [{"inner@du2_mental.h36": {}}]}}
      ]
     }
    }
@@ -345,11 +345,11 @@
         "size": ["100%", 20],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/title_bar", "size": ["100%", "100%"]}},
-         {"row@du2_mental.h39": {}}
+         {"row@du2_mental.h37": {}}
         ]
        }
       },
-      {"body": {"type": "panel", "size": ["100%", "fill"], "controls": [{"inner@du2_mental.h40": {}}]}}
+      {"body": {"type": "panel", "size": ["100%", "fill"], "controls": [{"inner@du2_mental.h38": {}}]}}
      ]
     }
    }
@@ -1153,66 +1153,6 @@
   ]
  },
  "h21": {
-  "type": "image",
-  "texture": "",
-  "size": [9, 9],
-  "color": [0.965, 0.725, 0.263],
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture",
-    "binding_name_override": "#texture"
-   },
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture_file_system",
-    "binding_name_override": "#texture_file_system"
-   },
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(#form_button_texture = 'textures/ui/du2/icons/skill_points')",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h22": {
-  "type": "image",
-  "texture": "",
-  "size": [9, 9],
-  "color": [1.0, 1.0, 1.0],
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture",
-    "binding_name_override": "#texture"
-   },
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture_file_system",
-    "binding_name_override": "#texture_file_system"
-   },
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "((not (#form_button_texture = '')) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_points')))",
-    "target_property_name": "#visible"
-   }
-  ]
- },
- "h23": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 10],
@@ -1220,25 +1160,28 @@
    {
     "binding_type": "collection",
     "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
+    "binding_name": "#form_button_texture"
    },
    {
     "binding_type": "view",
-    "source_property_name": "((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text))",
+    "source_property_name": "(not (#form_button_texture = 'textures/ui/du2/icons/check'))",
     "target_property_name": "#visible"
    }
   ],
   "controls": [
    {
-    "ic": {
+    "cell": {
      "type": "panel",
      "size": [12, 10],
      "controls": [
       {
-       "i": {
-        "type": "panel",
+       "x": {
+        "type": "image",
+        "texture": "textures/ui/du2/icons/skill_points",
         "size": [9, 9],
-        "controls": [{"i_skill_points@du2_mental.h21": {}}, {"i_other@du2_mental.h22": {}}]
+        "color": [0.965, 0.725, 0.263],
+        "anchor_from": "center",
+        "anchor_to": "center"
        }
       }
      ]
@@ -1265,7 +1208,7 @@
    }
   ]
  },
- "h24": {
+ "h22": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 10],
@@ -1273,11 +1216,11 @@
    {
     "binding_type": "collection",
     "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
+    "binding_name": "#form_button_texture"
    },
    {
     "binding_type": "view",
-    "source_property_name": "(not ((('§r' + #form_button_text) - '§r*') = ('§r' + #form_button_text)))",
+    "source_property_name": "(#form_button_texture = 'textures/ui/du2/icons/check')",
     "target_property_name": "#visible"
    }
   ],
@@ -1304,7 +1247,7 @@
    {
     "t": {
      "type": "label",
-     "text": "#du2_text",
+     "text": "#form_button_text",
      "size": ["fill", 10],
      "color": [0.561, 0.627, 0.749],
      "font_type": "smooth",
@@ -1315,18 +1258,13 @@
        "binding_type": "collection",
        "binding_collection_name": "form_buttons",
        "binding_name": "#form_button_text"
-      },
-      {
-       "binding_type": "view",
-       "source_property_name": "(('§r' + #form_button_text) - '*')",
-       "target_property_name": "#du2_text"
       }
      ]
     }
    }
   ]
  },
- "h25": {
+ "h23": {
   "type": "label",
   "text": "#du2_text",
   "size": ["100%", 10],
@@ -1354,7 +1292,7 @@
   "anchor_from": "center",
   "anchor_to": "center"
  },
- "h26": {
+ "h24": {
   "type": "panel",
   "size": ["100%", 10],
   "anchor_from": "center",
@@ -1385,10 +1323,10 @@
      "anchor_to": "center"
     }
    },
-   {"on@du2_mental.h25": {}}
+   {"on@du2_mental.h23": {}}
   ]
  },
- "h27": {
+ "h25": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -1421,14 +1359,14 @@
       },
       {"pad": {"type": "panel", "size": [4, "100%"]}},
       {
-       "t": {"type": "panel", "size": [70, "100%"], "clips_children": true, "controls": [{"l@du2_mental.h26": {}}]}
+       "t": {"type": "panel", "size": [70, "100%"], "clips_children": true, "controls": [{"l@du2_mental.h24": {}}]}
       }
      ]
     }
    }
   ]
  },
- "h28": {
+ "h26": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -1461,14 +1399,14 @@
       },
       {"pad": {"type": "panel", "size": [4, "100%"]}},
       {
-       "t": {"type": "panel", "size": [70, "100%"], "clips_children": true, "controls": [{"l@du2_mental.h26": {}}]}
+       "t": {"type": "panel", "size": [70, "100%"], "clips_children": true, "controls": [{"l@du2_mental.h24": {}}]}
       }
      ]
     }
    }
   ]
  },
- "h29": {
+ "h27": {
   "type": "panel",
   "size": ["100%", "100%"],
   "controls": [
@@ -1501,21 +1439,21 @@
       },
       {"pad": {"type": "panel", "size": [4, "100%"]}},
       {
-       "t": {"type": "panel", "size": [70, "100%"], "clips_children": true, "controls": [{"l@du2_mental.h26": {}}]}
+       "t": {"type": "panel", "size": [70, "100%"], "clips_children": true, "controls": [{"l@du2_mental.h24": {}}]}
       }
      ]
     }
    }
   ]
  },
- "h30@common.button": {
+ "h28@common.button": {
   "size": ["100%", 22],
   "collection_index": 1,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
-  "controls": [{"default@du2_mental.h27": {}}, {"hover@du2_mental.h28": {}}, {"pressed@du2_mental.h29": {}}],
+  "controls": [{"default@du2_mental.h25": {}}, {"hover@du2_mental.h26": {}}, {"pressed@du2_mental.h27": {}}],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
    {
@@ -1530,7 +1468,7 @@
    }
   ]
  },
- "h31": {
+ "h29": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100% - 10px", "100% - 8px"],
@@ -1616,7 +1554,7 @@
           "target_property_name": "#visible"
          }
         ],
-        "controls": [{"todo@du2_mental.h23": {}}, {"done@du2_mental.h24": {}}]
+        "controls": [{"todo@du2_mental.h21": {}}, {"done@du2_mental.h22": {}}]
        }
       }
      ]
@@ -1628,12 +1566,12 @@
      "type": "collection_panel",
      "size": ["100%", 22],
      "collection_name": "form_buttons",
-     "controls": [{"b@du2_mental.h30": {}}]
+     "controls": [{"b@du2_mental.h28": {}}]
     }
    }
   ]
  },
- "h32": {
+ "h30": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 9,
@@ -1673,14 +1611,14 @@
    }
   ]
  },
- "h33@common.button": {
+ "h31@common.button": {
   "size": ["100%", 22],
   "collection_index": 2,
   "$pressed_button_name": "button.form_button_click",
   "default_control": "default",
   "hover_control": "hover",
   "pressed_control": "pressed",
-  "controls": [{"default@du2_mental.h27": {}}, {"hover@du2_mental.h28": {}}, {"pressed@du2_mental.h29": {}}],
+  "controls": [{"default@du2_mental.h25": {}}, {"hover@du2_mental.h26": {}}, {"pressed@du2_mental.h27": {}}],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
    {
@@ -1695,7 +1633,7 @@
    }
   ]
  },
- "h34": {
+ "h32": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100% - 10px", "100% - 8px"],
@@ -1738,7 +1676,7 @@
         "type": "collection_panel",
         "size": ["fill", 10],
         "collection_name": "form_buttons",
-        "controls": [{"s@du2_mental.h32": {}}]
+        "controls": [{"s@du2_mental.h30": {}}]
        }
       }
      ]
@@ -1781,7 +1719,7 @@
           "target_property_name": "#visible"
          }
         ],
-        "controls": [{"todo@du2_mental.h23": {}}, {"done@du2_mental.h24": {}}]
+        "controls": [{"todo@du2_mental.h21": {}}, {"done@du2_mental.h22": {}}]
        }
       }
      ]
@@ -1793,12 +1731,12 @@
      "type": "collection_panel",
      "size": ["100%", 22],
      "collection_name": "form_buttons",
-     "controls": [{"b@du2_mental.h33": {}}]
+     "controls": [{"b@du2_mental.h31": {}}]
     }
    }
   ]
  },
- "h35": {
+ "h33": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 6,
@@ -1838,7 +1776,7 @@
    }
   ]
  },
- "h36": {
+ "h34": {
   "type": "panel",
   "size": ["100%", "100% + 4px"],
   "collection_index": 5,
@@ -1878,7 +1816,7 @@
    }
   ]
  },
- "h37": {
+ "h35": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 12],
@@ -1888,7 +1826,7 @@
      "type": "collection_panel",
      "size": ["fill", 12],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_mental.h35": {}}]
+     "controls": [{"s@du2_mental.h33": {}}]
     }
    },
    {"pad": {"type": "panel", "size": [6, "100%"]}},
@@ -1909,12 +1847,12 @@
      "type": "collection_panel",
      "size": [28, 12],
      "collection_name": "form_buttons",
-     "controls": [{"s@du2_mental.h36": {}}]
+     "controls": [{"s@du2_mental.h34": {}}]
     }
    }
   ]
  },
- "h38": {
+ "h36": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100% - 12px", "100% - 10px"],
@@ -1958,7 +1896,7 @@
         "size": ["fill", "100%"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
-         {"col@du2_mental.h31": {}}
+         {"col@du2_mental.h29": {}}
         ]
        }
       },
@@ -1969,7 +1907,7 @@
         "size": ["fill", "100%"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
-         {"col@du2_mental.h34": {}}
+         {"col@du2_mental.h32": {}}
         ]
        }
       }
@@ -1977,10 +1915,10 @@
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 4]}},
-   {"foot@du2_mental.h37": {}}
+   {"foot@du2_mental.h35": {}}
   ]
  },
- "h39": {
+ "h37": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -2026,7 +1964,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h40": {
+ "h38": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100% - 8px", "100% - 6px"],
@@ -2070,7 +2008,7 @@
         "size": ["fill", "100%"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
-         {"col@du2_mental.h31": {}}
+         {"col@du2_mental.h29": {}}
         ]
        }
       },
@@ -2081,7 +2019,7 @@
         "size": ["fill", "100%"],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
-         {"col@du2_mental.h34": {}}
+         {"col@du2_mental.h32": {}}
         ]
        }
       }
@@ -2089,7 +2027,7 @@
     }
    },
    {"pad": {"type": "panel", "size": ["100%", 4]}},
-   {"foot@du2_mental.h37": {}}
+   {"foot@du2_mental.h35": {}}
   ]
  }
 }
