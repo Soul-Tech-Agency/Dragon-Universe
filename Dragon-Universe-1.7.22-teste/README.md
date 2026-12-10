@@ -4,9 +4,9 @@
 
 | Item | Valor |
 |---|---|
-| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.976.852 bytes, 3272 arquivos): **use este para jogar e testar** |
+| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.977.825 bytes, 3272 arquivos): **use este para jogar e testar** |
 | Arquivo de depuração | `Dragon-Universe-1.7.22-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE` e o log de tempo das viagens (`DU_TRAVEL_TIMING`) ligados. Use **só** nos itens 🐞 do roteiro |
-| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `9de6cc6f…fd91`, depuração `bcf7fbe4…e5f2`) |
+| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `853d8784…3492`, depuração `907d4722…eb84`) |
 | Fonte | branch `integration/1.7.22` |
 | Alvo | Minecraft Bedrock 26.60, PC (Windows) e celular (Android) |
 | Versão dos packs | BP e RP `[1,7,22]`, `min_engine_version` `[1,26,50]`, UUIDs iguais aos da 1.7.11 |
@@ -35,6 +35,7 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
   - não somem por distância nem quando se acalmam;
   - se um sumir sem morrer, volta na próxima visita; se você matar, volta só depois de 30 min de jogo.
   - O chão na frente da porta é nivelado para eles conseguirem nascer, só acrescentando blocos, sem cortar nada.
+- **Corporação Cápsula e Torneio de Artes Marciais voltam a ser gerados.** O lugar aceita uma ponta fora do bioma (85% da área), um ponto recusado é sorteado de novo perto (200 a 600 blocos), e nos mundos antigos o que tinha desistido é sorteado de novo. O que já foi construído não muda de lugar. `/scriptevent dbe:landmarks` mostra o estado de cada um.
 - Mundos antigos: os guardas fora do lugar (como o do topo, da 1.7.20) saem sem drop, e só quando não há ninguém por perto.
 
 **Celular**
@@ -59,7 +60,7 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
 
 ## Como testar sem arriscar mundos
 1. **Faça backup externo** dos mundos importantes. Não teste no mundo principal.
-2. **Mundo salvo: teste sempre numa cópia.** **Não abra numa versão anterior um mundo que já passou pela 1.7.22.**
+2. **Mundo salvo: teste sempre numa cópia.** **Não abra numa versão anterior um mundo que já passou pela 1.7.22**: ela não lê o plano novo dos marcos e pode construir a Cápsula, o Torneio e as outras estruturas de novo em outro lugar.
 3. Ligue o Content Log em Configurações → Criador: **Content Log File** e **Content Log GUI**. **Mande os arquivos `ContentLog*.txt` no fim**: no teste de 07/12 eles não vieram, e muitos itens só dá para confirmar com eles.
 4. Remova o pacote 1.7.21 e instale o **normal** da 1.7.22.
 5. Crie um **mundo novo** com os dois packs (BP e RP) e o experimento **Beta APIs** ligado. Para os itens de neblina presa, guardas e Planeta do Bills, use também uma **cópia** de um mundo da 1.7.20 ou da 1.7.21 (de preferência a do céu rosa).

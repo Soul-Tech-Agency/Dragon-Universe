@@ -1,6 +1,6 @@
 # 1.7.22: roteiro de teste no Minecraft (Sentinela)
 
-Base: integration/1.7.22 @ ed5f9b6 (manifests `[1,7,22]`). Entram nesta versão:
+Base: integration/1.7.22 @ 60db389 (manifests `[1,7,22]`). Entram nesta versão:
 - **Engrenagem:** listas de Habilidades, Treino, Treino físico e Treino mental sem linhas vazias e com cabeçalho fixo; "Treino x1" sempre visível; barras e valores do HUD dos treinos; menus sem o HUD do addon atrás.
 - **Bússola:** a % das viagens com o símbolo "%" e o texto da posição corrigido; o "começou" do Futuro uma vez só; as frases de viagem e das arenas traduzidas.
 - **Aquarela:** névoa do Torneio do Poder fechando em 60 blocos; o despawn do Battle Jacket num grupo próprio; Vegeta Beast com as mechas de trás erguidas (variante 1, escolha de 08/12).
@@ -9,6 +9,7 @@ Base: integration/1.7.22 @ ed5f9b6 (manifests `[1,7,22]`). Entram nesta versão:
   - guardas: o lote abre perto do ponto do guarda, só a morte segura a volta, e há um patamar sob os pontos;
   - guardas de guarnição que não somem por distância;
   - tratamento dos guardas velhos.
+  - Corporação Cápsula e Torneio voltam a achar lugar (bioma 85%, plano v3, re-sorteio perto, diagnóstico em `/scriptevent dbe:landmarks`).
 
 Fica **fora** deste roteiro, sem mudança e esperando decisão do usuário: Trunks SSJ3.
 
@@ -215,6 +216,28 @@ Saiyajin com o cabelo do **Vegeta** no estilo DMZ, transformado em **Beast**. Es
 - [ ] Com capacete ou armadura de cabeça, se usar: diga se as mechas atravessam o capacete.
 - [ ] Controle: o **Vegeta SSJ3** continua igual à 1.7.21 (cabelo curto). O **Trunks Beast** e o **Goku Beast** continuam sem mudança.
 - [ ] 📜 Nenhum erro de geometria (`geometry.du_dmz_vegeta_beast`) no log.
+
+## 12. Cápsula e Torneio voltam a ser gerados (Marco, 5cb9e88)
+Relato de 08/12: a Corporação Cápsula e o Torneio de Artes Marciais não apareciam. Agora o lugar deles aceita uma ponta fora do bioma (85% da área), um marco que tinha desistido é sorteado de novo uma vez, e um ponto rejeitado é sorteado de novo **perto** (200 a 600 blocos), não do outro lado do mapa. Use um operador com o Content Log ligado. Para ir até um ponto: `/tp @s X 200 Z` com voo ou queda lenta. A construção começa quando você chega a ~160 blocos.
+
+**Mundos novos: 3 mundos, cada um com uma seed diferente** (anote as seeds)
+- [ ] Logo depois de criar, rode `/scriptevent dbe:landmarks`. `capsule_corp` e `martial_arts_tournament` aparecem com **X e Z** e "waiting for a player nearby", mais "(biome N% of the probes)" com N ≥ 85. Se aparecer "not planned yet", espere ~1 min e repita.
+- [ ] 📜 No log, uma linha `[Landmarks] capsule_corp: planned at X … Z … (biome N% of the probes)` e outra igual para `martial_arts_tournament`. Copie as duas.
+- [ ] Vá até a Cápsula: 📸 ela fica pronta e inteira, sem afundar na água nem ficar cortada por um morro. Os 3 engenheiros estão no térreo da casa de cúpula. Depois, `dbe:landmarks` mostra "placed".
+- [ ] Vá até o Torneio: 📸 ele fica pronto, com o locutor. Depois, `dbe:landmarks` mostra "placed".
+- [ ] 📜 Se aparecer `spot rejected (N): …; drawing again`, a linha seguinte deve ser `planned at … near the rejected spot` e o novo ponto deve ficar a **no máximo ~600 blocos** do anterior. Anote quantas rejeições houve até "placed".
+- [ ] Resultado por mundo: para cada seed, se a Cápsula e o Torneio foram colocados e quantas rejeições cada um teve. **Nenhum** dos 3 mundos pode terminar com "no usable spot found".
+
+**Mundo antigo onde a Cápsula ou o Torneio desistiu** (cópia de um mundo da 1.7.21 em que `dbe:landmarks` mostrava "no usable spot found")
+- [ ] 📜 Na 1ª carga na 1.7.22, o log mostra `[Landmarks] plan updated to v3; counters reset for: …` com o marco que tinha desistido na lista.
+- [ ] Em ~1 min, `dbe:landmarks` mostra esse marco com X e Z novos (não mais "no usable spot found"). Vá até lá: 📸 ele é colocado.
+- [ ] Feche e reabra o mundo: a linha `plan updated to v3` **não** aparece de novo.
+
+**Controles em mundos antigos**
+- [ ] Mundo da 1.7.21 com a **Cápsula já colocada**: ela continua no mesmo lugar, e `dbe:landmarks` mostra "placed" com as mesmas coordenadas. **Nenhuma segunda Cápsula** aparece no mundo.
+- [ ] Mundo antigo com o **Torneio no modo antigo** (o do mapa, de antes da 1.7.14): `dbe:landmarks` mostra `martial_arts_tournament` como "not used in this world", e nenhum segundo Torneio é construído. A fila do Torneio antigo continua funcionando.
+- [ ] Os outros marcos já colocados (Casa do Piccolo, Casa do Yamcha, Red Ribbon, Base do Freeza, Casa do Guru) continuam "placed" e no lugar.
+- [ ] ⚠️ Não abra na 1.7.21 um mundo que já passou pela 1.7.22: a versão anterior não lê o plano novo e pode construir os marcos de novo em outro lugar (Cápsula e Torneio duplicados).
 
 ## Pendências e limitações
 - Nenhum item foi executado no Minecraft. Só revisão de código e testes automáticos.
