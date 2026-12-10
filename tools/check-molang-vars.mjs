@@ -5,6 +5,7 @@
 // Motivo: variável nunca atribuída vale 0 em silêncio. Foi o caso do Battle Jacket (v.charging_attack sem
 // atribuição apagava a bola de ki; v.is_dashing inexistente deixava o andar ligado no dash).
 // Exceções: variáveis que o próprio motor preenche (ENGINE) e as que outra entidade/script escreve (ALLOW).
+// Também: em client entities com format_version < 1.26.0, cada string de scripts tem { } e ( ) balanceados.
 // Uso: node tools/check-molang-vars.mjs [--verbose]
 import path from "node:path";
 import { RP, Report, isMain, readJson, rel, walk } from "./lib/common.mjs";
@@ -42,6 +43,32 @@ const scan = (texts, reads, writes, where) => {
   }
 };
 
+// Antes do format_version 1.26.0, cada string de "scripts" (initialize, pre_animation, animate, scale) é uma
+// expressão Molang separada: um bloco "{ ... }" quebrado em várias strings é rejeitado ("Unable to find matching
+// closing section symbol") e o client entity inteiro cai (teste 26.70 de 10/12: o bloco da lança copiado do
+// vanilla 1.26.0 derrubou o player). Conta { } e ( ) fora de aspas simples.
+const FMT_JOINS_LINES = [1, 26, 0];
+const olderThan = (v, ref) => {
+  const a = String(v || "0").split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < ref.length; i++) if ((a[i] || 0) !== ref[i]) return (a[i] || 0) < ref[i];
+  return false;
+};
+function unbalanced(expr) {
+  let brace = 0, paren = 0, quoted = false;
+  for (const ch of expr) {
+    if (ch === "'") quoted = !quoted;
+    if (quoted) continue;
+    if (ch === "{") brace++;
+    else if (ch === "}") brace--;
+    else if (ch === "(") paren++;
+    else if (ch === ")") paren--;
+    if (brace < 0 || paren < 0) return "fecha antes de abrir";
+  }
+  if (brace) return `${brace > 0 ? "falta" : "sobra"} ${Math.abs(brace)} "}"`;
+  if (paren) return `${paren > 0 ? "falta" : "sobra"} ${Math.abs(paren)} ")"`;
+  return null;
+}
+
 function index(dir, key) {
   const map = new Map();
   for (const file of walk(path.join(RP, dir), (f) => f.endsWith(".json"))) {
@@ -55,7 +82,7 @@ function index(dir, key) {
 
 export async function run(args = []) {
   const verbose = args.includes("--verbose");
-  const report = new Report("check-molang-vars — variáveis Molang lidas e nunca atribuídas (client entities)");
+  const report = new Report("check-molang-vars — variáveis Molang lidas e nunca atribuídas e expressões de scripts desbalanceadas (client entities)");
   const anims = index("animations", "animations");
   const ctrls = index("animation_controllers", "animation_controllers");
   const rcs = index("render_controllers", "render_controllers");
@@ -68,6 +95,20 @@ export async function run(args = []) {
     if (!d || !d.identifier) continue;
     entities++;
     const id = d.identifier;
+    if (olderThan(data.format_version, FMT_JOINS_LINES)) {
+      const sc = d.scripts || {};
+      const exprs = [];
+      for (const k of ["initialize", "pre_animation"]) for (const t of sc[k] || []) if (typeof t === "string") exprs.push([k, t]);
+      for (const e of sc.animate || []) if (e && typeof e === "object") for (const c of Object.values(e)) exprs.push(["animate", String(c)]);
+      if (sc.scale !== undefined) exprs.push(["scale", String(sc.scale)]);
+      for (const [k, t] of exprs) {
+        const why = unbalanced(t);
+        if (why) {
+          found++;
+          report.error(`Expressão de scripts com { } ou ( ) desbalanceados (format_version ${data.format_version} < 1.26.0: cada string é separada)`, `${rel(file)} [${id}] ${k}: ${why} em "${t.trim().slice(0, 80)}"`);
+        }
+      }
+    }
     const reads = new Map(); // nome -> onde foi lida pela primeira vez
     const writes = new Set();
     const s = d.scripts || {};
@@ -117,7 +158,7 @@ export async function run(args = []) {
     }
     if (verbose) console.log(`${id}: ${reads.size} lidas, ${writes.size} atribuídas, ${missing.length} sem atribuição`);
   }
-  report.summary = `${entities} client entities, ${found} variável(is) sem atribuição`;
+  report.summary = `${entities} client entities, ${found} problema(s)`;
   return report;
 }
 
