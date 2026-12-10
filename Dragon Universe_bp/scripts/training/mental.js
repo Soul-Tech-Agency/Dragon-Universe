@@ -98,9 +98,10 @@ function sendHudValues(title, sent, prefix, values, first = 0) {
     if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text, i === first);
   }
 }
-// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima.
+// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima, e sai do mapa
+// do hv (clearSubtitle), para o reloadTitles do k1 não reenfileirar os nomes do treino depois que ele acabou.
 function clearHudValues(title, prefix, count) {
-  for (let i = 0; i < count; i++) title.setSubtitle(prefix + i, "§r");
+  for (let i = 0; i < count; i++) title.clearSubtitle(prefix + i);
 }
 /** Definições de poder da réplica na Memória: as da 1ª tarefa defeat_enemy do chefe nas missões principais. */
 function memoryDefinitions(bossId) {

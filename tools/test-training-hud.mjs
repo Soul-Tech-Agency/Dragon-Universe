@@ -106,8 +106,11 @@ async function queueRun(extraNames) {
   const hud = method("conc", "updateHud").bind(self);
   const flush = () => new Promise((r) => setImmediate(r));
   for (const k of ["health_bar_value", "ki_bar_value", "zeni_value", ...extraNames]) title.setSubtitle(k, "§r1");
-  const history = []; // [tick, texto do tempo]
-  let maxLag = 0, live = 0, maxLive = 0;
+  // treinos anteriores na mesma sessão: o fim deles (clearHudValues real) tira os nomes do mapa do hv
+  for (const k of ["phys", "ment"]) if (extraNames.some((n) => n.startsWith(k + "_v")))
+    new Function(helpers(SRC[k]) + "return clearHudValues;")()(title, k + "_v", NAMES[k].length);
+  const history = [], history0 = []; // [tick, texto] do tempo (conc_v4) e dos pontos (conc_v0)
+  let maxLag = 0, maxLag0 = 0, live = 0, maxLive = 0, maxMap = 0;
   const START = 100, END = START + 1800;
   for (tick = 1; tick <= END + 400; tick++) {
     for (const w of waiters.splice(0)) if (w.at <= tick) w.r(); else waiters.push(w);
@@ -120,6 +123,9 @@ async function queueRun(extraNames) {
       if (tick === START || tick % 20 === 0 || tick % 37 === 0) hud();
       const v = self.session.hudSent[4];
       if (history.at(-1)?.[1] !== v) history.push([tick, v]);
+      const v0 = self.session.hudSent[0];
+      if (history0.at(-1)?.[1] !== v0) history0.push([tick, v0]);
+      maxMap = Math.max(maxMap, title.currentSubtitlesMap.size);
     }
     if (tick === END) {
       const fn = new Function(helpers(SRC.conc) + "return clearHudValues;")();
@@ -132,14 +138,19 @@ async function queueRun(extraNames) {
     if (tick > START + 40 && tick <= END) { // quanto tempo faz que o valor na tela já foi trocado no script
       const i = history.findIndex(([, v]) => v === display.conc_v4);
       if (i >= 0 && i < history.length - 1) maxLag = Math.max(maxLag, tick - history[i + 1][0]);
+      const j = history0.findIndex(([, v]) => v === display.conc_v0);
+      if (j >= 0 && j < history0.length - 1) maxLag0 = Math.max(maxLag0, tick - history0[j + 1][0]);
     }
   }
   const stuck = Object.keys(title.currentSubtitlesMap ? Object.fromEntries(title.currentSubtitlesMap) : {}).filter((k) => title.currentSubtitlesMap.get(k) !== k + ":" + display[k]);
-  return { maxLag, maxLive, stuck, pendingReloads: waiters.length, cleared: NAMES.conc.every((n) => display[n] === "§r") };
+  const leftover = [...title.currentSubtitlesMap.keys()].filter((k) => /^(conc|phys|ment)_v\d$/.test(k));
+  return { maxLag, maxLag0, maxMap, leftover, maxLive, stuck, pendingReloads: waiters.length, cleared: NAMES.conc.every((n) => display[n] === "§r") };
 }
 for (const [label, extra] of [["jogador novo (vida, ki, zeni + 5)", []], ["já fez flexões e mental (+ phys_v0..2, ment_v0)", [...NAMES.phys, ...NAMES.ment]]]) {
   const r = await queueRun(extra);
-  console.log("--    fila do hv, " + label + ": o tempo da Concentração atrasa até " + r.maxLag + " ticks (" + (r.maxLag / 20).toFixed(2) + " s); reloadTitles vivos ao mesmo tempo: no máximo " + r.maxLive + ", esperando no fim: " + r.pendingReloads);
+  console.log("--    fila do hv, " + label + ": o tempo da Concentração atrasa até " + r.maxLag + " ticks (" + (r.maxLag / 20).toFixed(2) + " s); reloadTitles vivos ao mesmo tempo: no máximo " + r.maxLive + ", esperando no fim: " + r.pendingReloads + "; pontos (não rápido) até " + r.maxLag0 + " ticks; nomes no mapa do hv: até " + r.maxMap);
+  check("fila do hv (" + label + "): durante o treino o mapa do hv tem só vida, ki, zeni e os 5 da Concentração", r.maxMap === 8, String(r.maxMap));
+  check("fila do hv (" + label + "): depois do fim nenhum nome de treino fica no mapa do hv", r.leftover.length === 0, r.leftover.join(" "));
   check("fila do hv (" + label + "): no máximo 1 reloadTitles vivo em 2000 ticks", r.maxLive <= 1 && r.pendingReloads <= 1, r.maxLive + " / " + r.pendingReloads);
   check("fila do hv (" + label + "): nenhum valor preso no fim", r.stuck.length === 0, r.stuck.join(" "));
   check("fila do hv (" + label + "): o fim deixa conc_v0..v4 em §r", r.cleared);

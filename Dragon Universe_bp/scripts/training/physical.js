@@ -47,9 +47,10 @@ function sendHudValues(title, sent, prefix, values, first = 0) {
     if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text, i === first);
   }
 }
-// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima.
+// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima, e sai do mapa
+// do hv (clearSubtitle), para o reloadTitles do k1 não reenfileirar os nomes do treino depois que ele acabou.
 function clearHudValues(title, prefix, count) {
-  for (let i = 0; i < count; i++) title.setSubtitle(prefix + i, "§r");
+  for (let i = 0; i < count; i++) title.clearSubtitle(prefix + i);
 }
 const PUSHUP_MODES = new Set(["pushup", "pushup_down"]);
 const SAVE_KEY = "physical_training";

@@ -237,6 +237,12 @@ var hv = class {
     } else this.subtitlesQueueMap.set(sG, sI);
     this.updateAll();
   }
+  // Manda "nome:§r" (vazio) uma última vez e tira o nome do mapa: o reloadTitles não o reenfileira mais (o preserved
+  // do RP guarda o §r). Para valores que só existem durante algo, como os do HUD de treino.
+  clearSubtitle(sG) {
+    if (!this.currentSubtitlesMap.delete(sG)) return;
+    this.subtitlesQueueMap.set(sG, sG + ":§r"), this.updateAll();
+  }
   setTitle(sG, sH) {
     let sI = sG + ":" + sH;
     this.titlesMap.get(sG) !== sI &&
