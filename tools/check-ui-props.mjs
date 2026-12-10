@@ -8,6 +8,9 @@
 // começa com dígito vira número na expressão, e a subtração ou a comparação dá vazio ou falso (teste da 1.7.19).
 // E falha com tamanho circular: pai com o eixo medido pelos filhos ("100%c") e filho medido pelo pai no mesmo eixo
 // ("100%" ou "fill"). O Minecraft 26.70 recusa ("unsolvable layout rule set for controls", teste de 10/12, du2_mental).
+// E falha com subtração de texto ("(S - 'p') = S") numa expressão com and/or: no teste de 10/12 as únicas listas com
+// esse formato (Habilidades, Treino, Treino físico e mental) mostraram as linhas que deviam sumir; cada subtração vai
+// sozinha num controle (o gerador aninha).
 // Uso: node tools/check-ui-props.mjs [pasta ui ...]   (sem argumentos: Dragon Universe_rp/ui)
 import fs from "node:fs";
 import path from "node:path";
@@ -102,11 +105,22 @@ export async function run(dirs = []) {
     }
     return false;
   };
+  const subInLogic = new Map();
+  const hasSubInLogic = (expr) => {
+    const e = expr.replace(/'[^']*'/g, "''");
+    return /\)\s*-\s*''/.test(e) && /\b(and|or)\b/.test(e);
+  };
   const checkBindings = (node, file, where) => {
     if (!Array.isArray(node.bindings)) return;
     for (const b of node.bindings) {
       const expr = b && typeof b.source_property_name === "string" ? b.source_property_name : null;
       if (!expr) continue;
+      if (hasSubInLogic(expr)) {
+        const id = `${rel(file)}: ${expr}`;
+        const r = subInLogic.get(id) ?? { count: 0, example: where };
+        r.count++;
+        subInLogic.set(id, r);
+      }
       if (hasNestedNot(expr)) {
         const id = `${rel(file)}: ${expr}`;
         const r = nestedNot.get(id) ?? { count: 0, example: where };
@@ -177,6 +191,9 @@ export async function run(dirs = []) {
   }
   for (const [id, { count, example }] of nestedNot) {
     report.error("Expressão com \"not\" dentro de outro \"not\" (o jogo avalia errado; use De Morgan com and)", `${id} — ${count}× (ex.: ${example})`);
+  }
+  for (const [id, { count, example }] of subInLogic) {
+    report.error("Subtração de texto numa expressão com and/or (o jogo avalia errado; uma subtração por controle)", `${id} — ${count}× (ex.: ${example})`);
   }
   for (const [id, { count }] of cycles) {
     report.error("Tamanho circular: filho medido pelo pai num eixo que o pai mede pelos filhos (o jogo recusa: \"unsolvable layout rule set\")", `${id} — ${count}×`);

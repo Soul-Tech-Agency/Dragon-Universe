@@ -158,8 +158,24 @@ def any_of(*terms):
 
 
 def none_of(*terms):
-    """Nenhum dos termos (De Morgan): (not A) and (not B)..., cada termo uma comparação simples ou já negada."""
+    """Nenhum dos termos (De Morgan): (not A) and (not B)..., cada termo uma comparação simples ou já negada.
+    Só igualdades: termo com subtração de texto não entra em and/or (veja split_terms)."""
+    assert not any(is_sub(t) for t in terms), "subtração de texto dentro de and: use split_terms/hide_nest: " + str(terms)
     return "(" + " and ".join(neg(t) for t in terms) + ")"
+
+
+# Subtração de texto ("(S - 'p') = S", prefixo/contém) NUNCA dentro de and/or (teste de 10/12, 26.70): as únicas
+# expressões do RP com esse formato eram a visibilidade da linha de Habilidades, Treino, Treino físico e Treino mental
+# (e o "+" de Habilidades), justamente as 4 listas com linhas vazias à vista (abas 0-9 e slot 11, texto ""). Missões,
+# Conquistas e Ajuda usam a mesma linha só com igualdades no and e escondem certo; a subtração sozinha (rótulos ativo e
+# inativo, cabeçalho pts;/mul;) também funciona. Então cada termo com subtração vai num controle próprio, aninhado.
+def is_sub(term):
+    return "' - '" not in term and (" - '" in term)
+
+
+def split_terms(terms):
+    """(igualdades, subtrações): as igualdades podem ir juntas num none_of; cada subtração vai sozinha."""
+    return [t for t in terms if not is_sub(t)], [t for t in terms if is_sub(t)]
 
 
 def eq(v):
@@ -269,7 +285,16 @@ SKILL_TINTS = [("skill_max", "gold"), ("check", "cyan")]
 # linha de habilidade sem "+": no máximo (ícone skill_max) ou de nível único, só leitura (ícone check, 1.7.20). O
 # contains() cobre o script sem iconPatch (a chave vem no texto do botão).
 NO_PLUS_TERMS = (contains("maximized_skill"), contains("learned_skill"), tex_is("skill_max"), tex_is("check"))
-PLUS = none_of(*NO_PLUS_TERMS)
+
+
+def plus_nest(size, controls):
+    """Painel do "+" visível só quando nenhum NO_PLUS_TERMS vale: as igualdades (ícone) juntas no de fora e cada
+    contains() num painel próprio dentro (subtração não vai em and)."""
+    eqs, subs = split_terms(NO_PLUS_TERMS)
+    tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
+    for t in reversed(subs):
+        controls = [c("k", P(size, controls, bindings=[coll_text(), view(neg(t))]))]
+    return P(size, controls, bindings=[coll_text(), tex_b, view(none_of(*eqs))])
 
 
 ACTIVE = has_prefix("*")
@@ -1180,18 +1205,12 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
             row += [pad(4), centered(16, tinted_icon([16, 16], LOCK_TINTS))]
         if plus:
             # "+" só quando não é NO_PLUS_TERMS (no máximo ou só leitura); no lugar, o ícone skill_max ou check
-            tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
             row += [pad(4), c("plus", P([20, "100%"], [
-                c("b", P([20, h - 6], [c("i", img(I + "plus", [8, 8], "gold"))],
-                         bindings=[coll_text(), tex_b, view(PLUS)])),
+                c("b", plus_nest([20, h - 6], [c("i", img(I + "plus", [8, 8], "gold"))])),
                 c("max", tinted_icon([12, 12], SKILL_TINTS)),
             ]))]
         row += [pad(5)]
         return H(["100%", "100%"], row)
-
-    def plus_visible():
-        tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-        return [coll_text(), tex_b, view(PLUS)]
 
     def face(tex, plus_tex):
         """Face do botão: só fundos. O fundo do "+" fica no mesmo lugar da linha de conteúdo."""
@@ -1199,7 +1218,7 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
         if plus:
             out.append(c("plus_row", H(["100%", "100%"], [
                 c("fill", P(["fill", "100%"])),
-                c("plus", P([20, "100%"], [c("b", P([20, h - 6], [bg(T + plus_tex)], bindings=plus_visible()))])),
+                c("plus", P([20, "100%"], [c("b", plus_nest([20, h - 6], [bg(T + plus_tex)]))])),
                 pad(5),
             ])))
         return out
@@ -1208,9 +1227,17 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
                                              "pressed": face("btn_secondary_pressed", "btn_plus_pressed")},
                          hide_empty=False, anchor_from="top_left", anchor_to="top_left")
     button["controls"].append(c("content", P(["100%", "100%"], [c("row", content())], layer=1)))
-    return P(["100%", h + gap], [c("b@common.button", button)],
-             bindings=[{"binding_type": "collection_details", "binding_collection_name": COL},
-                       coll_text(), view(none_of(*hide))])
+    # igualdades no item (vazio, voltar, atalho): o factory é um stack e fecha o espaço da linha escondida, como em
+    # Missões. Cada termo com subtração (mul;, pts;, day;) num stack próprio dentro, com a linha como único filho:
+    # escondida, o stack fica com altura 0 ("100%c") e o item também.
+    eqs, subs = split_terms(hide)
+    outer = [{"binding_type": "collection_details", "binding_collection_name": COL}, coll_text(), view(none_of(*eqs))]
+    binds = [[coll_text(), view(neg(t))] for t in subs]  # do de fora para o de dentro
+    levels = [outer] + binds
+    item = P(["100%", h + gap], [c("b@common.button", button)], bindings=levels.pop())
+    while levels:
+        item = V(["100%", "100%c"], [c("k", item)], bindings=levels.pop())
+    return item
 
 
 def factory_list(item_ref):
@@ -1268,8 +1295,8 @@ def scroll_area(nsd, name, controls, collection=None):
 def header_list(nsd, m, header, h, row_ref, before=()):
     """Lista no formato de Missões (teste de 07/12): a rolagem SEM collection_name, só com o factory (e o que vier em
     before). O cabeçalho indexado (pts;, mul;, day;) fica fixo em cima, fora da rolagem, num host próprio com
-    collection_name. Com o factory dentro de um stack com collection_name, o jogo criava linhas a mais, sem dados
-    (Habilidades, Treino, Treino físico e Treino mental com linhas vazias)."""
+    collection_name. (Isso NÃO resolveu as linhas vazias do teste de 07/12; a causa era a subtração de texto dentro do
+    and da linha, teste de 10/12: veja is_sub e list_item.)"""
     return [c("col", V(["100%", "100%"], [
         c("head", P(["100%", h], [c("h", header)], collection_name=COL)),
         pad("100%", 2),

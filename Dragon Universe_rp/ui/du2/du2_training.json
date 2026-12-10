@@ -1,8 +1,9 @@
 {
  "namespace": "du2_training",
  "row_pc": {
-  "type": "panel",
-  "size": ["100%", 32],
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": ["100%", "100%c"],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
    {
@@ -12,60 +13,36 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and ((('§r' + #form_button_text) - '§rmul;') = ('§r' + #form_button_text)))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
     "target_property_name": "#visible"
    }
   ],
   "controls": [
    {
-    "b@common.button": {
-     "size": ["100%", 30],
-     "$pressed_button_name": "button.form_button_click",
-     "default_control": "default",
-     "hover_control": "hover",
-     "pressed_control": "pressed",
-     "controls": [
+    "k": {
+     "type": "panel",
+     "size": ["100%", 32],
+     "bindings": [
       {
-       "default": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}}]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
       },
       {
-       "hover": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}}
-        ]
-       }
-      },
-      {
-       "pressed": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {
-          "bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}
-         }
-        ]
-       }
-      },
-      {
-       "content": {"type": "panel", "size": ["100%", "100%"], "layer": 1, "controls": [{"row@du2_training.h12": {}}]}
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - '§rmul;') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
       }
      ],
-     "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
-     "anchor_from": "top_left",
-     "anchor_to": "top_left"
+     "controls": [{"b@du2_training.h13": {}}]
     }
    }
   ]
  },
  "row_mobile": {
-  "type": "panel",
-  "size": ["100%", 34],
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": ["100%", "100%c"],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
    {
@@ -75,53 +52,28 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and ((('§r' + #form_button_text) - '§rmul;') = ('§r' + #form_button_text)))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
     "target_property_name": "#visible"
    }
   ],
   "controls": [
    {
-    "b@common.button": {
-     "size": ["100%", 32],
-     "$pressed_button_name": "button.form_button_click",
-     "default_control": "default",
-     "hover_control": "hover",
-     "pressed_control": "pressed",
-     "controls": [
+    "k": {
+     "type": "panel",
+     "size": ["100%", 34],
+     "bindings": [
       {
-       "default": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}}]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
       },
       {
-       "hover": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}}
-        ]
-       }
-      },
-      {
-       "pressed": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {
-          "bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}
-         }
-        ]
-       }
-      },
-      {
-       "content": {"type": "panel", "size": ["100%", "100%"], "layer": 1, "controls": [{"row@du2_training.h12": {}}]}
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - '§rmul;') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
       }
      ],
-     "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
-     "anchor_from": "top_left",
-     "anchor_to": "top_left"
+     "controls": [{"b@du2_training.h14": {}}]
     }
    }
   ]
@@ -167,7 +119,7 @@
         "size": ["100%", 24],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/title_bar", "size": ["100%", "100%"]}},
-         {"row@du2_training.h13": {}}
+         {"row@du2_training.h15": {}}
         ]
        }
       },
@@ -194,7 +146,7 @@
                  "size": ["100% - 12px", "100% - 10px"],
                  "anchor_from": "center",
                  "anchor_to": "center",
-                 "controls": [{"col@du2_training.h15": {}}]
+                 "controls": [{"col@du2_training.h17": {}}]
                 }
                }
               ]
@@ -249,7 +201,7 @@
         "size": ["100%", 20],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/title_bar", "size": ["100%", "100%"]}},
-         {"row@du2_training.h16": {}}
+         {"row@du2_training.h18": {}}
         ]
        }
       },
@@ -276,7 +228,7 @@
                  "size": ["100% - 8px", "100% - 6px"],
                  "anchor_from": "center",
                  "anchor_to": "center",
-                 "controls": [{"col@du2_training.h17": {}}]
+                 "controls": [{"col@du2_training.h19": {}}]
                 }
                }
               ]
@@ -723,7 +675,79 @@
    {"pad": {"type": "panel", "size": [5, "100%"]}}
   ]
  },
- "h13": {
+ "h13@common.button": {
+  "size": ["100%", 30],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {
+    "default": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}}]
+    }
+   },
+   {
+    "hover": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}}]
+    }
+   },
+   {
+    "pressed": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}}]
+    }
+   },
+   {
+    "content": {"type": "panel", "size": ["100%", "100%"], "layer": 1, "controls": [{"row@du2_training.h12": {}}]}
+   }
+  ],
+  "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left"
+ },
+ "h14@common.button": {
+  "size": ["100%", 32],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {
+    "default": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}}]
+    }
+   },
+   {
+    "hover": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}}]
+    }
+   },
+   {
+    "pressed": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}}]
+    }
+   },
+   {
+    "content": {"type": "panel", "size": ["100%", "100%"], "layer": 1, "controls": [{"row@du2_training.h12": {}}]}
+   }
+  ],
+  "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left"
+ },
+ "h15": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -750,7 +774,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h14": {
+ "h16": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 14],
@@ -825,92 +849,6 @@
    }
   ]
  },
- "h15": {
-  "type": "stack_panel",
-  "orientation": "vertical",
-  "size": ["100%", "100%"],
-  "controls": [
-   {
-    "head": {
-     "type": "collection_panel",
-     "size": ["100%", 14],
-     "collection_name": "form_buttons",
-     "controls": [
-      {
-       "h": {
-        "type": "panel",
-        "size": ["100%", 14],
-        "collection_index": 10,
-        "clips_children": true,
-        "bindings": [
-         {
-          "binding_type": "collection",
-          "binding_collection_name": "form_buttons",
-          "binding_name": "#form_button_text"
-         },
-         {
-          "binding_type": "view",
-          "source_property_name": "(not ((('§r' + #form_button_text) - '§rmul;') = ('§r' + #form_button_text)))",
-          "target_property_name": "#visible"
-         }
-        ],
-        "controls": [{"row@du2_training.h14": {}}]
-       }
-      }
-     ]
-    }
-   },
-   {"pad": {"type": "panel", "size": ["100%", 2]}},
-   {
-    "scroll": {
-     "type": "panel",
-     "size": ["100%", "fill"],
-     "controls": [
-      {
-       "s@common.scrolling_panel": {
-        "anchor_to": "top_left",
-        "anchor_from": "top_left",
-        "size": ["100%", "100%"],
-        "$show_background": false,
-        "$scrolling_content": "du2_training.scroll_pc",
-        "$scroll_size": [4, "100% - 2px"],
-        "$scrolling_pane_size": ["100% - 6px", "100%"],
-        "$scrolling_pane_offset": [0, 0],
-        "$scroll_bar_right_padding_size": [0, 0]
-       }
-      }
-     ]
-    }
-   }
-  ]
- },
- "h16": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", "100%"],
-  "controls": [
-   {"pad": {"type": "panel", "size": [3, "100%"]}},
-   {"logo": {"type": "panel", "size": [20, "100%"], "controls": [{"logo@du2.logo": {}}]}},
-   {"pad": {"type": "panel", "size": [4, "100%"]}},
-   {
-    "title": {
-     "type": "panel",
-     "size": ["fill", "100%"],
-     "clips_children": true,
-     "controls": [{"t@du2.title_label": {}}]
-    }
-   },
-   {"pad": {"type": "panel", "size": [4, "100%"]}},
-   {
-    "close": {
-     "type": "panel",
-     "size": [22, "100%"],
-     "controls": [{"b@du2.close_button": {"size": [22, 20], "anchor_from": "center", "anchor_to": "center"}}]
-    }
-   },
-   {"pad": {"type": "panel", "size": [3, "100%"]}}
-  ]
- },
  "h17": {
   "type": "stack_panel",
   "orientation": "vertical",
@@ -940,7 +878,93 @@
           "target_property_name": "#visible"
          }
         ],
-        "controls": [{"row@du2_training.h14": {}}]
+        "controls": [{"row@du2_training.h16": {}}]
+       }
+      }
+     ]
+    }
+   },
+   {"pad": {"type": "panel", "size": ["100%", 2]}},
+   {
+    "scroll": {
+     "type": "panel",
+     "size": ["100%", "fill"],
+     "controls": [
+      {
+       "s@common.scrolling_panel": {
+        "anchor_to": "top_left",
+        "anchor_from": "top_left",
+        "size": ["100%", "100%"],
+        "$show_background": false,
+        "$scrolling_content": "du2_training.scroll_pc",
+        "$scroll_size": [4, "100% - 2px"],
+        "$scrolling_pane_size": ["100% - 6px", "100%"],
+        "$scrolling_pane_offset": [0, 0],
+        "$scroll_bar_right_padding_size": [0, 0]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h18": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"pad": {"type": "panel", "size": [3, "100%"]}},
+   {"logo": {"type": "panel", "size": [20, "100%"], "controls": [{"logo@du2.logo": {}}]}},
+   {"pad": {"type": "panel", "size": [4, "100%"]}},
+   {
+    "title": {
+     "type": "panel",
+     "size": ["fill", "100%"],
+     "clips_children": true,
+     "controls": [{"t@du2.title_label": {}}]
+    }
+   },
+   {"pad": {"type": "panel", "size": [4, "100%"]}},
+   {
+    "close": {
+     "type": "panel",
+     "size": [22, "100%"],
+     "controls": [{"b@du2.close_button": {"size": [22, 20], "anchor_from": "center", "anchor_to": "center"}}]
+    }
+   },
+   {"pad": {"type": "panel", "size": [3, "100%"]}}
+  ]
+ },
+ "h19": {
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": ["100%", "100%"],
+  "controls": [
+   {
+    "head": {
+     "type": "collection_panel",
+     "size": ["100%", 14],
+     "collection_name": "form_buttons",
+     "controls": [
+      {
+       "h": {
+        "type": "panel",
+        "size": ["100%", 14],
+        "collection_index": 10,
+        "clips_children": true,
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "(not ((('§r' + #form_button_text) - '§rmul;') = ('§r' + #form_button_text)))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [{"row@du2_training.h16": {}}]
        }
       }
      ]

@@ -1,8 +1,9 @@
 {
  "namespace": "du2_skills",
  "row_pc": {
-  "type": "panel",
-  "size": ["100%", 22],
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": ["100%", "100%c"],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
    {
@@ -12,98 +13,36 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and (not (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations')) and ((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text)))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and (not (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations')))",
     "target_property_name": "#visible"
    }
   ],
   "controls": [
    {
-    "b@common.button": {
-     "size": ["100%", 20],
-     "$pressed_button_name": "button.form_button_click",
-     "default_control": "default",
-     "hover_control": "hover",
-     "pressed_control": "pressed",
-     "controls": [
+    "k": {
+     "type": "panel",
+     "size": ["100%", 22],
+     "bindings": [
       {
-       "default": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
-         {
-          "plus_row": {
-           "type": "stack_panel",
-           "orientation": "horizontal",
-           "size": ["100%", "100%"],
-           "controls": [
-            {"fill": {"type": "panel", "size": ["fill", "100%"]}},
-            {"plus": {"type": "panel", "size": [20, "100%"], "controls": [{"b@du2_skills.h1": {}}]}},
-            {"pad": {"type": "panel", "size": [5, "100%"]}}
-           ]
-          }
-         }
-        ]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
       },
       {
-       "hover": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}},
-         {
-          "plus_row": {
-           "type": "stack_panel",
-           "orientation": "horizontal",
-           "size": ["100%", "100%"],
-           "controls": [
-            {"fill": {"type": "panel", "size": ["fill", "100%"]}},
-            {"plus": {"type": "panel", "size": [20, "100%"], "controls": [{"b@du2_skills.h2": {}}]}},
-            {"pad": {"type": "panel", "size": [5, "100%"]}}
-           ]
-          }
-         }
-        ]
-       }
-      },
-      {
-       "pressed": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {
-          "bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}
-         },
-         {
-          "plus_row": {
-           "type": "stack_panel",
-           "orientation": "horizontal",
-           "size": ["100%", "100%"],
-           "controls": [
-            {"fill": {"type": "panel", "size": ["fill", "100%"]}},
-            {"plus": {"type": "panel", "size": [20, "100%"], "controls": [{"b@du2_skills.h3": {}}]}},
-            {"pad": {"type": "panel", "size": [5, "100%"]}}
-           ]
-          }
-         }
-        ]
-       }
-      },
-      {
-       "content": {"type": "panel", "size": ["100%", "100%"], "layer": 1, "controls": [{"row@du2_skills.h10": {}}]}
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
       }
      ],
-     "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
-     "anchor_from": "top_left",
-     "anchor_to": "top_left"
+     "controls": [{"b@du2_skills.h14": {}}]
     }
    }
   ]
  },
  "row_mobile": {
-  "type": "panel",
-  "size": ["100%", 24],
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": ["100%", "100%c"],
   "bindings": [
    {"binding_type": "collection_details", "binding_collection_name": "form_buttons"},
    {
@@ -113,91 +52,28 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and (not (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations')) and ((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text)))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and (not (('§r' + #form_button_text) = '§rui.dbe.skills.button.transformations')))",
     "target_property_name": "#visible"
    }
   ],
   "controls": [
    {
-    "b@common.button": {
-     "size": ["100%", 22],
-     "$pressed_button_name": "button.form_button_click",
-     "default_control": "default",
-     "hover_control": "hover",
-     "pressed_control": "pressed",
-     "controls": [
+    "k": {
+     "type": "panel",
+     "size": ["100%", 24],
+     "bindings": [
       {
-       "default": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
-         {
-          "plus_row": {
-           "type": "stack_panel",
-           "orientation": "horizontal",
-           "size": ["100%", "100%"],
-           "controls": [
-            {"fill": {"type": "panel", "size": ["fill", "100%"]}},
-            {"plus": {"type": "panel", "size": [20, "100%"], "controls": [{"b@du2_skills.h11": {}}]}},
-            {"pad": {"type": "panel", "size": [5, "100%"]}}
-           ]
-          }
-         }
-        ]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
       },
       {
-       "hover": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}},
-         {
-          "plus_row": {
-           "type": "stack_panel",
-           "orientation": "horizontal",
-           "size": ["100%", "100%"],
-           "controls": [
-            {"fill": {"type": "panel", "size": ["fill", "100%"]}},
-            {"plus": {"type": "panel", "size": [20, "100%"], "controls": [{"b@du2_skills.h12": {}}]}},
-            {"pad": {"type": "panel", "size": [5, "100%"]}}
-           ]
-          }
-         }
-        ]
-       }
-      },
-      {
-       "pressed": {
-        "type": "panel",
-        "size": ["100%", "100%"],
-        "controls": [
-         {
-          "bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}
-         },
-         {
-          "plus_row": {
-           "type": "stack_panel",
-           "orientation": "horizontal",
-           "size": ["100%", "100%"],
-           "controls": [
-            {"fill": {"type": "panel", "size": ["fill", "100%"]}},
-            {"plus": {"type": "panel", "size": [20, "100%"], "controls": [{"b@du2_skills.h13": {}}]}},
-            {"pad": {"type": "panel", "size": [5, "100%"]}}
-           ]
-          }
-         }
-        ]
-       }
-      },
-      {
-       "content": {"type": "panel", "size": ["100%", "100%"], "layer": 1, "controls": [{"row@du2_skills.h15": {}}]}
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - '§rpts;') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
       }
      ],
-     "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
-     "anchor_from": "top_left",
-     "anchor_to": "top_left"
+     "controls": [{"b@du2_skills.h23": {}}]
     }
    }
   ]
@@ -255,7 +131,7 @@
         "size": ["100%", 24],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/title_bar", "size": ["100%", "100%"]}},
-         {"row@du2_skills.h16": {}}
+         {"row@du2_skills.h24": {}}
         ]
        }
       },
@@ -282,7 +158,7 @@
                  "size": ["100% - 12px", "100% - 10px"],
                  "anchor_from": "center",
                  "anchor_to": "center",
-                 "controls": [{"col@du2_skills.h18": {}}]
+                 "controls": [{"col@du2_skills.h26": {}}]
                 }
                }
               ]
@@ -349,7 +225,7 @@
         "size": ["100%", 20],
         "controls": [
          {"bg": {"type": "image", "texture": "textures/ui/du2/title_bar", "size": ["100%", "100%"]}},
-         {"row@du2_skills.h19": {}}
+         {"row@du2_skills.h27": {}}
         ]
        }
       },
@@ -376,7 +252,7 @@
                  "size": ["100% - 8px", "100% - 6px"],
                  "anchor_from": "center",
                  "anchor_to": "center",
-                 "controls": [{"col@du2_skills.h20": {}}]
+                 "controls": [{"col@du2_skills.h28": {}}]
                 }
                }
               ]
@@ -403,39 +279,73 @@
     "binding_name": "#form_button_text"
    },
    {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
     "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
     "target_property_name": "#visible"
    }
   ],
-  "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}}]
+  "controls": [
+   {
+    "k": {
+     "type": "panel",
+     "size": [20, 14],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}}]
+    }
+   }
+  ]
  },
  "h2": {
-  "type": "panel",
-  "size": [20, 14],
-  "bindings": [
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"fill": {"type": "panel", "size": ["fill", "100%"]}},
    {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
+    "plus": {
+     "type": "panel",
+     "size": [20, "100%"],
+     "controls": [
+      {
+       "b": {
+        "type": "panel",
+        "size": [20, 14],
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_texture"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [{"k@du2_skills.h1": {}}]
+       }
+      }
+     ]
+    }
    },
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
-    "target_property_name": "#visible"
-   }
-  ],
-  "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}}]
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
  },
  "h3": {
   "type": "panel",
@@ -447,19 +357,153 @@
     "binding_name": "#form_button_text"
    },
    {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
     "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
     "target_property_name": "#visible"
    }
   ],
-  "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}}]
+  "controls": [
+   {
+    "k": {
+     "type": "panel",
+     "size": [20, 14],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}}]
+    }
+   }
+  ]
  },
  "h4": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"fill": {"type": "panel", "size": ["fill", "100%"]}},
+   {
+    "plus": {
+     "type": "panel",
+     "size": [20, "100%"],
+     "controls": [
+      {
+       "b": {
+        "type": "panel",
+        "size": [20, 14],
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_texture"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [{"k@du2_skills.h3": {}}]
+       }
+      }
+     ]
+    }
+   },
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
+ },
+ "h5": {
+  "type": "panel",
+  "size": [20, 14],
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "k": {
+     "type": "panel",
+     "size": [20, 14],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}}]
+    }
+   }
+  ]
+ },
+ "h6": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"fill": {"type": "panel", "size": ["fill", "100%"]}},
+   {
+    "plus": {
+     "type": "panel",
+     "size": [20, "100%"],
+     "controls": [
+      {
+       "b": {
+        "type": "panel",
+        "size": [20, 14],
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_texture"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [{"k@du2_skills.h5": {}}]
+       }
+      }
+     ]
+    }
+   },
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
+ },
+ "h7": {
   "type": "label",
   "text": "#du2_text",
   "size": ["100%", 10],
@@ -487,7 +531,7 @@
   "anchor_from": "left_middle",
   "anchor_to": "left_middle"
  },
- "h5": {
+ "h8": {
   "type": "panel",
   "size": ["100%", 10],
   "anchor_from": "left_middle",
@@ -518,10 +562,10 @@
      "anchor_to": "left_middle"
     }
    },
-   {"on@du2_skills.h4": {}}
+   {"on@du2_skills.h7": {}}
   ]
  },
- "h6": {
+ "h9": {
   "type": "panel",
   "size": [20, 14],
   "bindings": [
@@ -531,23 +575,43 @@
     "binding_name": "#form_button_text"
    },
    {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
     "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
     "target_property_name": "#visible"
    }
   ],
   "controls": [
    {
-    "i": {"type": "image", "texture": "textures/ui/du2/icons/plus", "size": [8, 8], "color": [0.965, 0.725, 0.263]}
+    "k": {
+     "type": "panel",
+     "size": [20, 14],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "i": {
+        "type": "image",
+        "texture": "textures/ui/du2/icons/plus",
+        "size": [8, 8],
+        "color": [0.965, 0.725, 0.263]
+       }
+      }
+     ]
+    }
    }
   ]
  },
- "h7": {
+ "h10": {
   "type": "image",
   "texture": "",
   "size": [12, 12],
@@ -577,7 +641,7 @@
    }
   ]
  },
- "h8": {
+ "h11": {
   "type": "image",
   "texture": "",
   "size": [12, 12],
@@ -607,7 +671,7 @@
    }
   ]
  },
- "h9": {
+ "h12": {
   "type": "image",
   "texture": "",
   "size": [12, 12],
@@ -637,102 +701,116 @@
    }
   ]
  },
- "h10": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", "100%"],
-  "controls": [
-   {"pad": {"type": "panel", "size": [6, "100%"]}},
-   {
-    "t": {"type": "panel", "size": ["fill", "100%"], "clips_children": true, "controls": [{"l@du2_skills.h5": {}}]}
-   },
-   {"pad": {"type": "panel", "size": [4, "100%"]}},
-   {
-    "plus": {
-     "type": "panel",
-     "size": [20, "100%"],
-     "controls": [
-      {"b@du2_skills.h6": {}},
-      {
-       "max": {
-        "type": "panel",
-        "size": [12, 12],
-        "controls": [{"i_skill_max@du2_skills.h7": {}}, {"i_check@du2_skills.h8": {}}, {"i_other@du2_skills.h9": {}}]
-       }
-      }
-     ]
-    }
-   },
-   {"pad": {"type": "panel", "size": [5, "100%"]}}
-  ]
- },
- "h11": {
-  "type": "panel",
-  "size": [20, 16],
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
-    "target_property_name": "#visible"
-   }
-  ],
-  "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}}]
- },
- "h12": {
-  "type": "panel",
-  "size": [20, 16],
-  "bindings": [
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
-   },
-   {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
-    "target_property_name": "#visible"
-   }
-  ],
-  "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}}]
- },
  "h13": {
   "type": "panel",
-  "size": [20, 16],
-  "bindings": [
+  "size": [20, "100%"],
+  "controls": [
    {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_text"
+    "b": {
+     "type": "panel",
+     "size": [20, 14],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_texture"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [{"k@du2_skills.h9": {}}]
+    }
    },
    {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
+    "max": {
+     "type": "panel",
+     "size": [12, 12],
+     "controls": [{"i_skill_max@du2_skills.h10": {}}, {"i_check@du2_skills.h11": {}}, {"i_other@du2_skills.h12": {}}]
+    }
+   }
+  ]
+ },
+ "h14@common.button": {
+  "size": ["100%", 20],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {
+    "default": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [
+      {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
+      {"plus_row@du2_skills.h2": {}}
+     ]
+    }
    },
    {
-    "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
-    "target_property_name": "#visible"
+    "hover": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [
+      {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}},
+      {"plus_row@du2_skills.h4": {}}
+     ]
+    }
+   },
+   {
+    "pressed": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [
+      {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}},
+      {"plus_row@du2_skills.h6": {}}
+     ]
+    }
+   },
+   {
+    "content": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "layer": 1,
+     "controls": [
+      {
+       "row": {
+        "type": "stack_panel",
+        "orientation": "horizontal",
+        "size": ["100%", "100%"],
+        "controls": [
+         {"pad": {"type": "panel", "size": [6, "100%"]}},
+         {
+          "t": {
+           "type": "panel",
+           "size": ["fill", "100%"],
+           "clips_children": true,
+           "controls": [{"l@du2_skills.h8": {}}]
+          }
+         },
+         {"pad": {"type": "panel", "size": [4, "100%"]}},
+         {"plus@du2_skills.h13": {}},
+         {"pad": {"type": "panel", "size": [5, "100%"]}}
+        ]
+       }
+      }
+     ]
+    }
    }
   ],
-  "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}}]
+  "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left"
  },
- "h14": {
+ "h15": {
   "type": "panel",
   "size": [20, 16],
   "bindings": [
@@ -742,52 +820,386 @@
     "binding_name": "#form_button_text"
    },
    {
-    "binding_type": "collection",
-    "binding_collection_name": "form_buttons",
-    "binding_name": "#form_button_texture"
-   },
-   {
     "binding_type": "view",
-    "source_property_name": "(((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text)) and ((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text)) and (not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
     "target_property_name": "#visible"
    }
   ],
   "controls": [
    {
-    "i": {"type": "image", "texture": "textures/ui/du2/icons/plus", "size": [8, 8], "color": [0.965, 0.725, 0.263]}
-   }
-  ]
- },
- "h15": {
-  "type": "stack_panel",
-  "orientation": "horizontal",
-  "size": ["100%", "100%"],
-  "controls": [
-   {"pad": {"type": "panel", "size": [6, "100%"]}},
-   {
-    "t": {"type": "panel", "size": ["fill", "100%"], "clips_children": true, "controls": [{"l@du2_skills.h5": {}}]}
-   },
-   {"pad": {"type": "panel", "size": [4, "100%"]}},
-   {
-    "plus": {
+    "k": {
      "type": "panel",
-     "size": [20, "100%"],
-     "controls": [
-      {"b@du2_skills.h14": {}},
+     "size": [20, 16],
+     "bindings": [
       {
-       "max": {
-        "type": "panel",
-        "size": [12, 12],
-        "controls": [{"i_skill_max@du2_skills.h7": {}}, {"i_check@du2_skills.h8": {}}, {"i_other@du2_skills.h9": {}}]
-       }
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
       }
-     ]
+     ],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus", "size": ["100%", "100%"]}}]
     }
-   },
-   {"pad": {"type": "panel", "size": [5, "100%"]}}
+   }
   ]
  },
  "h16": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"fill": {"type": "panel", "size": ["fill", "100%"]}},
+   {
+    "plus": {
+     "type": "panel",
+     "size": [20, "100%"],
+     "controls": [
+      {
+       "b": {
+        "type": "panel",
+        "size": [20, 16],
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_texture"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [{"k@du2_skills.h15": {}}]
+       }
+      }
+     ]
+    }
+   },
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
+ },
+ "h17": {
+  "type": "panel",
+  "size": [20, 16],
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "k": {
+     "type": "panel",
+     "size": [20, 16],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_hover", "size": ["100%", "100%"]}}]
+    }
+   }
+  ]
+ },
+ "h18": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"fill": {"type": "panel", "size": ["fill", "100%"]}},
+   {
+    "plus": {
+     "type": "panel",
+     "size": [20, "100%"],
+     "controls": [
+      {
+       "b": {
+        "type": "panel",
+        "size": [20, 16],
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_texture"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [{"k@du2_skills.h17": {}}]
+       }
+      }
+     ]
+    }
+   },
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
+ },
+ "h19": {
+  "type": "panel",
+  "size": [20, 16],
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "k": {
+     "type": "panel",
+     "size": [20, 16],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [{"bg": {"type": "image", "texture": "textures/ui/du2/btn_plus_pressed", "size": ["100%", "100%"]}}]
+    }
+   }
+  ]
+ },
+ "h20": {
+  "type": "stack_panel",
+  "orientation": "horizontal",
+  "size": ["100%", "100%"],
+  "controls": [
+   {"fill": {"type": "panel", "size": ["fill", "100%"]}},
+   {
+    "plus": {
+     "type": "panel",
+     "size": [20, "100%"],
+     "controls": [
+      {
+       "b": {
+        "type": "panel",
+        "size": [20, 16],
+        "bindings": [
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_text"
+         },
+         {
+          "binding_type": "collection",
+          "binding_collection_name": "form_buttons",
+          "binding_name": "#form_button_texture"
+         },
+         {
+          "binding_type": "view",
+          "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+          "target_property_name": "#visible"
+         }
+        ],
+        "controls": [{"k@du2_skills.h19": {}}]
+       }
+      }
+     ]
+    }
+   },
+   {"pad": {"type": "panel", "size": [5, "100%"]}}
+  ]
+ },
+ "h21": {
+  "type": "panel",
+  "size": [20, 16],
+  "bindings": [
+   {
+    "binding_type": "collection",
+    "binding_collection_name": "form_buttons",
+    "binding_name": "#form_button_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "((('§r' + #form_button_text) - 'maximized_skill') = ('§r' + #form_button_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "k": {
+     "type": "panel",
+     "size": [20, 16],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((('§r' + #form_button_text) - 'learned_skill') = ('§r' + #form_button_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "i": {
+        "type": "image",
+        "texture": "textures/ui/du2/icons/plus",
+        "size": [8, 8],
+        "color": [0.965, 0.725, 0.263]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "h22": {
+  "type": "panel",
+  "size": [20, "100%"],
+  "controls": [
+   {
+    "b": {
+     "type": "panel",
+     "size": [20, 16],
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_texture"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "((not (#form_button_texture = 'textures/ui/du2/icons/skill_max')) and (not (#form_button_texture = 'textures/ui/du2/icons/check')))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [{"k@du2_skills.h21": {}}]
+    }
+   },
+   {
+    "max": {
+     "type": "panel",
+     "size": [12, 12],
+     "controls": [{"i_skill_max@du2_skills.h10": {}}, {"i_check@du2_skills.h11": {}}, {"i_other@du2_skills.h12": {}}]
+    }
+   }
+  ]
+ },
+ "h23@common.button": {
+  "size": ["100%", 22],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "controls": [
+   {
+    "default": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [
+      {"bg": {"type": "image", "texture": "textures/ui/du2/panel_row", "size": ["100%", "100%"]}},
+      {"plus_row@du2_skills.h16": {}}
+     ]
+    }
+   },
+   {
+    "hover": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [
+      {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_hover", "size": ["100%", "100%"]}},
+      {"plus_row@du2_skills.h18": {}}
+     ]
+    }
+   },
+   {
+    "pressed": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "controls": [
+      {"bg": {"type": "image", "texture": "textures/ui/du2/btn_secondary_pressed", "size": ["100%", "100%"]}},
+      {"plus_row@du2_skills.h20": {}}
+     ]
+    }
+   },
+   {
+    "content": {
+     "type": "panel",
+     "size": ["100%", "100%"],
+     "layer": 1,
+     "controls": [
+      {
+       "row": {
+        "type": "stack_panel",
+        "orientation": "horizontal",
+        "size": ["100%", "100%"],
+        "controls": [
+         {"pad": {"type": "panel", "size": [6, "100%"]}},
+         {
+          "t": {
+           "type": "panel",
+           "size": ["fill", "100%"],
+           "clips_children": true,
+           "controls": [{"l@du2_skills.h8": {}}]
+          }
+         },
+         {"pad": {"type": "panel", "size": [4, "100%"]}},
+         {"plus@du2_skills.h22": {}},
+         {"pad": {"type": "panel", "size": [5, "100%"]}}
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left"
+ },
+ "h24": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -814,7 +1226,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h17": {
+ "h25": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 14],
@@ -889,7 +1301,7 @@
    }
   ]
  },
- "h18": {
+ "h26": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100%", "100%"],
@@ -918,7 +1330,7 @@
           "target_property_name": "#visible"
          }
         ],
-        "controls": [{"row@du2_skills.h17": {}}]
+        "controls": [{"row@du2_skills.h25": {}}]
        }
       }
      ]
@@ -948,7 +1360,7 @@
    }
   ]
  },
- "h19": {
+ "h27": {
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", "100%"],
@@ -975,7 +1387,7 @@
    {"pad": {"type": "panel", "size": [3, "100%"]}}
   ]
  },
- "h20": {
+ "h28": {
   "type": "stack_panel",
   "orientation": "vertical",
   "size": ["100%", "100%"],
@@ -1004,7 +1416,7 @@
           "target_property_name": "#visible"
          }
         ],
-        "controls": [{"row@du2_skills.h17": {}}]
+        "controls": [{"row@du2_skills.h25": {}}]
        }
       }
      ]
