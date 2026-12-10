@@ -79,7 +79,7 @@ async function load(source, name) {
     .replace(/from "\.\/(space_planets|namek_dimension|world_residents)\.js"/g, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/data\/tournaments_data\.js"/, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/core\/scheduler\.js"/, 'from "./fake-misc.mjs"')
-    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
+    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
   fs.writeFileSync(path.join(work, name), text);
   return (await import(href(name))).__t;
 }
@@ -342,6 +342,43 @@ try {
     W.timeouts = 0;
     Math.random = realRandom;
     check("vizinho com timeout", ks.join() === "0,0,0" && kept && counted, "k depois de 3 timeouts: " + ks.join(",") + "; no 4º: k " + spot.nearby?.k);
+  }
+
+  // ------------------------------------------------------------ item b: limites e saia com o chão do lugar
+  {
+    const cap = now.SPECS.find((x) => x.key === "capsule_corp"), mar = now.SPECS.find((x) => x.key === "martial_arts_tournament");
+    const limits = cap.maxRange === 14 && mar.maxRange === 10 && cap.skirt?.width === 8 && mar.skirt === cap.skirt && !cap.followUp && !mar.followUp;
+    check("item b: limites", limits, "Cápsula " + cap.maxRange + ", Torneio " + mar.maxRange + ", saia " + JSON.stringify(cap.skirt) + ", followUp " + (cap.followUp ? "sim" : "não"));
+    // saia ao redor da Cápsula com piso em y=70 sobre chão natural em y=64 (dbe:dirtstone_grass sobre dbe:dirtstone);
+    // uma coluna com água, uma com folha e uma com bloco de jogador (baú) no chão: ficam como estão
+    const blocks = new Map(), K = (x, y, z) => x + "," + y + "," + z;
+    const spot = { x: 0, z: 0, y: 70 };
+    const inside = (x, z) => x >= 0 && x < cap.size.x && z >= 0 && z < cap.size.z;
+    const special = { "-3,10": "minecraft:water", "-3,20": "minecraft:oak_leaves", "-3,30": "minecraft:chest" };
+    const typeAt = (x, y, z) => {
+      const k = K(x, y, z);
+      if (blocks.has(k)) return blocks.get(k);
+      if (inside(x, z)) return y <= 70 ? "minecraft:smooth_stone" : "minecraft:air";
+      if (y === 64 && special[x + "," + z]) return special[x + "," + z];
+      return y > 64 ? "minecraft:air" : y === 64 ? "dbe:dirtstone_grass" : "dbe:dirtstone";
+    };
+    const block = (x, y, z) => { const t = typeAt(x, y, z); return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: /water/.test(t), below: () => block(x, y - 1, z), above: () => block(x, y + 1, z), setType: (n) => blocks.set(K(x, y, z), n) }; };
+    const dim = { getBlock: ({ x, y, z }) => block(x, y, z), getPlayers: () => [] };
+    const job = now.skirtJob(dim, cap, spot);
+    while (!job.next().done);
+    // na linha z = 50, a oeste da Cápsula (x = -1 ... -8): o topo desce de 69 a 62; abaixo de 64 (d >= 7) não há nada a pôr
+    const col = (x, z) => { const out = []; for (let y = 65; y <= 70; y++) out.push(typeAt(x, y, z)); return out; };
+    let ramp = true;
+    for (let d = 1; d <= 8; d++) {
+      const t = 70 - d, c = col(-d, 50);
+      for (let y = 65; y <= 70; y++) {
+        const want = y > t ? "minecraft:air" : y === t ? "dbe:dirtstone_grass" : "dbe:dirtstone";
+        if (c[y - 65] !== want) ramp = false;
+      }
+    }
+    const untouched = ["-3,10", "-3,20", "-3,30"].every((k) => { const [x, z] = k.split(",").map(Number); return [65, 66, 67].every((y) => typeAt(x, y, z) === "minecraft:air"); });
+    const onlyAir = [...blocks.keys()].every((k) => { const [x, y, z] = k.split(",").map(Number); return !inside(x, z) && y > 64; });
+    check("item b: saia", ramp && untouched && onlyAir && blocks.size > 0, "rampa 1 por 1 com o bloco do chão: " + ramp + "; água/folha/baú intactos: " + untouched + "; só ar fora da área: " + onlyAir + " (" + blocks.size + " blocos)");
   }
 
   // ------------------------------------------------------------ v3: zera none e contadores dos não colocados, placed intacto

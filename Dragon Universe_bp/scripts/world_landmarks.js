@@ -106,11 +106,15 @@ const SKIRT_GROUND = /^minecraft:(grass_block|dirt|coarse_dirt|podzol|rooted_dir
 
 /**
  * Slope around a landmark whose bottom layer stands above the ground: up to `width` blocks out, one block lower per block, so the
- * foundation is not a square wall. `top` covers it and `fill` is under it. Saved as spot.skirt = version, like spot.floor.
+ * foundation is not a square wall. `top` covers it and `fill` is under it ("ground": the blocks of the natural ground there). Saved as spot.skirt = version, like spot.floor.
  * Known and accepted: on a house placed before this (follow-up), a hole a player dug inside the skirt below the house level, or
  * low plants they planted there, get covered once, like any natural dip.
  */
 const PICCOLO_SKIRT = { version: 1, width: 4, top: "minecraft:grass_block", fill: "minecraft:dirt" };
+// Capsule and Tournament (1.7.22, item b): ground uneven by up to maxRange (14 / 10, was 10 / 6) is accepted; the low side gets
+// this slope, 8 blocks out, made of the ground of each column. Only on a new placement (no followUp): a Capsule or a
+// Tournament already placed keeps the ground around it as it is.
+const BIG_SKIRT = { version: 1, width: 8, top: "ground", fill: "ground" };
 const YAMCHA_SKIRT = { version: 1, width: 4, top: "minecraft:sand", fill: "minecraft:sandstone" };
 
 /** Floor swap and skirt of a landmark placed before them (spot.floor / spot.skirt older), done once when a player comes near. */
@@ -172,10 +176,10 @@ const SPECS = [
     garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:frieza_soldier", n: 5, at: [23, 1, 23], spread: 4 }] } }, // ground floor, a corner of the yard (off the stage)
   { key: "guru_house", dim: "namek", size: { x: 91, y: 105, z: 91 }, pieces: grid("dbe:landmarks/guru_house_", [64, 27], [64, 27]), maxRange: 12, foundation: "dbe:namek_stone",
     residents: [{ id: "guru", type: "dbe:grand_elder_guru", at: [45.5, 75, 45.5] }] }, // center of the dome, on the carpet
-  { key: "capsule_corp", dim: "overworld", size: { x: 141, y: 42, z: 154 }, pieces: grid("dbe:landmarks/capsule_corp_", [64, 64, 13], [64, 64, 26]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 10, foundation: "minecraft:dirt",
+  { key: "capsule_corp", dim: "overworld", size: { x: 141, y: 42, z: 154 }, pieces: grid("dbe:landmarks/capsule_corp_", [64, 64, 13], [64, 64, 26]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 14, foundation: "minecraft:dirt", skirt: BIG_SKIRT,
     // ground floor of the dome house (capsule_corp_5, oak floor at y=1): new worlds have no engineer since West City left
     residents: [74.5, 76.5, 78.5].map((x, i) => ({ id: "capsule_engineer_" + (i + 1), type: "dbe:capsule_corp_engineer", at: [x, 2, 80.5] })) },
-  { key: "martial_arts_tournament", dim: "overworld", size: { x: 110, y: 21, z: 100 }, pieces: grid("dbe:landmarks/martial_arts_tournament_", [64, 46], [64, 36]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 6, foundation: "minecraft:dirt", enabled: () => martialArtsMode() === "relative", onPlaced: martialArtsPlaced,
+  { key: "martial_arts_tournament", dim: "overworld", size: { x: 110, y: 21, z: 100 }, pieces: grid("dbe:landmarks/martial_arts_tournament_", [64, 46], [64, 36]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 10, foundation: "minecraft:dirt", skirt: BIG_SKIRT, enabled: () => martialArtsMode() === "relative", onPlaced: martialArtsPlaced,
     // the announcer opens the tournament queue; one already placed by an older version (no tag) is adopted
     residents: [{ id: "tournament_announcer", type: "dbe:announcer", at: [38.5, 1, 53.5], adopt: true, onPresent: markAnnouncer }] },
 ];
@@ -871,7 +875,14 @@ function* skirtJob(dim, spec, spot) {
         break;
       }
       if (!ground || g >= t || !SKIRT_GROUND.test(ground.typeId)) continue;
-      for (let k = g + 1; k <= t; k++) dim.getBlock({ x, y: k, z })?.setType(k === t ? top : fill);
+      // "ground": the same blocks as the natural ground of that column (grass or dbe:dirtstone_grass on top, what is under it below)
+      let under;
+      if (fill === "ground") {
+        const b = ground.below();
+        under = b && SKIRT_GROUND.test(b.typeId) ? b.typeId : "minecraft:dirt";
+      }
+      const topType = top === "ground" ? ground.typeId : top, fillType = fill === "ground" ? under : fill;
+      for (let k = g + 1; k <= t; k++) dim.getBlock({ x, y: k, z })?.setType(k === t ? topType : fillType);
     }
     yield;
   }
