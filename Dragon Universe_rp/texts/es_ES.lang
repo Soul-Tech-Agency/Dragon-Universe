@@ -1738,7 +1738,7 @@ ui.dbe.training.concentration.no_tries=§cSin intentos de concentración: espera
 ## Treinos 1.7.20 (Bússola): treino mental
 ui.dbe.training.mental.status=Memoria %s · Desafío %s · Mejor %s
 ui.dbe.training.mental.start=Empezar
-ui.dbe.training.mental.desc=Lucha en tu mente contra la réplica de un jefe que ya venciste. El combate mental no mata.
+ui.dbe.training.mental.desc=Lucha en tu mente contra la réplica de un jefe que ya venciste. El combate mental no mata. Memoria: el jefe con el nivel que tenía en la misión. Desafío: el jefe con tu nivel × 1,1 (crece contigo).
 ui.dbe.training.mental.reward_memory=1 punto de habilidad
 ui.dbe.training.mental.reward_challenge=2 puntos de habilidad + 3 AP
 ui.dbe.training.mental.win_first=§a¡Primera victoria contra la réplica en %s! Se pagó la recompensa.
