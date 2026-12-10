@@ -1808,17 +1808,19 @@ def mental_start_button(idx, h):
 
 def mental_card(title_key, start_idx, level_idx, reward_idx):
     """Cartão de uma dificuldade: nível, recompensa da 1ª vitória (✓ e esmaecida com '*') e Começar."""
-    # o pad tem altura fixa (10, a da célula do ícone): com "100%" dentro do stack "100%c" o tamanho era circular,
-    # e o Minecraft 26.70 recusa ("unsolvable layout rule set for controls: todo, pad, done, pad", teste de 10/12)
+    # todo/done com altura FIXA de 10 (uma linha: ícone 10, texto 10), centrados no s de 22 como na 1.7.21. Com
+    # "100%c" e o texto em "default", o 26.70 deu ao stack uma altura maior que a linha (teste de 10/12): o texto
+    # subiu e ficou cortado por cima, sob o "1ª vitória". Antes disso, o pad em "100%" dentro do "100%c" era circular
+    # ("unsolvable layout rule set for controls: todo, pad, done, pad").
     # o índice fica só no painel s (label e stack_panel não aceitam collection_index); todo/done herdam dele
-    reward_on = lbl("#form_button_text", ["fill", "default"], "text", None, "smooth", "left", bindings=text_direct())
-    reward_done = lbl("#du2_text", ["fill", "default"], "weak", None, "smooth", "left",
+    reward_on = lbl("#form_button_text", ["fill", 10], "text", None, "smooth", "left", bindings=text_direct())
+    reward_done = lbl("#du2_text", ["fill", 10], "weak", None, "smooth", "left",
                       bindings=[coll_text(), view(strip_prefix("*"), "#du2_text")])
     reward = P(["100%", 22], [c("s", P(["100%", 22], [
-        c("todo", H(["100%", "100%c"], [c("ic", P([12, 10], [c("i", tinted_icon([9, 9], [("skill_points", "gold")]))])),
+        c("todo", H(["100%", 10], [c("ic", P([12, 10], [c("i", tinted_icon([9, 9], [("skill_points", "gold")]))])),
                                         pad(3, 10), c("t", reward_on)],
                        bindings=[coll_text(), view(INACTIVE)])),
-        c("done", H(["100%", "100%c"], [centered(12, img(I + "check", [9, 9], "green"), h=10), pad(3, 10),
+        c("done", H(["100%", 10], [centered(12, img(I + "check", [9, 9], "green"), h=10), pad(3, 10),
                                         c("t", reward_done)],
                        bindings=[coll_text(), view(ACTIVE)])),
     ], collection_index=reward_idx, bindings=[coll_text(), view(NONEMPTY)]))], collection_name=COL, clips_children=True)
