@@ -5,8 +5,6 @@
         "$screen_animations": [ "@server_form.screen_exit_animation_pop_wait" ],
         "$background_animations": [ "@server_form.screen_exit_animation_pop_wait" ],
         "$screen_content": "server_form.main_screen_content",
-        "render_only_when_topmost": false,
-        "render_game_behind": true,
         "button_mappings": [
             {
                 "from_button_id": "button.menu_cancel",

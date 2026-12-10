@@ -158,8 +158,24 @@ def any_of(*terms):
 
 
 def none_of(*terms):
-    """Nenhum dos termos (De Morgan): (not A) and (not B)..., cada termo uma comparação simples ou já negada."""
+    """Nenhum dos termos (De Morgan): (not A) and (not B)..., cada termo uma comparação simples ou já negada.
+    Só igualdades: termo com subtração de texto não entra em and/or (veja split_terms)."""
+    assert not any(is_sub(t) for t in terms), "subtração de texto dentro de and: use split_terms/hide_nest: " + str(terms)
     return "(" + " and ".join(neg(t) for t in terms) + ")"
+
+
+# Subtração de texto ("(S - 'p') = S", prefixo/contém) NUNCA dentro de and/or (teste de 10/12, 26.70): as únicas
+# expressões do RP com esse formato eram a visibilidade da linha de Habilidades, Treino, Treino físico e Treino mental
+# (e o "+" de Habilidades), justamente as 4 listas com linhas vazias à vista (abas 0-9 e slot 11, texto ""). Missões,
+# Conquistas e Ajuda usam a mesma linha só com igualdades no and e escondem certo; a subtração sozinha (rótulos ativo e
+# inativo, cabeçalho pts;/mul;) também funciona. Então cada termo com subtração vai num controle próprio, aninhado.
+def is_sub(term):
+    return "' - '" not in term and (" - '" in term)
+
+
+def split_terms(terms):
+    """(igualdades, subtrações): as igualdades podem ir juntas num none_of; cada subtração vai sozinha."""
+    return [t for t in terms if not is_sub(t)], [t for t in terms if is_sub(t)]
 
 
 def eq(v):
@@ -268,8 +284,17 @@ LOCK_TINTS = [("lock", "weak")]
 SKILL_TINTS = [("skill_max", "gold"), ("check", "cyan")]
 # linha de habilidade sem "+": no máximo (ícone skill_max) ou de nível único, só leitura (ícone check, 1.7.20). O
 # contains() cobre o script sem iconPatch (a chave vem no texto do botão).
-NO_PLUS_TERMS = (contains("maximized_skill"), contains("learned_skill"), tex_is("skill_max"), tex_is("check"))
-PLUS = none_of(*NO_PLUS_TERMS)
+NO_PLUS_TERMS = (tex_is("skill_max"), tex_is("check"))  # só igualdade (10/12): o script manda o iconPatch
+
+
+def plus_nest(size, controls):
+    """Painel do "+" visível só quando nenhum NO_PLUS_TERMS vale: as igualdades (ícone) juntas no de fora e cada
+    contains() num painel próprio dentro (subtração não vai em and)."""
+    eqs, subs = split_terms(NO_PLUS_TERMS)
+    tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
+    for t in reversed(subs):
+        controls = [c("k", P(size, controls, bindings=[coll_text(), view(neg(t))]))]
+    return P(size, controls, bindings=[coll_text(), tex_b, view(none_of(*eqs))])
 
 
 ACTIVE = has_prefix("*")
@@ -1180,18 +1205,12 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
             row += [pad(4), centered(16, tinted_icon([16, 16], LOCK_TINTS))]
         if plus:
             # "+" só quando não é NO_PLUS_TERMS (no máximo ou só leitura); no lugar, o ícone skill_max ou check
-            tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
             row += [pad(4), c("plus", P([20, "100%"], [
-                c("b", P([20, h - 6], [c("i", img(I + "plus", [8, 8], "gold"))],
-                         bindings=[coll_text(), tex_b, view(PLUS)])),
+                c("b", plus_nest([20, h - 6], [c("i", img(I + "plus", [8, 8], "gold"))])),
                 c("max", tinted_icon([12, 12], SKILL_TINTS)),
             ]))]
         row += [pad(5)]
         return H(["100%", "100%"], row)
-
-    def plus_visible():
-        tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
-        return [coll_text(), tex_b, view(PLUS)]
 
     def face(tex, plus_tex):
         """Face do botão: só fundos. O fundo do "+" fica no mesmo lugar da linha de conteúdo."""
@@ -1199,7 +1218,7 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
         if plus:
             out.append(c("plus_row", H(["100%", "100%"], [
                 c("fill", P(["fill", "100%"])),
-                c("plus", P([20, "100%"], [c("b", P([20, h - 6], [bg(T + plus_tex)], bindings=plus_visible()))])),
+                c("plus", P([20, "100%"], [c("b", plus_nest([20, h - 6], [bg(T + plus_tex)]))])),
                 pad(5),
             ])))
         return out
@@ -1208,9 +1227,17 @@ def list_item(h, gap=2, icon=False, plus=False, extra_hide=None, lines=1, key_ic
                                              "pressed": face("btn_secondary_pressed", "btn_plus_pressed")},
                          hide_empty=False, anchor_from="top_left", anchor_to="top_left")
     button["controls"].append(c("content", P(["100%", "100%"], [c("row", content())], layer=1)))
-    return P(["100%", h + gap], [c("b@common.button", button)],
-             bindings=[{"binding_type": "collection_details", "binding_collection_name": COL},
-                       coll_text(), view(none_of(*hide))])
+    # igualdades no item (vazio, voltar, atalho): o factory é um stack e fecha o espaço da linha escondida, como em
+    # Missões. Cada termo com subtração (mul;, pts;, day;) num stack próprio dentro, com a linha como único filho:
+    # escondida, o stack fica com altura 0 ("100%c") e o item também.
+    eqs, subs = split_terms(hide)
+    outer = [{"binding_type": "collection_details", "binding_collection_name": COL}, coll_text(), view(none_of(*eqs))]
+    binds = [[coll_text(), view(neg(t))] for t in subs]  # do de fora para o de dentro
+    levels = [outer] + binds
+    item = P(["100%", h + gap], [c("b@common.button", button)], bindings=levels.pop())
+    while levels:
+        item = V(["100%", "100%c"], [c("k", item)], bindings=levels.pop())
+    return item
 
 
 def factory_list(item_ref):
@@ -1265,13 +1292,26 @@ def scroll_area(nsd, name, controls, collection=None):
     return c("s@common.scrolling_panel", scroll(nsd["namespace"] + "." + name))
 
 
+def body_header(prefix, caption_key, icon, icon_color, h):
+    """Cabeçalho fixo lido do body ("<prefixo><valor>", decisão do Coordenador de 10/12): ícone e legenda fixos e o
+    valor por subtração com o trecho PRESENTE (mostrar texto, que funciona). Sem #visible: nada de subtração para
+    esconder. O slot de botão que levava o código vem "" e a linha some pela igualdade, como em Missões."""
+    value = lbl("#du2_code", ["default", 10], "value", None, "smooth", "left",
+                bindings=[{"binding_name": "#form_text"},
+                          view(f"(('§r' + #form_text) - '§r{prefix}')", "#du2_code")])
+    return H(["100%", h], [
+        centered(12, img(I + icon, [10, 10], icon_color)), pad(4),
+        c("cap", lbl(caption_key, ["default", 10], "weak", None, "smooth", "left")), pad(6),
+        c("v", value),
+    ], clips_children=True)
+
+
 def header_list(nsd, m, header, h, row_ref, before=()):
     """Lista no formato de Missões (teste de 07/12): a rolagem SEM collection_name, só com o factory (e o que vier em
     before). O cabeçalho indexado (pts;, mul;, day;) fica fixo em cima, fora da rolagem, num host próprio com
-    collection_name. Com o factory dentro de um stack com collection_name, o jogo criava linhas a mais, sem dados
-    (Habilidades, Treino, Treino físico e Treino mental com linhas vazias)."""
+    collection_name. Desde o teste de 10/12 o cabeçalho vem do body (body_header) e as linhas só usam igualdade.)"""
     return [c("col", V(["100%", "100%"], [
-        c("head", P(["100%", h], [c("h", header)], collection_name=COL)),
+        c("head", P(["100%", h], [c("h", header)])),
         pad("100%", 2),
         c("scroll", P(["100%", "fill"], [scroll_area(nsd, "scroll_" + m, [
             *before, c("list", factory_list(row_ref))])])),
@@ -1281,31 +1321,18 @@ def header_list(nsd, m, header, h, row_ref, before=()):
 # ---- Habilidades (kD): 10 = Transformações (não desenhado desde a 1.7.21); 11 = pontos "pts;<n>" (ícone skill_points); 12+ = habilidades
 # (CONTRATO.md §10.5). Script antigo: pontos no body e habilidades a partir do 11.
 sk = {"namespace": "du2_skills"}
-PTS = has_prefix("pts;")
-SKILL_HIDE = (eq("ui.dbe.skills.button.transformations"), PTS)
-sk["row_pc"] = list_item(20, plus=True, extra_hide=SKILL_HIDE)
-sk["row_mobile"] = list_item(22, plus=True, extra_hide=SKILL_HIDE)
-
-
-def skill_points_header(h):
-    icon = img("", [10, 10], "gold", bindings=coll_tex())
-    value = lbl("#du2_pts", ["default", 10], "value", None, "smooth", "left",
-                bindings=[coll_text(), view(strip_prefix("pts;"), "#du2_pts")])
-    row = H(["100%", h], [
-        centered(12, icon), pad(4),
-        c("cap", lbl("ui.dbe.skills.caption.points", ["default", 10], "weak", None, "smooth", "left")), pad(6),
-        c("v", value),
-    ])
-    # fica no host fixo acima da lista (header_list); some quando o slot 11 não é "pts;" (script antigo)
-    return P(["100%", h], [c("row", row)], collection_index=11, clips_children=True,
-             bindings=[coll_text(), view(PTS)])
+# body = "pts;<n>" (cabeçalho); 10 e 11 vêm "" (a linha some como em Missões); sem habilidades, uma linha com o aviso
+# #visible da linha igual ao de Missões, byte a byte (decisão do Coordenador, 10/12)
+sk["row_pc"] = list_item(20, plus=True)
+sk["row_mobile"] = list_item(22, plus=True)
 
 
 def skills_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(sk, m, skill_points_header(14), 14, "du2_skills.row_" + m, [body_label(), pad("100%", 4)])
+    return header_list(sk, m, body_header("pts;", "ui.dbe.skills.caption.points", "skill_points", "gold", 14), 14,
+                       "du2_skills.row_" + m)
 # Sem o atalho "Transformações" embaixo (decisão do usuário, 05/12): a aba lateral (botão 7) já abre a tela. O script
-# ainda manda o botão 10; a lista o esconde (SKILL_HIDE) e nenhum controle o desenha.
+# manda o botão 10 vazio (desde 10/12); a lista o esconde como em Missões.
 
 
 tab_screen(sk, "skills_form", skills_content)
@@ -1467,21 +1494,6 @@ detail_screen(qd, "detail_form", lambda mobile: [
                                           ("ui.dbe.quest.button.restart", "restart")]))])
 
 
-def code_header(prefix, caption_key, icon_color, h, idx=10):
-    """Slot de código "<prefixo><valor>" no topo de uma lista (ícone do iconPatch do slot, legenda fixa, valor).
-    Some inteiro sem o prefixo; a lista esconde o mesmo slot (extra_hide)."""
-    has = has_prefix(prefix)
-    icon = img("", [10, 10], icon_color, bindings=coll_tex())
-    value = lbl("#du2_code", ["default", 10], "value", None, "smooth", "left",
-                bindings=[coll_text(), view(strip_prefix(prefix), "#du2_code")])
-    row = H(["100%", h], [
-        centered(12, icon), pad(4),
-        c("cap", lbl(caption_key, ["default", 10], "weak", None, "smooth", "left")), pad(6),
-        c("v", value),
-    ])
-    return P(["100%", h], [c("row", row)], collection_index=idx, clips_children=True, bindings=[coll_text(), view(has)])
-
-
 # ---- Treino (kH), CONTRATO.md §13: 10 = "mul;x<n>" (cabeçalho fixo, sempre, também em x1), 11 reservado, 12 sombra, 13 concentração,
 # 14 flexões, 15 treino mental. Duas linhas (ação + estado); ícone pelo iconPatch, tingido pelo caminho.
 # Script antigo (sem iconPatch): o ícone sai da chave do texto, como antes.
@@ -1491,14 +1503,13 @@ TRAIN_ICONS = [("ui.dbe.training.button.shadow_dummy", "train_shadow", "cyan"),
                ("ui.dbe.training.button.stop_concentration", "train_stop", "red")]
 TRAIN_TINTS = [("train_shadow", "cyan"), ("train_concentration", "gold"), ("train_physical", "orange"),
                ("train_mental", "purple"), ("train_stop", "red"), ("clock", "soft"), ("lock", "weak")]
-MUL = has_prefix("mul;")
-tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
-tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS, extra_hide=(MUL,))
+tn["row_pc"] = list_item(30, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS)
+tn["row_mobile"] = list_item(32, lines=2, key_icons=TRAIN_ICONS, tints=TRAIN_TINTS)
 
 
 def training_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(tn, m, code_header("mul;", "ui.dbe.du2.training_mult", "cyan", 14), 14, "du2_training.row_" + m)
+    return header_list(tn, m, body_header("mul;", "ui.dbe.du2.training_mult", "tab_training", "cyan", 14), 14, "du2_training.row_" + m)
 
 
 tab_screen(tn, "training_form", training_content)
@@ -1507,16 +1518,15 @@ tab_screen(tn, "training_form", training_content)
 # ---- Séries das flexões (CONTRATO.md §13.2, título ui.dbe.training_physical.title, aba Treino acesa):
 # 10 = "day;<feitas>/<máx>", 11 reservado, 12-14 = séries 20/30/50, 15 = modo alternativo.
 ph = {"namespace": "du2_physical"}
-DAY_P = has_prefix("day;")
 PHYS_TINTS = [("train_physical", "orange"), ("lock", "weak"), ("clock", "soft"), ("check", "green"),
               ("close", "weak")]
-ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
-ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS, extra_hide=(DAY_P,))
+ph["row_pc"] = list_item(30, lines=2, tints=PHYS_TINTS)
+ph["row_mobile"] = list_item(32, lines=2, tints=PHYS_TINTS)
 
 
 def physical_list_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(ph, m, code_header("day;", "ui.dbe.du2.series", "orange", 14), 14, "du2_physical.row_" + m)
+    return header_list(ph, m, body_header("day;", "ui.dbe.du2.series", "train_physical", "orange", 14), 14, "du2_physical.row_" + m)
 
 
 tab_screen(ph, "physical_list_form", physical_list_content)
@@ -1739,28 +1749,14 @@ def write(name, data):
 
 # ---- Treino mental (CONTRATO.md §12): lista de réplicas (com abas) e confirmação (sem abas)
 mt = {"namespace": "du2_mental"}
-DAY = has_prefix("day;")
 MENTAL_TINTS = [("lock", "weak"), ("quest_done", "green"), ("train_mental", "purple")]
-mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
-mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS, extra_hide=(DAY,))
-
-
-def mental_daily_header(h):
-    """Slot 10 "day;n/max" (ícone train_mental do slot): some inteiro sem o prefixo."""
-    icon = img("", [10, 10], "purple", bindings=coll_tex())
-    value = lbl("#du2_day", ["default", 10], "value", None, "smooth", "left",
-                bindings=[coll_text(), view(strip_prefix("day;"), "#du2_day")])
-    row = H(["100%", h], [
-        centered(12, icon), pad(4),
-        c("cap", lbl("ui.dbe.training.mental.daily", ["default", 10], "weak", None, "smooth", "left")), pad(6),
-        c("v", value),
-    ])
-    return P(["100%", h], [c("row", row)], collection_index=10, clips_children=True, bindings=[coll_text(), view(DAY)])
+mt["row_pc"] = list_item(30, lines=2, tints=MENTAL_TINTS)
+mt["row_mobile"] = list_item(32, lines=2, tints=MENTAL_TINTS)
 
 
 def mental_list_content(mobile):
     m = "mobile" if mobile else "pc"
-    return header_list(mt, m, mental_daily_header(14), 14, "du2_mental.row_" + m)
+    return header_list(mt, m, body_header("day;", "ui.dbe.training.mental.daily", "train_mental", "purple", 14), 14, "du2_mental.row_" + m)
 
 
 tab_screen(mt, "mental_list_form", mental_list_content)
@@ -1780,20 +1776,24 @@ def mental_start_button(idx, h):
 
 
 def mental_card(title_key, start_idx, level_idx, reward_idx):
-    """Cartão de uma dificuldade: nível, recompensa da 1ª vitória (✓ e esmaecida com '*') e Começar."""
-    # o pad tem altura fixa (10, a da célula do ícone): com "100%" dentro do stack "100%c" o tamanho era circular,
-    # e o Minecraft 26.70 recusa ("unsolvable layout rule set for controls: todo, pad, done, pad", teste de 10/12)
+    """Cartão de uma dificuldade: nível, recompensa da 1ª vitória (✓ e esmaecida quando já ganha) e Começar.
+    Estado da recompensa pelo ícone do botão (iconPatch skill_points = a ganhar, check = já ganha), comparado com
+    igualdade na textura (decisão do Coordenador, 10/12: sem subtração em #visible; antes era o prefixo '*')."""
+    # todo/done com altura FIXA de 10 (uma linha: ícone 10, texto 10), centrados no s de 22 como na 1.7.21. Com
+    # "100%c" e o texto em "default", o 26.70 deu ao stack uma altura maior que a linha (teste de 10/12): o texto
+    # subiu e ficou cortado por cima, sob o "1ª vitória". Antes disso, o pad em "100%" dentro do "100%c" era circular
+    # ("unsolvable layout rule set for controls: todo, pad, done, pad").
     # o índice fica só no painel s (label e stack_panel não aceitam collection_index); todo/done herdam dele
-    reward_on = lbl("#form_button_text", ["fill", "default"], "text", None, "smooth", "left", bindings=text_direct())
-    reward_done = lbl("#du2_text", ["fill", "default"], "weak", None, "smooth", "left",
-                      bindings=[coll_text(), view(strip_prefix("*"), "#du2_text")])
+    reward_on = lbl("#form_button_text", ["fill", 10], "text", None, "smooth", "left", bindings=text_direct())
+    reward_done = lbl("#form_button_text", ["fill", 10], "weak", None, "smooth", "left", bindings=text_direct())
+    tex_b = {"binding_type": "collection", "binding_collection_name": COL, "binding_name": "#form_button_texture"}
     reward = P(["100%", 22], [c("s", P(["100%", 22], [
-        c("todo", H(["100%", "100%c"], [c("ic", P([12, 10], [c("i", tinted_icon([9, 9], [("skill_points", "gold")]))])),
-                                        pad(3, 10), c("t", reward_on)],
-                       bindings=[coll_text(), view(INACTIVE)])),
-        c("done", H(["100%", "100%c"], [centered(12, img(I + "check", [9, 9], "green"), h=10), pad(3, 10),
+        c("todo", H(["100%", 10], [centered(12, img(I + "skill_points", [9, 9], "gold"), h=10), pad(3, 10),
+                                        c("t", reward_on)],
+                       bindings=[tex_b, view(neg(tex_is("check")))])),
+        c("done", H(["100%", 10], [centered(12, img(I + "check", [9, 9], "green"), h=10), pad(3, 10),
                                         c("t", reward_done)],
-                       bindings=[coll_text(), view(ACTIVE)])),
+                       bindings=[tex_b, view(tex_is("check"))])),
     ], collection_index=reward_idx, bindings=[coll_text(), view(NONEMPTY)]))], collection_name=COL, clips_children=True)
     return P(["fill", "100%"], [
         bg(T + "panel_row"),
@@ -1810,8 +1810,12 @@ def mental_card(title_key, start_idx, level_idx, reward_idx):
             c("reward", reward),
             c("fill", P(["100%", "fill"])),
             c("start", mental_start_button(start_idx, 22)),
-        ], anchor_from="center", anchor_to="center")),
+        ], anchor_from="center", anchor_to="center", layer=1)),
     ])
+    # col na camada 1, acima do fundo panel_row (mesma camada antes). Nos testes de 07/12 (treinomental-4) e 10/12
+    # (treinomental.png), com os DOIS Começar vazios (réplica já vencida hoje), os rótulos fixos do cartão (título,
+    # "Nível", "1ª vitória") sumiam, mas o espaço e os valores ficavam. Hipótese: texto e fundo na mesma camada, e a
+    # ordem de desenho muda quando o botão some. Igual ao conteúdo das linhas (list_item, layer 1).
 
 
 def mental_confirm(mobile):
@@ -1828,7 +1832,13 @@ def mental_confirm(mobile):
             pad(4), c("v", slot(4, [30, 14], "value", align="right", anchor="right_middle")),
         ])),
     ])
-    desc = P(["100%", 20], [c("l", lbl("#form_text", ["100%", "default"], "desc", None, "smooth", "left",
+    # descrição com 4 linhas (40): o texto de ui.dbe.training.mental.desc passou de ~93 para ~195 caracteres (Memória x
+    # Desafio, 33012f0) e cortava na 2ª linha. Os cartões ("fill") encolhem. Conta (altura fixa fora dos cartões: 14+2+40
+    # +gap+gap+12; cartão mínimo 93 = 85 de conteúdo + 8): PC cabe com moldura >= 203 (tela >= 211; 1280x720 escala 3 dá
+    # 240); celular, com gap 2, cabe com moldura >= 191 (tela >= 197). O body desta tela continua sendo a descrição
+    # (setBody da confirmação); os "day;"/"pts;"/"mul;" vão só no body das listas.
+    gap = 2 if mobile else 4
+    desc = P(["100%", 40], [c("l", lbl("#form_text", ["100%", "default"], "desc", None, "smooth", "left",
                                        anchor_from="top_left", anchor_to="top_left"))], clips_children=True)
     foot = H(["100%", 12], [
         c("warn", slot(6, ["fill", 12], "red")),
@@ -1837,13 +1847,13 @@ def mental_confirm(mobile):
         pad(4), c("dv", slot(5, [28, 12], "value", align="right", anchor="right_middle")),
     ])
     body = [c("inner", V([f"100% - {inset}px", f"100% - {inset - 2}px"], [
-        c("head", head), pad("100%", 2), c("desc", desc), pad("100%", 4),
+        c("head", head), pad("100%", 2), c("desc", desc), pad("100%", gap),
         c("cards", H(["100%", "fill"], [
             c("memory", mental_card("ui.dbe.training.mental.memory", 1, 7, 8)),
             pad(6),
             c("challenge", mental_card("ui.dbe.training.mental.challenge", 2, 9, 10)),
         ])),
-        pad("100%", 4), c("foot", foot),
+        pad("100%", gap), c("foot", foot),
     ], anchor_from="center", anchor_to="center"))]
     size, mx = (["100% - 8px", "100% - 8px"], [400, 240]) if not mobile else (["100% - 6px", "100% - 6px"], [480, 270])
     return frame(size, mx, th_, [], 22 if mobile else 18, body, left=back_button(24, th_ - 4 if th_ >= 24 else th_))
@@ -1858,7 +1868,7 @@ mt["mental_confirm_form@du2.root"] = {"controls": [
 
 
 # ---- HUD: painel de treino (CONTRATO.md §11). Canal e tokens: §11 (título com valores terminados em ';',
-# números no subtítulo único "train_vals:"). Visual: mapa da Aquarela (planos/TREINOS_TEXTURAS.md).
+# números em um subtítulo por valor, "<modo>_v<n>:" desde 10/12). Visual: mapa da Aquarela (planos/TREINOS_TEXTURAS.md).
 th = {"namespace": "du2_training_hud"}
 HUD_W = 136
 C["orb_black"] = hexc("#242424")  # mesmo preto do orbe no mundo (hK em index.js)
@@ -1897,19 +1907,24 @@ def hud_bar_row(icon, icol, cap_key, key, on_tex):
     ])
 
 
-def hud_values(rows, w_caps, w_vals, token_vals=None):
-    """Ícone fixo + legenda traduzida por linha e, à direita, as linhas do subtítulo train_vals.
-    token_vals: {linha: [(token, chave de lang)]} = valor traduzido pelo JSON na linha, escolhido por token do
-    título (o train_vals chega cru e não traduz código; a linha correspondente do train_vals vem vazia)."""
+def hud_values(rows, w_caps, w_vals, channel, token_vals=None):
+    """Ícone fixo + legenda traduzida por linha e, à direita, um valor por linha, cada um no seu subtítulo
+    "<channel>_v<linha>:" (CONTRATO §11.3, 10/12). Antes era um subtítulo só, "train_vals:", com as linhas separadas
+    por quebra e 5 cópias do mesmo $update_string no arquivo: o template lê o valor pelo NOME do painel filho
+    (source_control_name = $update_string), e com nomes repetidos um rótulo lia o de outro cartão (o HUD mental
+    mostrou "0/20" e "0/3" das flexões, teste de 10/12). Agora cada $update_string aparece uma vez só, como nas barras
+    de vida e ki. token_vals: {linha: [(token, chave de lang)]} = valor traduzido pelo JSON, escolhido por token do
+    título; essa linha não tem subtítulo."""
     icons = [c(f"i{k}", P([12, 10], [c("x", img(I + ic, [9, 9], col))])) for k, (ic, col, _) in enumerate(rows)]
     caps = [c(f"c{k}", hud_lbl(key, ["100%", 10], "weak")) for k, (_, _, key) in enumerate(rows)]
-    vals = c("v@templates.preserved_title_display", {
-        "$update_string": "train_vals:", "size": ["100%", "default"], "color": C["value"], "font_type": "default",
-        "text_alignment": "right", "shadow": True, "anchor_from": "top_right", "anchor_to": "top_right"})
+    vals = [c(f"v{k}@templates.preserved_title_display", {
+        "$update_string": f"{channel}_v{k}:", "size": ["100%", 10], "color": C["value"], "font_type": "default",
+        "text_alignment": "right", "shadow": True, "anchor_from": "top_right", "anchor_to": "top_right",
+        "offset": [0, 10 * k]}) for k in range(len(rows)) if k not in (token_vals or {})]
     return H([12 + w_caps + w_vals, 10 * len(rows)], [
         c("icons", V([12, "100%"], icons)),
         c("caps", V([w_caps, "100%"], caps)),
-        c("vals", P([w_vals, "100%"], [vals] + [
+        c("vals", P([w_vals, "100%"], vals + [
             c(f"t{row}_{k}", hud_lbl(key, ["100%", 10], "value", "right", offset=[0, 10 * row],
                                      anchor_from="top_right", anchor_to="top_right", bindings=has_token(tok)))
             for row, opts in (token_vals or {}).items() for k, (tok, key) in enumerate(opts)],
@@ -1988,7 +2003,7 @@ th["concentration"] = hud_card("conc", "train_concentration", "ui.dbe.training.c
     c("mid", H(["100%", 50], [
         c("vals", hud_values([("quest_main", "gold", "ui.dbe.du2.score"), ("plus", "green", "ui.dbe.du2.reward"),
                               ("restart", "soft", "ui.dbe.du2.tries"), ("tab_skills", "orange", "ui.dbe.du2.combo"),
-                              ("clock", "cyan", "ui.dbe.du2.time")], 50, 30)),
+                              ("clock", "cyan", "ui.dbe.du2.time")], 50, 30, "conc")),
         c("fill", P(["fill", "100%"])),
         c("grid", P([29, "100%"], [c("g", orb_grid() | {"anchor_from": "center", "anchor_to": "center"})])),
     ])),
@@ -2019,14 +2034,14 @@ th["physical"] = hud_card("phys", "train_physical", "ui.dbe.training.physical.ti
     c("cue", phys_cue()),
     pad("100%", 3),
     c("vals", hud_values([("train_physical", "gold", "ui.dbe.du2.reps"), ("check", "green", "ui.dbe.du2.series"),
-                          ("clock", "orange", "ui.dbe.du2.afk")], 58, HUD_W - 10 - 12 - 58)),
+                          ("clock", "orange", "ui.dbe.du2.afk")], 58, HUD_W - 10 - 12 - 58, "phys")),
     pad("100%", 4),
     c("stamina", hud_bar_row("tab_training", "gold", "ui.dbe.du2.stamina", "phys_stamina", "bar_gold_on")),
 ])
 
 th["mental"] = hud_card("ment", "train_mental", "ui.dbe.training.mental.title", [
     c("vals", hud_values([("clock", "cyan", "ui.dbe.du2.time"), ("train_mental", "purple", "ui.dbe.du2.mode")],
-                         58, HUD_W - 10 - 12 - 58,
+                         58, HUD_W - 10 - 12 - 58, "ment",
                          token_vals={1: [("ment_mode:memory;", "ui.dbe.training.mental.memory"),
                                          ("ment_mode:challenge;", "ui.dbe.training.mental.challenge")]})),
     pad("100%", 4),

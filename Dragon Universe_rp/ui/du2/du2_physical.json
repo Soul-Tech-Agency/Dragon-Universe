@@ -12,7 +12,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and ((('§r' + #form_button_text) - '§rday;') = ('§r' + #form_button_text)))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
     "target_property_name": "#visible"
    }
   ],
@@ -75,7 +75,7 @@
    },
    {
     "binding_type": "view",
-    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')) and ((('§r' + #form_button_text) - '§rday;') = ('§r' + #form_button_text)))",
+    "source_property_name": "((not (('§r' + #form_button_text) = '§r')) and (not (('§r' + #form_button_text) = '§rui.dbe.backButton')))",
     "target_property_name": "#visible"
    }
   ],
@@ -638,6 +638,7 @@
   "type": "stack_panel",
   "orientation": "horizontal",
   "size": ["100%", 14],
+  "clips_children": true,
   "controls": [
    {
     "cell": {
@@ -647,23 +648,9 @@
       {
        "x": {
         "type": "image",
-        "texture": "",
+        "texture": "textures/ui/du2/icons/train_physical",
         "size": [10, 10],
         "color": [1.0, 0.624, 0.263],
-        "bindings": [
-         {
-          "binding_type": "collection",
-          "binding_collection_name": "form_buttons",
-          "binding_name": "#form_button_texture",
-          "binding_name_override": "#texture"
-         },
-         {
-          "binding_type": "collection",
-          "binding_collection_name": "form_buttons",
-          "binding_name": "#form_button_texture_file_system",
-          "binding_name_override": "#texture_file_system"
-         }
-        ],
         "anchor_from": "center",
         "anchor_to": "center"
        }
@@ -694,14 +681,10 @@
      "shadow": false,
      "text_alignment": "left",
      "bindings": [
-      {
-       "binding_type": "collection",
-       "binding_collection_name": "form_buttons",
-       "binding_name": "#form_button_text"
-      },
+      {"binding_name": "#form_text"},
       {
        "binding_type": "view",
-       "source_property_name": "(('§r' + #form_button_text) - 'day;')",
+       "source_property_name": "(('§r' + #form_text) - '§rday;')",
        "target_property_name": "#du2_code"
       }
      ]
@@ -714,36 +697,7 @@
   "orientation": "vertical",
   "size": ["100%", "100%"],
   "controls": [
-   {
-    "head": {
-     "type": "collection_panel",
-     "size": ["100%", 14],
-     "collection_name": "form_buttons",
-     "controls": [
-      {
-       "h": {
-        "type": "panel",
-        "size": ["100%", 14],
-        "collection_index": 10,
-        "clips_children": true,
-        "bindings": [
-         {
-          "binding_type": "collection",
-          "binding_collection_name": "form_buttons",
-          "binding_name": "#form_button_text"
-         },
-         {
-          "binding_type": "view",
-          "source_property_name": "(not ((('§r' + #form_button_text) - '§rday;') = ('§r' + #form_button_text)))",
-          "target_property_name": "#visible"
-         }
-        ],
-        "controls": [{"row@du2_physical.h12": {}}]
-       }
-      }
-     ]
-    }
-   },
+   {"head": {"type": "panel", "size": ["100%", 14], "controls": [{"h@du2_physical.h12": {}}]}},
    {"pad": {"type": "panel", "size": ["100%", 2]}},
    {
     "scroll": {
@@ -800,36 +754,7 @@
   "orientation": "vertical",
   "size": ["100%", "100%"],
   "controls": [
-   {
-    "head": {
-     "type": "collection_panel",
-     "size": ["100%", 14],
-     "collection_name": "form_buttons",
-     "controls": [
-      {
-       "h": {
-        "type": "panel",
-        "size": ["100%", 14],
-        "collection_index": 10,
-        "clips_children": true,
-        "bindings": [
-         {
-          "binding_type": "collection",
-          "binding_collection_name": "form_buttons",
-          "binding_name": "#form_button_text"
-         },
-         {
-          "binding_type": "view",
-          "source_property_name": "(not ((('§r' + #form_button_text) - '§rday;') = ('§r' + #form_button_text)))",
-          "target_property_name": "#visible"
-         }
-        ],
-        "controls": [{"row@du2_physical.h12": {}}]
-       }
-      }
-     ]
-    }
-   },
+   {"head": {"type": "panel", "size": ["100%", 14], "controls": [{"h@du2_physical.h12": {}}]}},
    {"pad": {"type": "panel", "size": ["100%", 2]}},
    {
     "scroll": {
