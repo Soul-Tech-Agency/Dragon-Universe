@@ -6,6 +6,8 @@
 // Também falha com "not" dentro do operando de outro "not" (teste da 1.7.20: o jogo leu "(not (not E))" como "(not E)", e
 // textos sumiram ou duplicaram em todas as telas du2). E falha com expressão (source_property_name) que usa #form_button_text sem "'§r' + " na frente: texto que
 // começa com dígito vira número na expressão, e a subtração ou a comparação dá vazio ou falso (teste da 1.7.19).
+// E falha com tamanho circular: pai com o eixo medido pelos filhos ("100%c") e filho medido pelo pai no mesmo eixo
+// ("100%" ou "fill"). O Minecraft 26.70 recusa ("unsolvable layout rule set for controls", teste de 10/12, du2_mental).
 // Uso: node tools/check-ui-props.mjs [pasta ui ...]   (sem argumentos: Dragon Universe_rp/ui)
 import fs from "node:fs";
 import path from "node:path";
@@ -121,10 +123,28 @@ export async function run(dirs = []) {
       }
     }
   };
+  // tamanho circular: o eixo do pai depende dos filhos (%c) e o do filho depende do pai (% sem c, ou fill)
+  const cycles = new Map(); // "arquivo: caminho" -> { count, example }
+  const byChildren = (v) => typeof v === "string" && /%c\b/.test(v);
+  const byParent = (v) => typeof v === "string" && (v === "fill" || /%(?![a-z])/.test(v));
+  const checkCycle = (ns, key, node, parent, file, where) => {
+    if (!parent) return;
+    const ps = propOf(parent.ns, parent.key, parent.node, "size");
+    const cs = propOf(ns, key, node, "size");
+    if (!Array.isArray(ps) || !Array.isArray(cs)) return;
+    for (const a of [0, 1]) {
+      if (!byChildren(ps[a]) || !byParent(cs[a])) continue;
+      const id = `${rel(file)}: ${where} (${a ? "altura" : "largura"} ${JSON.stringify(cs[a])} dentro de ${JSON.stringify(ps[a])})`;
+      const r = cycles.get(id) ?? { count: 0, example: where };
+      r.count++;
+      cycles.set(id, r);
+    }
+  };
   const visit = (ns, key, node, file, where, parent = null) => {
     if (!node || typeof node !== "object" || Array.isArray(node)) return;
     const name = key.split("@")[0];
     const type = typeOf(ns, key, node);
+    checkCycle(ns, key, node, parent, file, `${where}${name}`);
     checkBindings(node, file, `${where}${name}`);
     if (type) checkConditional(ns, key, node, type, parent, file, `${where}${name}`);
     if (type === null) untyped++;
@@ -157,6 +177,9 @@ export async function run(dirs = []) {
   }
   for (const [id, { count, example }] of nestedNot) {
     report.error("Expressão com \"not\" dentro de outro \"not\" (o jogo avalia errado; use De Morgan com and)", `${id} — ${count}× (ex.: ${example})`);
+  }
+  for (const [id, { count }] of cycles) {
+    report.error("Tamanho circular: filho medido pelo pai num eixo que o pai mede pelos filhos (o jogo recusa: \"unsolvable layout rule set\")", `${id} — ${count}×`);
   }
   for (const [id, { count, example }] of rawText) {
     report.error("Expressão com #form_button_text sem \"'§r' + \" (texto com dígito no começo vira número)", `${id} — ${count}× (ex.: ${example})`);
