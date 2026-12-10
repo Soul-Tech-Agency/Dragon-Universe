@@ -208,17 +208,40 @@ var hv = class {
     this.screenDisplay = sG;
   }
   updating = !1;
+  // Um reloadTitles por vez: o k1 chama a cada 20 ticks e a fila cheia leva 5 ticks por nome; sem isto, com mais de
+  // ~4 nomes, os reloads esperando se acumulavam sem fim, cada um acordando todo tick.
+  reloadPending = !1;
   currentSubtitlesMap = new Map();
   subtitlesQueueMap = new Map();
   titlesMap = new Map();
   async reloadTitles() {
-    for (; this.updating; ) await hq.waitTicks(1);
-    (this.subtitlesQueueMap = new Map(this.currentSubtitlesMap)), this.updateAll();
+    if (this.reloadPending) return;
+    this.reloadPending = !0;
+    try {
+      for (; this.updating; ) await hq.waitTicks(1);
+    } finally {
+      this.reloadPending = !1;
+    }
+    // só os nomes que não estão na fila: quem já está nela guarda a posição e o valor mais novo
+    for (let [sG, sH] of this.currentSubtitlesMap) this.subtitlesQueueMap.has(sG) || this.subtitlesQueueMap.set(sG, sH);
+    this.updateAll();
   }
-  setSubtitle(sG, sH) {
+  // sK (rápido, ex.: o tempo dos treinos): o nome vai para a frente da fila; a ordem dos outros não muda
+  setSubtitle(sG, sH, sK) {
     let sI = sH ? sG + ":" + sH : " ";
-    this.currentSubtitlesMap.get(sG) !== sI &&
-      (this.currentSubtitlesMap.set(sG, sI), this.subtitlesQueueMap.set(sG, sI), this.updateAll());
+    if (this.currentSubtitlesMap.get(sG) === sI) return;
+    this.currentSubtitlesMap.set(sG, sI);
+    if (sK) {
+      this.subtitlesQueueMap.delete(sG);
+      this.subtitlesQueueMap = new Map([[sG, sI], ...this.subtitlesQueueMap]);
+    } else this.subtitlesQueueMap.set(sG, sI);
+    this.updateAll();
+  }
+  // Manda "nome:§r" (vazio) uma última vez e tira o nome do mapa: o reloadTitles não o reenfileira mais (o preserved
+  // do RP guarda o §r). Para valores que só existem durante algo, como os do HUD de treino.
+  clearSubtitle(sG) {
+    if (!this.currentSubtitlesMap.delete(sG)) return;
+    this.subtitlesQueueMap.set(sG, sG + ":§r"), this.updateAll();
   }
   setTitle(sG, sH) {
     let sI = sG + ":" + sH;

@@ -234,6 +234,9 @@ function safeStanding(dimension, x, y, z) {
 }
 
 // Faixa de cada etapa na porcentagem única da espera: a geração é a parte longa. "loading" fica em 0%.
+// Espera da preparação do Futuro (decisão do usuário, 10/12, falha 9): "fique parado" vale de verdade, com cancelamento
+// ao se afastar mais de ~3 blocos na horizontal da origem. As outras viagens seguem com TRAVEL_DRIFT_LIMIT (32).
+const FUTURE_WAIT_DRIFT_LIMIT = 3;
 const CITY_STAGE_SPAN = { loading: [0, 0], preflight: [0, 10], generation: [10, 85], verify: [85, 98], placement: [98, 99] }; // 100% só no fim (ready)
 function cityPercent(progress) {
   const [from, to] = CITY_STAGE_SPAN[progress?.stage] ?? [0, 0];
@@ -248,7 +251,7 @@ async function waitForCity(entity) {
   const outcome = activity.outcome;
   const origin = entity ? { dimension: entity.dimension.id, ...entity.location } : undefined;
   const checkOrigin = () => {
-    if (entity && (!entity.isValid || movedFromOrigin(entity, origin))) {
+    if (entity && (!entity.isValid || movedFromOrigin(entity, origin, FUTURE_WAIT_DRIFT_LIMIT))) {
       const error = new Error("Future travel interrupted while waiting; the shared city preparation continues");
       error.playerMessage = { translate: "dbe.future.wait_cancelled" };
       throw error;

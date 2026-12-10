@@ -1,5 +1,5 @@
 // Treino físico: flexões com o agachar (planos/TREINOS.md §2; decisões 9, 10, 11 e 12; CONTRATO §11; contrato do RP com
-// a Aquarela). Uma série de 20, 30 ou 50 flexões; o jogador fica no lugar (Movement, Jump e Mount bloqueados; o agachar
+// a Aquarela). Uma série de 20, 30 ou 50 flexões; o jogador fica no lugar (andar, pulo e montaria bloqueados, ver PHYSICAL_BLOCKED_INPUTS; o agachar
 // fica livre). Cada repetição: pausa curta (… "wait"), DESÇA ("down": segurar o agachar), SUBA ("up": soltar).
 //   - fase de baixo e fase de cima >= MIN_PHASE_TICKS; do pedido de descer até soltar <= MAX_CYCLE_TICKS, senão
 //     "ritmo perdido"; apertar antes do pedido = repetição inválida; a pausa antes de cada pedido tem 0..CUE_JITTER ticks
@@ -37,11 +37,39 @@ const DEFAULTS = {
   LEASH: 1.5,
   BLOCK_ON_BOSS_FIGHT: true, // pergunta I (provisório): bloqueia com tarefa defeat_enemy ativa e chefe surgido
 };
+// HUD de treino (CONTRATO §11.3): um subtítulo de 1 linha por valor, nome = prefixo + índice, texto = "§r" + valor
+// ("§r" sozinho é o vazio: com "" o setSubtitle não atualiza). Só manda o que mudou desde o último envio da sessão; o
+// cache da sessão começa vazio, então o primeiro envio manda todos. O valor de índice `first` (o tempo) vai antes dos
+// outros e marcado como rápido: a fila do hv anda 1 subtítulo a cada 5 ticks, e o rápido passa para a frente dela.
+function sendHudValues(title, sent, prefix, values, first = 0) {
+  for (const i of [first, ...values.keys()]) {
+    const text = "§r" + (values[i] ?? "");
+    if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text, i === first);
+  }
+}
+// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima, e sai do mapa
+// do hv (clearSubtitle), para o reloadTitles do k1 não reenfileirar os nomes do treino depois que ele acabou.
+function clearHudValues(title, prefix, count) {
+  for (let i = 0; i < count; i++) title.clearSubtitle(prefix + i);
+}
 const PUSHUP_MODES = new Set(["pushup", "pushup_down"]);
 const SAVE_KEY = "physical_training";
 const COOLDOWN = "physical_training";
 
 export const isPushupMode = (mode) => PUSHUP_MODES.has(mode);
+// Entradas travadas durante a série. Não usar InputPermissionCategory.Movement: na API ele equivale a travar pulo,
+// AGACHAR, andar, montar e desmontar juntos, e a flexão é feita agachando (teste de 10/12: "aperto e nada acontece",
+// isSneaking nunca virava true). Trava só o andar (LateralMovement, ou as 4 direções onde ele não existir), o pulo e a
+// montaria; o agachar fica livre. Sem nenhuma das categorias de andar, cai no Movement de antes (e avisa no log).
+export function PHYSICAL_BLOCKED_INPUTS(categories = InputPermissionCategory) {
+  const walk = categories.LateralMovement !== undefined ? [categories.LateralMovement]
+    : [categories.MoveForward, categories.MoveBackward, categories.MoveLeft, categories.MoveRight].filter((x) => x !== undefined);
+  if (!walk.length) {
+    console.warn("[Physical training] no lateral movement input category in this API; blocking Movement (sneak may be blocked too)");
+    walk.push(categories.Movement);
+  }
+  return [...walk, categories.Jump, categories.Mount].filter((x) => x !== undefined);
+}
 
 export class PhysicalTraining {
   constructor(dbePlayer) {
@@ -130,12 +158,11 @@ export class PhysicalTraining {
       altDown: false,
       down: false,
       mode: undefined,
-      lastVals: undefined,
+      hudSent: {},
       lastStamina: undefined,
       earlyWarned: false,
     };
-    p.inputPermissionManager.blockInputPermission("physical_training",
-      [InputPermissionCategory.Movement, InputPermissionCategory.Jump, InputPermissionCategory.Mount].filter((x) => x !== undefined));
+    p.inputPermissionManager.blockInputPermission("physical_training", PHYSICAL_BLOCKED_INPUTS());
     // quem começa com o slot 8 selecionado estaria com a guarda ligada (is_defending), que muda a pose
     try {
       p.guard?.isGuarding && p.guard.breakGuard();
@@ -259,9 +286,9 @@ export class PhysicalTraining {
     const stamina = Math.round((10 * p.stamina.currentValue) / Math.max(1, p.stamina.maxValue));
     if (stamina !== s.lastStamina) (s.lastStamina = stamina), p.title.setTitle("phys_stamina", stamina + ";");
     const idle = s.state === "wait" ? 0 : now - s.lastInput;
-    const afk = idle > c.AFK_TICKS / 2 ? Math.max(0, Math.ceil((c.AFK_TICKS - idle) / 20)) + "s" : "";
-    const vals = [s.reps + "/" + s.goal, this.seriesDone + "/" + c.DAILY_SERIES, afk].join("\n");
-    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", "§r" + vals); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
+    const afk = idle > c.AFK_TICKS / 2 ? Math.max(0, Math.ceil((c.AFK_TICKS - idle) / 20)) + "s" : "–";
+    // phys_v0 repetições, phys_v1 séries de hoje, phys_v2 AFK ("–" longe do limite; é contagem em segundos, vai primeiro)
+    sendHudValues(p.title, s.hudSent, "phys_v", [s.reps + "/" + s.goal, this.seriesDone + "/" + c.DAILY_SERIES, afk], 2);
   }
   /** outcome: "complete" | "interrupted". Um finally só (TREINOS §2.3): destrava, pose, HUD, pagamento e save. */
   finish(outcome) {
@@ -287,7 +314,7 @@ export class PhysicalTraining {
     } catch {}
     try {
       for (const key of ["train_hud", "train_count", "phys_cue", "phys_stamina"]) p.title.setTitle(key, undefined);
-      p.title.setSubtitle("train_vals");
+      clearHudValues(p.title, "phys_v", 3);
     } catch (error) {
       console.warn("[Physical training] HUD cleanup: " + error);
     }

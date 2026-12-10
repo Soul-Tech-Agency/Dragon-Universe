@@ -42,6 +42,25 @@ const DEFAULTS = {
   // provisório (pergunta ao usuário): a réplica perde o que tornaria a luta impossível ou sem dano (Beerus da campanha)
   REPLICA_STRIP: ["alwaysDodge", "friendlyDamage", "spawnOnStart"],
 };
+// Caixa de colisão (largura, altura) dos chefes que fogem do padrão 0,6 × 1,9, copiada das entidades do BP
+// (tools/test-mental-particles.mjs confere contra os arquivos). As partículas mental_* leem v.radius e v.height
+// (partículas da Aquarela, c03f336: sem variável, 0,7 e 2,0, o tamanho de um chefe do padrão); o script passa a
+// caixa real da réplica na mesma proporção, vezes a escala dela, para a aura ter o tamanho de cada chefe.
+const BOSS_BOX = {
+  "dbe:guldo": [0.7, 1.8], "dbe:recoome": [0.7, 2.2], "dbe:burter": [0.7, 2.2], "dbe:yakon": [1.8, 3.5], "dbe:dabura": [1, 2.7],
+  "dbe:beerus_enemy": [1, 2.7], "dbe:shisami": [0.6, 2.1], "dbe:botamo": [1.3, 2.9], "dbe:magetta": [1.3, 3.2],
+};
+const DEFAULT_BOX = [0.6, 1.9], PLAYER_BOX = [0.6, 1.8];
+const PARTICLE_RADIUS_PER_WIDTH = 0.7 / 0.6, PARTICLE_HEIGHT_PER_HEIGHT = 2.0 / 1.9;
+/** v.radius e v.height das partículas mental_* para uma entidade com a caixa `box` (largura, altura). */
+export function particleSize(entity, box) {
+  let scale = 1;
+  try {
+    const value = entity?.getComponent("minecraft:scale")?.value;
+    if (Number.isFinite(value) && value > 0) scale = Math.min(4, Math.max(0.5, value));
+  } catch {}
+  return { radius: box[0] * PARTICLE_RADIUS_PER_WIDTH * scale, height: box[1] * PARTICLE_HEIGHT_PER_HEIGHT * scale };
+}
 const SAVE_KEY = "mental_training";
 const DAILY_COOLDOWN = "mental_training_daily";
 const bossCooldown = (bossId) => "mental:" + bossId;
@@ -69,6 +88,21 @@ export function removeOrphanReplica(entity) {
   }
 }
 
+// HUD de treino (CONTRATO §11.3): um subtítulo de 1 linha por valor, nome = prefixo + índice, texto = "§r" + valor
+// ("§r" sozinho é o vazio: com "" o setSubtitle não atualiza). Só manda o que mudou desde o último envio da sessão; o
+// cache da sessão começa vazio, então o primeiro envio manda todos. O valor de índice `first` (o tempo) vai antes dos
+// outros e marcado como rápido: a fila do hv anda 1 subtítulo a cada 5 ticks, e o rápido passa para a frente dela.
+function sendHudValues(title, sent, prefix, values, first = 0) {
+  for (const i of [first, ...values.keys()]) {
+    const text = "§r" + (values[i] ?? "");
+    if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text, i === first);
+  }
+}
+// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima, e sai do mapa
+// do hv (clearSubtitle), para o reloadTitles do k1 não reenfileirar os nomes do treino depois que ele acabou.
+function clearHudValues(title, prefix, count) {
+  for (let i = 0; i < count; i++) title.clearSubtitle(prefix + i);
+}
 /** Definições de poder da réplica na Memória: as da 1ª tarefa defeat_enemy do chefe nas missões principais. */
 function memoryDefinitions(bossId) {
   for (const q of main_quests_data)
@@ -206,7 +240,7 @@ export class MentalTraining {
       ticks: 0,
       replica: undefined,
       replicaDbe: undefined,
-      lastVals: undefined,
+      hudSent: {},
       lastHp: undefined,
       ending: undefined,
       loggedDamage: new Set(),
@@ -216,6 +250,7 @@ export class MentalTraining {
       player.runCommand("fog @s push dbe:fog_mental dbe_mental");
     } catch {}
     p.title.setTitle("train_hud", "ment;");
+    this.updateHud(); // início: ment_v0 com o tempo cheio (não fica o valor da sessão anterior na contagem)
     this.session.runId = system.runInterval(() => {
       try {
         this.tick();
@@ -244,17 +279,23 @@ export class MentalTraining {
     s.replicaId = entity.id;
     s.replicaDbe = dbe;
     sessionsByReplica.set(entity.id, s);
-    this.particle("dbe:mental_enter", entity.location);
-    this.particle("dbe:mental_enter", player.location);
+    this.particle("dbe:mental_enter", entity.location, particleSize(entity, BOSS_BOX[s.bossId] ?? DEFAULT_BOX));
+    this.particle("dbe:mental_enter", player.location, particleSize(player, PLAYER_BOX));
     try {
       player.dimension.playSound("common.teleport2", at);
     } catch {}
   }
-  particle(id, location) {
+  particle(id, location, size) {
     try {
       const vars = new MolangVariableMap();
+      vars.setFloat("variable.radius", size.radius);
+      vars.setFloat("variable.height", size.height);
       this.dbePlayer.player.dimension.spawnParticle(id, location, vars);
     } catch {}
+  }
+  replicaSize() {
+    const s = this.session;
+    return particleSize(s?.replica, BOSS_BOX[s?.bossId] ?? DEFAULT_BOX);
   }
   tick() {
     const s = this.session;
@@ -267,7 +308,7 @@ export class MentalTraining {
       p.title.setTitle("train_count", Math.ceil(s.countdown / 20) + ";");
       if (--s.countdown === 0) {
         p.title.setTitle("train_count", undefined);
-        p.title.setTitle("ment_mode", s.difficulty + ";"); // 38237c1: o modo vai por token; a 2ª linha do train_vals fica vazia
+        p.title.setTitle("ment_mode", s.difficulty + ";"); // 38237c1: o modo vai por token
         this.spawnReplica();
         this.updateHud();
       }
@@ -278,7 +319,7 @@ export class MentalTraining {
     const dx = player.location.x - replica.location.x, dz = player.location.z - replica.location.z;
     if (Math.hypot(dx, dz) > c.LEASH) return this.finish("cancel");
     if (++s.ticks >= c.TIME_LIMIT_TICKS) return this.finish("timeout");
-    if (s.ticks % c.AURA_EVERY_TICKS === 0) this.particle("dbe:mental_replica_aura", replica.location);
+    if (s.ticks % c.AURA_EVERY_TICKS === 0) this.particle("dbe:mental_replica_aura", replica.location, this.replicaSize());
     if (s.ticks % 5 === 0) this.updateHud();
   }
   updateHud() {
@@ -286,9 +327,9 @@ export class MentalTraining {
     if (!s) return;
     const p = this.dbePlayer, c = this.config, health = s.replicaDbe?.health;
     const hp = health ? Math.max(0, Math.min(10, Math.round((10 * health.currentValue) / Math.max(1, health.maxValue)))) : 10;
-    if (hp !== s.lastHp) (s.lastHp = hp), p.title.setTitle("ment_boss_hp", hp + ";");
-    const vals = formatTicks(c.TIME_LIMIT_TICKS - s.ticks) + "\n";
-    if (vals !== s.lastVals) (s.lastVals = vals), p.title.setSubtitle("train_vals", "§r" + vals); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
+    // a barra do chefe só depois que a réplica nasce: o updateHud do início (contagem) manda só o tempo
+    if (s.replica && hp !== s.lastHp) (s.lastHp = hp), p.title.setTitle("ment_boss_hp", hp + ";");
+    sendHudValues(p.title, s.hudSent, "ment_v", [formatTicks(c.TIME_LIMIT_TICKS - s.ticks)]); // ment_v0 tempo; o modo vai no token ment_mode
   }
   /** outcome: "win" | "lose" | "timeout" | "cancel". Um caminho só de fim: réplica, névoa, HUD, recompensa e save. */
   finish(outcome) {
@@ -303,13 +344,13 @@ export class MentalTraining {
     } catch {}
     try {
       if (s.replica?.isValid) {
-        this.particle("dbe:mental_exit", s.replica.location);
+        this.particle("dbe:mental_exit", s.replica.location, particleSize(s.replica, BOSS_BOX[s.bossId] ?? DEFAULT_BOX));
         s.replica.remove();
       }
     } catch {}
     try {
       for (const key of ["train_hud", "train_count", "ment_boss_hp", "ment_mode"]) p.title.setTitle(key, undefined);
-      p.title.setSubtitle("train_vals");
+      clearHudValues(p.title, "ment_v", 1);
     } catch {}
     if (!player.isValid) return;
     try {

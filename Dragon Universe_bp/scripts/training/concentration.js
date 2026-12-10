@@ -3,7 +3,7 @@
 // ciclo só muda a cor de cada um (verde +1, vermelho −1, preto encerra, apagado nada). A cor vale em memória e é gravada
 // em dbe:color só quando muda (contrato da Aquarela): para 0..2 o script solta a partícula do orbe a cada ciclo; para
 // 3 (apagado) o RP mostra sozinho o anel vazado preso à entidade, e o script não solta nada (não duplica). O jogador fica parado (Movement e Jump
-// bloqueados, câmera livre). Painel no HUD pelos tokens do título e o subtítulo train_vals; a action bar antiga só
+// bloqueados, câmera livre). Painel no HUD pelos tokens do título e os subtítulos conc_v0..v4; a action bar antiga só
 // com CONFIG.TRAINING_HUD_ACTIONBAR. Fim: orb preto, 90 s, Encerrar, ou interrupção (dano, morte, saída, dimensão,
 // mais de LEASH blocos do ponto inicial), sempre com a recompensa até ali, a tentativa gasta e os orbs removidos.
 // Só conta orb desta sessão (ids em memória): acertar o orb de outro jogador não pontua. Sem chave de save nova.
@@ -12,6 +12,21 @@ import { CONFIG as hG } from "../config/config.js";
 import { InputPermissionCategory as hIP, MolangVariableMap as hH, system as hI } from "@minecraft/server";
 import { hD } from "../core/13_ki_attack_hud_level.js";
 import { d4 } from "../core/05_db_cooldowns.js";
+// HUD de treino (CONTRATO §11.3): um subtítulo de 1 linha por valor, nome = prefixo + índice, texto = "§r" + valor
+// ("§r" sozinho é o vazio: com "" o setSubtitle não atualiza). Só manda o que mudou desde o último envio da sessão; o
+// cache da sessão começa vazio, então o primeiro envio manda todos. O valor de índice `first` (o tempo) vai antes dos
+// outros e marcado como rápido: a fila do hv anda 1 subtítulo a cada 5 ticks, e o rápido passa para a frente dela.
+function sendHudValues(title, sent, prefix, values, first = 0) {
+  for (const i of [first, ...values.keys()]) {
+    const text = "§r" + (values[i] ?? "");
+    if (sent[i] !== text) (sent[i] = text), title.setSubtitle(prefix + i, text, i === first);
+  }
+}
+// No fim: cada valor volta a "§r" (vazio), para nenhum número da sessão anterior aparecer na próxima, e sai do mapa
+// do hv (clearSubtitle), para o reloadTitles do k1 não reenfileirar os nomes do treino depois que ele acabou.
+function clearHudValues(title, prefix, count) {
+  for (let i = 0; i < count; i++) title.clearSubtitle(prefix + i);
+}
 var hJ = 1,
   hK = { 0: "#00ff22", 1: "#ff0000", 2: "#242424" },
   hL = class {
@@ -24,7 +39,7 @@ var hJ = 1,
     score = 0;
     combo = 0;
     isTraining = !1;
-    session; // { runId, dimensionId, origin, health, countdown, ticksLeft, cycleLeft, lastVals }
+    session; // { runId, dimensionId, origin, health, countdown, ticksLeft, cycleLeft, hudSent }
     get config() {
       return { ...CONCENTRATION_DEFAULTS, ...(hG.CONCENTRATION ?? {}) };
     }
@@ -84,7 +99,7 @@ var hJ = 1,
         countdown: sH.COUNTDOWN_TICKS,
         ticksLeft: sH.MAX_SESSION_TICKS,
         cycleLeft: 0,
-        lastVals: void 0,
+        hudSent: {},
       };
       this.dbePlayer.inputPermissionManager.blockInputPermission(
         "concentration",
@@ -202,16 +217,15 @@ var hJ = 1,
         return 0;
       }
     }
-    // subtítulo train_vals (CONTRATO §11.3): pontos, recompensa/teto, tentativas/máximo, combo, tempo restante
+    // conc_v0 pontos, conc_v1 recompensa/teto, conc_v2 tentativas/máximo, conc_v3 combo, conc_v4 tempo restante
     updateHud() {
       let sG = this.session;
       if (!sG) return;
       let { MAX_REWARD: sH, MAX_ATTEMPTS: sI } = this.config,
         sK = Math.ceil(sG.ticksLeft / 20),
-        sL = [this.score, this.rewardAmount + "/" + sH, Math.max(0, this.remainingAttempts) + "/" + sI, "x" + this.combo, sK + "s"].join("\n"),
         { title: sM } = this.dbePlayer;
       sM.setTitle("conc_pace", this.pace + ";");
-      sL !== sG.lastVals && ((sG.lastVals = sL), sM.setSubtitle("train_vals", "§r" + sL)); // §r: valor que começa com dígito vira número no HUD (CONTRATO §11.3)
+      sendHudValues(sM, sG.hudSent, "conc_v", [this.score, this.rewardAmount + "/" + sH, Math.max(0, this.remainingAttempts) + "/" + sI, "x" + this.combo, sK + "s"], 4);
     }
     finish(sG) {
       if (!this.isTraining) return;
@@ -230,7 +244,7 @@ var hJ = 1,
       try {
         for (let sL of ["train_hud", "train_count", "conc_pace", ...Array.from({ length: 9 }, (_, sM) => "conc_c" + sM)])
           sK.setTitle(sL, void 0);
-        sK.setSubtitle("train_vals");
+        clearHudValues(sK, "conc_v", 5);
       } catch (sL) {
         console.warn("[Concentration] HUD cleanup: " + sL);
       }
