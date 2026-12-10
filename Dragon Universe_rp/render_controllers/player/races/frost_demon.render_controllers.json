@@ -112,8 +112,8 @@
             "textures": [ "v.customization0 == 0 ? Array.skin_1[v.transformation] : v.customization0 == 1 ? Array.skin_2[v.transformation] : v.customization0 == 2 ? Array.skin_3[v.transformation] : v.customization0 == 3 ? Array.skin_4[v.transformation] : Array.skin_5[v.transformation]" ],
             "part_visibility": [
                 { "*": false },
-                { "rightArm": "v.rightarm_visible || q.get_equipped_item_name(0, 1) == '' || q.get_equipped_item_name(0, 1) == 'filled_map'" },
-                { "leftArm": "v.leftarm_visible || (q.get_equipped_item_name(0, 1) == 'filled_map' && q.get_equipped_item_name('off_hand') != 'shield') || (q.get_equipped_item_name('off_hand') == 'filled_map' && !q.item_is_charged) || (!q.item_is_charged && (v.item_use_normalized > 0 && v.item_use_normalized < 1.0))" }
+                { "rightArm": "v.rightarm_visible || q.get_equipped_item_name(0, 1) == '' || v.mainhand_map_or_photo" },
+                { "leftArm": "v.leftarm_visible || v.two_handed_map || (!q.item_is_charged && (v.offhand_map_or_photo || (v.item_use_normalized > 0 && v.item_use_normalized < 1.0)))" }
             ],
             "overlay_color": {
                 "r": "v.is_hakai ? 0.65 : v.kaioken_enabled ? 1 : 0",
