@@ -112,8 +112,8 @@ const SKIRT_GROUND = /^minecraft:(grass_block|dirt|coarse_dirt|podzol|rooted_dir
  */
 const PICCOLO_SKIRT = { version: 1, width: 4, top: "minecraft:grass_block", fill: "minecraft:dirt" };
 // Capsule and Tournament (1.7.22, item b): ground uneven by up to maxRange (14 / 10, was 10 / 6) is accepted; the low side gets
-// this slope, 8 blocks out, made of the ground of each column. Only on a new placement (no followUp): a Capsule or a
-// Tournament already placed keeps the ground around it as it is.
+// this slope, 8 blocks out, made of the ground of each column. Only on a new placement: a Capsule or a Tournament already
+// placed keeps the ground around it as it is (its followUp, skirtLeft, only finishes strips of a skirt started by a placement).
 const BIG_SKIRT = { version: 1, width: 8, top: "ground", fill: "ground" };
 const YAMCHA_SKIRT = { version: 1, width: 4, top: "minecraft:sand", fill: "minecraft:sandstone" };
 
@@ -123,14 +123,22 @@ const touchUp = (key) => {
   const floorDue = (spec, spot) => spec.floor && spot.floor !== spec.floor.version;
   const skirtDue = (spec, spot) => spec.skirt && spot.skirt !== spec.skirt.version;
   return {
-    pending: (spot) => floorDue(specOf(), spot) || skirtDue(specOf(), spot),
+    pending: (spot) => floorDue(specOf(), spot) || (skirtDue(specOf(), spot) && skirtMayRetry(key)),
     run: async (spot, dim) => {
       const spec = specOf();
       if (floorDue(spec, spot)) await refloor(dim, key, spot);
-      if (skirtDue(spec, spot)) await reskirt(dim, spec, spot);
+      if (skirtDue(spec, spot) && skirtMayRetry(key)) await reskirt(dim, spec, spot);
     },
   };
 };
+
+/** followUp of the Capsule and the Tournament: only the strips of a skirt that a placement started and could not finish. */
+const skirtLeft = (key) => ({
+  pending: (spot) => Array.isArray(spot.skirtTiles) && skirtMayRetry(key),
+  run: async (spot, dim) => {
+    await reskirt(dim, SPECS.find((s) => s.key === key), spot);
+  },
+});
 
 const single = (id, size) => [{ id, dx: 0, dz: 0, ...size }];
 const grid = (prefix, widths, depths) => {
@@ -176,10 +184,10 @@ const SPECS = [
     garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:frieza_soldier", n: 5, at: [23, 1, 23], spread: 4 }] } }, // ground floor, a corner of the yard (off the stage)
   { key: "guru_house", dim: "namek", size: { x: 91, y: 105, z: 91 }, pieces: grid("dbe:landmarks/guru_house_", [64, 27], [64, 27]), maxRange: 12, foundation: "dbe:namek_stone",
     residents: [{ id: "guru", type: "dbe:grand_elder_guru", at: [45.5, 75, 45.5] }] }, // center of the dome, on the carpet
-  { key: "capsule_corp", dim: "overworld", size: { x: 141, y: 42, z: 154 }, pieces: grid("dbe:landmarks/capsule_corp_", [64, 64, 13], [64, 64, 26]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 14, foundation: "minecraft:dirt", skirt: BIG_SKIRT,
+  { key: "capsule_corp", dim: "overworld", size: { x: 141, y: 42, z: 154 }, pieces: grid("dbe:landmarks/capsule_corp_", [64, 64, 13], [64, 64, 26]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 14, foundation: "minecraft:dirt", skirt: BIG_SKIRT, followUp: skirtLeft("capsule_corp"),
     // ground floor of the dome house (capsule_corp_5, oak floor at y=1): new worlds have no engineer since West City left
     residents: [74.5, 76.5, 78.5].map((x, i) => ({ id: "capsule_engineer_" + (i + 1), type: "dbe:capsule_corp_engineer", at: [x, 2, 80.5] })) },
-  { key: "martial_arts_tournament", dim: "overworld", size: { x: 110, y: 21, z: 100 }, pieces: grid("dbe:landmarks/martial_arts_tournament_", [64, 46], [64, 36]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 10, foundation: "minecraft:dirt", skirt: BIG_SKIRT, enabled: () => martialArtsMode() === "relative", onPlaced: martialArtsPlaced,
+  { key: "martial_arts_tournament", dim: "overworld", size: { x: 110, y: 21, z: 100 }, pieces: grid("dbe:landmarks/martial_arts_tournament_", [64, 46], [64, 36]), biomes: ["minecraft:plains", "minecraft:sunflower_plains", "dbe:dirtstone_plains", "dbe:west_forest"], biomeShare: BIG_BIOME_SHARE, maxRange: 10, foundation: "minecraft:dirt", skirt: BIG_SKIRT, followUp: skirtLeft("martial_arts_tournament"), enabled: () => martialArtsMode() === "relative", onPlaced: martialArtsPlaced,
     // the announcer opens the tournament queue; one already placed by an older version (no tag) is adopted
     residents: [{ id: "tournament_announcer", type: "dbe:announcer", at: [38.5, 1, 53.5], adopt: true, onPresent: markAnnouncer }] },
 ];
@@ -851,14 +859,17 @@ function* foundationJob(dim, spec, spot, piece, y) {
  * the natural ground, and that ground is natural terrain (SKIRT_GROUND: never water, leaves, trunks, cactus or mushrooms). Only
  * air and low plants are replaced, and never in a column where a player is.
  */
-function* skirtJob(dim, spec, spot) {
+function* skirtJob(dim, spec, spot, tile) {
   const { width, top, fill } = spec.skirt;
   const x0 = spot.x, z0 = spot.z, x1 = spot.x + spec.size.x - 1, z1 = spot.z + spec.size.z - 1, y = spot.y;
   const out = (v, lo, hi) => (v < lo ? lo - v : v > hi ? v - hi : 0);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  for (let x = x0 - width; x <= x1 + width; x++) {
+  // tile: only the columns of one strip (reskirt); without it, the whole skirt
+  const xa = Math.max(x0 - width, tile?.x1 ?? -Infinity), xb = Math.min(x1 + width, tile?.x2 ?? Infinity);
+  const za = Math.max(z0 - width, tile?.z1 ?? -Infinity), zb = Math.min(z1 + width, tile?.z2 ?? Infinity);
+  for (let x = xa; x <= xb; x++) {
     const players = dim.getPlayers().map((p) => p.location); // read again each row: the job spans ticks
-    for (let z = z0 - width; z <= z1 + width; z++) {
+    for (let z = za; z <= zb; z++) {
       const d = out(x, x0, x1) + out(z, z0, z1);
       if (d === 0 || d > width) continue;
       if (players.some((p) => Math.abs(p.x - (x + 0.5)) < 1.3 && Math.abs(p.z - (z + 0.5)) < 1.3 && p.y > y - width - FOUNDATION_DEPTH && p.y < y + 2)) continue;
@@ -888,19 +899,49 @@ function* skirtJob(dim, spec, spot) {
   }
 }
 
-/** Skirt of a landmark (placement or follow-up). The area loaded is the footprint plus the skirt width. */
+// The skirt is done in strips of SKIRT_TILE x SKIRT_TILE columns, each in its own temporary loaded area that also covers the
+// skirt width around it (the edge of the landmark it reads): at most 64 x 64 blocks, 25 chunks, like a piece. One area for
+// the whole skirt of the Capsule (~157 x 170, over 110 chunks) could pass the TickingAreaManager capacity, and the skirt was
+// then never made. spot.skirtTiles: strips done while the skirt is owed; spot.skirt = version only when all are done.
+const SKIRT_TILE = 48;
+const SKIRT_RETRY_TICKS = 600; // a skirt with strips left is tried again this long after the failure, with a player near
+const skirtRetryAt = new Map(); // key -> tick
+const skirtMayRetry = (key) => system.currentTick >= (skirtRetryAt.get(key) ?? 0);
+
+/** Skirt of a landmark (placement or follow-up), strip by strip. Never throws; true when the whole skirt is done. */
 async function reskirt(dim, spec, spot) {
   const w = spec.skirt.width;
-  const from = { x: spot.x - w, y: spot.y, z: spot.z - w };
-  const to = { x: spot.x + spec.size.x - 1 + w, y: spot.y, z: spot.z + spec.size.z - 1 + w };
-  const area = await acquireLoadedArea(dim, from, to, "landmark " + spec.key + " skirt");
-  try {
-    await runJobAsync(skirtJob(dim, spec, spot));
-  } finally {
-    releaseLoadedArea(area);
+  const xa = spot.x - w, xb = spot.x + spec.size.x - 1 + w, za = spot.z - w, zb = spot.z + spec.size.z - 1 + w;
+  const tiles = [];
+  for (let x = xa; x <= xb; x += SKIRT_TILE) for (let z = za; z <= zb; z += SKIRT_TILE) tiles.push({ x1: x, x2: Math.min(x + SKIRT_TILE - 1, xb), z1: z, z2: Math.min(z + SKIRT_TILE - 1, zb) });
+  const done = new Set(spot.skirtTiles ?? []);
+  spot.skirtTiles = [...done]; // the skirt is owed from here until every strip is done
+  let failed = 0, lastError;
+  for (const [i, t] of tiles.entries()) {
+    if (done.has(i)) continue;
+    let area;
+    try {
+      area = await acquireLoadedArea(dim, { x: t.x1 - w, y: spot.y, z: t.z1 - w }, { x: t.x2 + w, y: spot.y, z: t.z2 + w }, "landmark " + spec.key + " skirt " + (i + 1) + "/" + tiles.length);
+      await runJobAsync(skirtJob(dim, spec, spot, t));
+      done.add(i);
+      spot.skirtTiles = [...done].sort((a, b) => a - b);
+    } catch (e) {
+      failed++;
+      lastError = e;
+    } finally {
+      if (area) releaseLoadedArea(area);
+    }
   }
-  spot.skirt = spec.skirt.version;
-  console.log("[Landmarks] " + spec.key + ": skirt done");
+  if (!failed) {
+    spot.skirt = spec.skirt.version;
+    delete spot.skirtTiles;
+    skirtRetryAt.delete(spec.key);
+    console.log("[Landmarks] " + spec.key + ": skirt done (" + tiles.length + " strip(s))");
+    return true;
+  }
+  skirtRetryAt.set(spec.key, system.currentTick + SKIRT_RETRY_TICKS);
+  console.warn("[Landmarks] " + spec.key + ": skirt not finished, " + failed + " of " + tiles.length + " strip(s) left (tried again when a player comes near): " + lastError);
+  return false;
 }
 
 let busy = false;
@@ -1038,13 +1079,7 @@ async function placeLandmark(dim, spec, spot, plan) {
       });
     }
     if (spec.floor) spot.floor = spec.floor.version;
-    if (spec.skirt) {
-      try {
-        await reskirt(dim, spec, spot);
-      } catch (e) {
-        console.warn("[Landmarks] " + spec.key + ": skirt not done yet (tried again when a player comes near): " + e);
-      }
-    }
+    if (spec.skirt) await reskirt(dim, spec, spot); // never throws; strips left are finished by the followUp
     liftPlayersInside(dim, spec, spot);
     spot.placed = true;
     delete spot.lastError;

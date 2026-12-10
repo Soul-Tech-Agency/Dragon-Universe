@@ -38,13 +38,18 @@ export const world = {
   getPlayers: () => [],
   getAbsoluteTime: () => 0,
   structureManager: { get: () => undefined },
+  get tickingAreaManager() { return W.tam; },
   afterEvents: events, beforeEvents: events,
 };
+const cancelled = new Set();
+let timers = 0;
 export const system = {
   get currentTick() { return W.tick; },
-  runTimeout: (f) => { W.tick++; setImmediate(f); return 0; },
+  runTimeout: (f) => { const id = ++timers; W.tick++; setImmediate(() => { if (!cancelled.delete(id)) f(); }); return id; },
+  clearRun: (id) => cancelled.add(id),
   run: (f) => setImmediate(f),
-  runJob: () => 0,
+  runJob: (g) => { setImmediate(function step() { for (let i = 0; i < 5000; i++) if (g.next().done) return; setImmediate(step); }); return 0; },
+  clearJob() {},
   afterEvents: events, beforeEvents: events,
 };
 export class BlockVolume { constructor(a, b) { this.a = a; this.b = b; } }
@@ -71,15 +76,18 @@ export const addResident = () => {};
 export const every = () => 0;
 `);
 
-/** Carrega uma versão do módulo (texto) e devolve as funções internas usadas aqui. */
-async function load(source, name) {
+// travel_safety.js de verdade (acquireLoadedArea com o TickingAreaManager), para o caso da saia por faixas
+fs.writeFileSync(path.join(work, "travel_real.mjs"), fs.readFileSync(path.join(ROOT, "Dragon Universe_bp/scripts/travel_safety.js"), "utf8").replace(/from "@minecraft\/server"/g, 'from "./fake-mc.mjs"'));
+
+/** Carrega uma versão do módulo (texto) e devolve as funções internas usadas aqui. realTravel: com o travel_safety.js real. */
+async function load(source, name, realTravel = false) {
   const text = source
     .replace(/from "@minecraft\/server"/g, 'from "./fake-mc.mjs"')
-    .replace(/from "\.\/travel_safety\.js"/, 'from "./fake-travel.mjs"')
+    .replace(/from "\.\/travel_safety\.js"/, realTravel ? 'from "./travel_real.mjs"' : 'from "./fake-travel.mjs"')
     .replace(/from "\.\/(space_planets|namek_dimension|world_residents)\.js"/g, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/data\/tournaments_data\.js"/, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/core\/scheduler\.js"/, 'from "./fake-misc.mjs"')
-    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
+    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, reskirt, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
   fs.writeFileSync(path.join(work, name), text);
   return (await import(href(name))).__t;
 }
@@ -347,8 +355,10 @@ try {
   // ------------------------------------------------------------ item b: limites e saia com o chão do lugar
   {
     const cap = now.SPECS.find((x) => x.key === "capsule_corp"), mar = now.SPECS.find((x) => x.key === "martial_arts_tournament");
-    const limits = cap.maxRange === 14 && mar.maxRange === 10 && cap.skirt?.width === 8 && mar.skirt === cap.skirt && !cap.followUp && !mar.followUp;
-    check("item b: limites", limits, "Cápsula " + cap.maxRange + ", Torneio " + mar.maxRange + ", saia " + JSON.stringify(cap.skirt) + ", followUp " + (cap.followUp ? "sim" : "não"));
+    // o followUp da saia só pega uma saia começada por uma colocação (skirtTiles); Cápsula já colocada antes: nada
+    const old = { x: 0, z: 0, y: 70, placed: true };
+    const limits = cap.maxRange === 14 && mar.maxRange === 10 && cap.skirt?.width === 8 && mar.skirt === cap.skirt && !cap.followUp.pending(old) && !mar.followUp.pending(old);
+    check("item b: limites", limits, "Cápsula " + cap.maxRange + ", Torneio " + mar.maxRange + ", saia " + JSON.stringify(cap.skirt) + ", followUp numa Cápsula já colocada: " + cap.followUp.pending(old));
     // saia ao redor da Cápsula com piso em y=70 sobre chão natural em y=64 (dbe:dirtstone_grass sobre dbe:dirtstone);
     // uma coluna com água, uma com folha e uma com bloco de jogador (baú) no chão: ficam como estão
     const blocks = new Map(), K = (x, y, z) => x + "," + y + "," + z;
@@ -379,6 +389,75 @@ try {
     const untouched = ["-3,10", "-3,20", "-3,30"].every((k) => { const [x, z] = k.split(",").map(Number); return [65, 66, 67].every((y) => typeAt(x, y, z) === "minecraft:air"); });
     const onlyAir = [...blocks.keys()].every((k) => { const [x, y, z] = k.split(",").map(Number); return !inside(x, z) && y > 64; });
     check("item b: saia", ramp && untouched && onlyAir && blocks.size > 0, "rampa 1 por 1 com o bloco do chão: " + ramp + "; água/folha/baú intactos: " + untouched + "; só ar fora da área: " + onlyAir + " (" + blocks.size + " blocos)");
+  }
+
+  // ------------------------------------------------------------ saia por faixas com um TickingAreaManager pequeno (Sentinela 2)
+  {
+    const R = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "real_travel.mjs", true);
+    const T2 = await import(href("travel_real.mjs"));
+    const cap = R.SPECS.find((x) => x.key === "capsule_corp");
+    const CAP = 30;
+    const loaded = new Map(); // "cx,cz" -> referências
+    const chunksOf = ({ from, to }) => { const out = []; for (let cx = Math.floor(Math.min(from.x, to.x) / 16); cx <= Math.floor(Math.max(from.x, to.x) / 16); cx++) for (let cz = Math.floor(Math.min(from.z, to.z) / 16); cz <= Math.floor(Math.max(from.z, to.z) / 16); cz++) out.push(cx + "," + cz); return out; };
+    const areas = new Map();
+    let maxArea = 0, creates = 0;
+    W.tam = {
+      maxChunkCount: CAP,
+      get chunkCount() { let n = 0; for (const c of areas.values()) n += c.length; return n; },
+      hasCapacity(o) { return this.chunkCount + chunksOf(o).length <= CAP; },
+      createTickingArea(id, o) {
+        creates++;
+        if (W.failArea?.(o)) return Promise.reject(new Error("falha de teste"));
+        const c = chunksOf(o);
+        if (this.chunkCount + c.length > CAP) return Promise.reject(new Error("over capacity"));
+        maxArea = Math.max(maxArea, c.length);
+        areas.set(id, c);
+        for (const k of c) loaded.set(k, (loaded.get(k) ?? 0) + 1);
+        return Promise.resolve();
+      },
+      removeTickingArea(id) { for (const k of areas.get(id) ?? []) loaded.set(k, loaded.get(k) - 1); areas.delete(id); },
+    };
+    const blocks = new Map(), K = (x, y, z) => x + "," + y + "," + z;
+    const inside = (x, z) => x >= 0 && x < cap.size.x && z >= 0 && z < cap.size.z;
+    const typeAt = (x, y, z) => blocks.get(K(x, y, z)) ?? (inside(x, z) ? (y <= 70 ? "minecraft:smooth_stone" : "minecraft:air") : y > 64 ? "minecraft:air" : y === 64 ? "minecraft:grass_block" : "minecraft:dirt");
+    const isLoaded = (x, z) => (loaded.get(Math.floor(x / 16) + "," + Math.floor(z / 16)) ?? 0) > 0;
+    const block = (x, y, z) => {
+      if (!isLoaded(x, z)) { const e = new Error("LocationInUnloadedChunk"); e.name = "LocationInUnloadedChunkError"; throw e; }
+      const t = typeAt(x, y, z);
+      return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: false, below: () => block(x, y - 1, z), above: () => block(x, y + 1, z), setType: (n) => blocks.set(K(x, y, z), n) };
+    };
+    const dim = { id: "minecraft:overworld", getBlock: ({ x, y, z }) => block(x, y, z), isChunkLoaded: ({ x, z }) => isLoaded(x, z), getPlayers: () => [] };
+    // antes: uma área só para a saia toda
+    const whole = chunksOf({ from: { x: -8, z: -8 }, to: { x: cap.size.x + 7, z: cap.size.z + 7 } }).length;
+    let wholeError = "";
+    try { await T2.acquireLoadedArea(dim, { x: -8, y: 70, z: -8 }, { x: cap.size.x + 7, y: 70, z: cap.size.z + 7 }, "uma área"); } catch (e) { wholeError = String(e.message); }
+    check("saia: uma área só (antes)", whole > CAP && /capacity exceeded/.test(wholeError), whole + " chunks numa área; " + wholeError.slice(0, 90));
+    // agora: por faixas
+    const spot = { x: 0, z: 0, y: 70, placed: false };
+    const ok = await R.reskirt(dim, cap, spot);
+    const ramp = [1, 2, 3, 4, 5, 6].every((d) => typeAt(-d, 70 - d, 50) === "minecraft:grass_block" && typeAt(-d, 70 - d + 1, 50) === "minecraft:air");
+    check("saia: por faixas", ok && spot.skirt === 1 && spot.skirtTiles === undefined && maxArea <= 25 && W.tam.chunkCount === 0 && ramp && blocks.size > 0,
+      "feita " + ok + ", maior área " + maxArea + " chunks (limite " + CAP + "), áreas abertas no fim " + W.tam.chunkCount + ", rampa " + ramp + ", " + blocks.size + " blocos");
+    // uma faixa falha: fica pendente, o resto é feito; o followUp espera e depois termina só ela
+    blocks.clear();
+    const spot2 = { x: 0, z: 0, y: 70, placed: true };
+    let failOnce = true;
+    W.failArea = (o) => { if (failOnce && o.from.x <= 40 && o.to.x >= 40 && o.from.z <= 100 && o.to.z >= 100) { failOnce = false; return true; } return false; };
+    const logs = [];
+    const lw = console.warn; console.warn = (...a) => logs.push(a.join(" "));
+    const first = await R.reskirt(dim, cap, spot2);
+    console.warn = lw;
+    const left = spot2.skirtTiles && spot2.skirt === undefined;
+    const doneFirst = spot2.skirtTiles?.length;
+    const waits = !cap.followUp.pending(spot2);
+    W.tick += 601;
+    const due = cap.followUp.pending(spot2);
+    creates = 0;
+    await cap.followUp.run(spot2, dim);
+    W.failArea = undefined;
+    check("saia: faixa falha", first === false && left && waits && due && creates === 1 && spot2.skirt === 1 && spot2.skirtTiles === undefined && logs.some((l) => /skirt not finished, 1 of \d+ strip\(s\) left \(tried again when a player comes near\)/.test(l)),
+      "1ª vez: " + first + " (" + doneFirst + " faixas feitas e gravadas em skirtTiles, saia ainda não marcada); espera antes de tentar de novo " + waits + ", depois " + due + "; na 2ª, " + creates + " área(s) nova(s); log: " + (logs[0] ?? "").slice(0, 120));
+    W.tam = undefined;
   }
 
   // ------------------------------------------------------------ v3: zera none e contadores dos não colocados, placed intacto
