@@ -327,7 +327,8 @@ export class MentalTraining {
     if (!s) return;
     const p = this.dbePlayer, c = this.config, health = s.replicaDbe?.health;
     const hp = health ? Math.max(0, Math.min(10, Math.round((10 * health.currentValue) / Math.max(1, health.maxValue)))) : 10;
-    if (hp !== s.lastHp) (s.lastHp = hp), p.title.setTitle("ment_boss_hp", hp + ";");
+    // a barra do chefe só depois que a réplica nasce: o updateHud do início (contagem) manda só o tempo
+    if (s.replica && hp !== s.lastHp) (s.lastHp = hp), p.title.setTitle("ment_boss_hp", hp + ";");
     sendHudValues(p.title, s.hudSent, "ment_v", [formatTicks(c.TIME_LIMIT_TICKS - s.ticks)]); // ment_v0 tempo; o modo vai no token ment_mode
   }
   /** outcome: "win" | "lose" | "timeout" | "cancel". Um caminho só de fim: réplica, névoa, HUD, recompensa e save. */

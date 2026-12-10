@@ -78,11 +78,15 @@ const noBreaks = (calls) => calls.every(([, v]) => typeof v === "string" && v.st
   check("phys: o fim limpa phys_v0..v2 com §r", /clearHudValues\(p\.title, "phys_v", 3\)/.test(between(SRC.phys, "finish(outcome) {")));
 }
 { // Mental
-  const t = recorder(), s = { ticks: 0, hudSent: {}, lastHp: 10 };
+  const t = recorder(), titles = [], s = { ticks: 0, hudSent: {}, lastHp: undefined, replica: undefined };
+  t.setTitle = (k, v) => titles.push(k + ":" + v);
   const self = { session: s, config: { TIME_LIMIT_TICKS: 3600 }, dbePlayer: { title: t } };
   const hud = method("ment", "updateHud").bind(self);
   hud();
   check("ment: o início manda ment_v0 com o tempo cheio", same(t.calls, [["ment_v0", "§r" + formatTicks(3600)]]), JSON.stringify(t.calls));
+  check("ment: na contagem (sem réplica) a barra do chefe não vai", !titles.some((x) => x.startsWith("ment_boss_hp")), JSON.stringify(titles));
+  s.replica = {}; hud();
+  check("ment: a réplica nasceu, a barra vai cheia", same(titles, ["ment_boss_hp:10;"]), JSON.stringify(titles));
   t.calls.length = 0; s.ticks = 5; hud(); s.ticks = 10; hud(); s.ticks = 20; hud();
   check("ment: o tempo muda 1 vez por segundo", t.calls.length === 1 && t.calls[0][0] === "ment_v0", JSON.stringify(t.calls));
   check("ment: o start chama o updateHud (o valor da sessão anterior não fica na contagem)", /setTitle\("train_hud", "ment;"\);\n\s*this\.updateHud\(\)/.test(SRC.ment));
