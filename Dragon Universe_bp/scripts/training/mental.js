@@ -42,6 +42,25 @@ const DEFAULTS = {
   // provisório (pergunta ao usuário): a réplica perde o que tornaria a luta impossível ou sem dano (Beerus da campanha)
   REPLICA_STRIP: ["alwaysDodge", "friendlyDamage", "spawnOnStart"],
 };
+// Caixa de colisão (largura, altura) dos chefes que fogem do padrão 0,6 × 1,9, copiada das entidades do BP
+// (tools/test-mental-particles.mjs confere contra os arquivos). As partículas mental_* leem v.radius e v.height
+// (partículas da Aquarela, c03f336: sem variável, 0,7 e 2,0, o tamanho de um chefe do padrão); o script passa a
+// caixa real da réplica na mesma proporção, vezes a escala dela, para a aura ter o tamanho de cada chefe.
+const BOSS_BOX = {
+  "dbe:guldo": [0.7, 1.8], "dbe:recoome": [0.7, 2.2], "dbe:burter": [0.7, 2.2], "dbe:yakon": [1.8, 3.5], "dbe:dabura": [1, 2.7],
+  "dbe:beerus_enemy": [1, 2.7], "dbe:shisami": [0.6, 2.1], "dbe:botamo": [1.3, 2.9], "dbe:magetta": [1.3, 3.2],
+};
+const DEFAULT_BOX = [0.6, 1.9], PLAYER_BOX = [0.6, 1.8];
+const PARTICLE_RADIUS_PER_WIDTH = 0.7 / 0.6, PARTICLE_HEIGHT_PER_HEIGHT = 2.0 / 1.9;
+/** v.radius e v.height das partículas mental_* para uma entidade com a caixa `box` (largura, altura). */
+export function particleSize(entity, box) {
+  let scale = 1;
+  try {
+    const value = entity?.getComponent("minecraft:scale")?.value;
+    if (Number.isFinite(value) && value > 0) scale = Math.min(4, Math.max(0.5, value));
+  } catch {}
+  return { radius: box[0] * PARTICLE_RADIUS_PER_WIDTH * scale, height: box[1] * PARTICLE_HEIGHT_PER_HEIGHT * scale };
+}
 const SAVE_KEY = "mental_training";
 const DAILY_COOLDOWN = "mental_training_daily";
 const bossCooldown = (bossId) => "mental:" + bossId;
@@ -244,17 +263,23 @@ export class MentalTraining {
     s.replicaId = entity.id;
     s.replicaDbe = dbe;
     sessionsByReplica.set(entity.id, s);
-    this.particle("dbe:mental_enter", entity.location);
-    this.particle("dbe:mental_enter", player.location);
+    this.particle("dbe:mental_enter", entity.location, particleSize(entity, BOSS_BOX[s.bossId] ?? DEFAULT_BOX));
+    this.particle("dbe:mental_enter", player.location, particleSize(player, PLAYER_BOX));
     try {
       player.dimension.playSound("common.teleport2", at);
     } catch {}
   }
-  particle(id, location) {
+  particle(id, location, size) {
     try {
       const vars = new MolangVariableMap();
+      vars.setFloat("variable.radius", size.radius);
+      vars.setFloat("variable.height", size.height);
       this.dbePlayer.player.dimension.spawnParticle(id, location, vars);
     } catch {}
+  }
+  replicaSize() {
+    const s = this.session;
+    return particleSize(s?.replica, BOSS_BOX[s?.bossId] ?? DEFAULT_BOX);
   }
   tick() {
     const s = this.session;
@@ -278,7 +303,7 @@ export class MentalTraining {
     const dx = player.location.x - replica.location.x, dz = player.location.z - replica.location.z;
     if (Math.hypot(dx, dz) > c.LEASH) return this.finish("cancel");
     if (++s.ticks >= c.TIME_LIMIT_TICKS) return this.finish("timeout");
-    if (s.ticks % c.AURA_EVERY_TICKS === 0) this.particle("dbe:mental_replica_aura", replica.location);
+    if (s.ticks % c.AURA_EVERY_TICKS === 0) this.particle("dbe:mental_replica_aura", replica.location, this.replicaSize());
     if (s.ticks % 5 === 0) this.updateHud();
   }
   updateHud() {
@@ -303,7 +328,7 @@ export class MentalTraining {
     } catch {}
     try {
       if (s.replica?.isValid) {
-        this.particle("dbe:mental_exit", s.replica.location);
+        this.particle("dbe:mental_exit", s.replica.location, particleSize(s.replica, BOSS_BOX[s.bossId] ?? DEFAULT_BOX));
         s.replica.remove();
       }
     } catch {}
