@@ -922,12 +922,13 @@ async function nextNearby(dim, spec, spot, plan) {
     if (level.transient) level = { reason: level.reason }; // an alternative is never waited for
     if (level.y !== undefined && !stillFree(spec, plan, level)) level = { reason: "another spot was planned there meanwhile" };
   } catch (e) {
-    // chunks of a nearby draw (up to ~480 blocks from the player) that did not load in time: the same draw again on a later
-    // scan, up to NEARBY_TIMEOUTS times per spot (test of 10/12: two of the three nearby draws were lost this way)
+    // chunks of a nearby draw (up to ~480 blocks from the player) that did not load in time: this try does not count, and a
+    // new nearby draw (another random point around the spot) runs on a later scan, up to NEARBY_TIMEOUTS times per spot
+    // (test of 10/12: two of the three nearby draws were lost this way)
     if ((e?.stage === "loading" || /timed out/i.test(String(e?.message ?? e))) && (state.timeouts ?? 0) < NEARBY_TIMEOUTS) {
       state.timeouts = (state.timeouts ?? 0) + 1;
       state.k = k - 1;
-      console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + ": area not loaded in time (" + state.timeouts + "/" + NEARBY_TIMEOUTS + "), tried again");
+      console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + ": area not loaded in time (" + state.timeouts + "/" + NEARBY_TIMEOUTS + "), drawing another one");
       return { pending: true };
     }
     level = { reason: "error: " + String(e?.message ?? e).slice(0, 80) }; // other failure: this draw is rejected
@@ -1372,29 +1373,30 @@ function garrisonPoint(dim, spot, mob) {
   return undefined;
 }
 
-function garrisons(plan) {
+function garrisons(plan, frozen = false) {
   for (const spec of SPECS) {
     try {
-      garrisonOf(plan, spec);
+      garrisonOf(plan, spec, frozen);
     } catch (e) {
       console.warn("[Landmarks] " + spec.key + " garrison: " + e); // one spec never stops the others
     }
   }
 }
 
-function garrisonOf(plan, spec) {
+/** frozen: the plan is not written (a draw or placement holds it); kills not saved yet still count, the pad waits. */
+function garrisonOf(plan, spec, frozen = false) {
   if (!spec.garrison || !enabled(spec)) return;
   const spot = plan.spots[spec.key];
   if (!spot?.placed || spot.y === undefined) return;
   const key = spec.key;
   const now = world.getAbsoluteTime();
-  let dirty = mergeKills(spot, key, now, spec.garrison.every);
+  let dirty = frozen ? false : mergeKills(spot, key, now, spec.garrison.every);
   try {
     const dim = dimensionOf(spec);
     const points = spec.garrison.mobs.filter((m) => m.n > 0).map((m) => ({ x: spot.x + m.at[0] + 0.5, z: spot.z + m.at[2] + 0.5 }));
     const near = dim.getPlayers().some((p) => points.some((q) => Math.hypot(p.location.x - q.x, p.location.z - q.z) <= GARRISON_NEAR));
     if (!near || !areaReady(dim, { x: spot.x, y: spot.y, z: spot.z }, { x: spot.x + spec.size.x - 1, y: spot.y, z: spot.z + spec.size.z - 1 })) return;
-    if (spec.garrison.pad && spot.garrisonPad !== spec.garrison.pad.version && padGarrison(dim, spec, spot)) dirty = true;
+    if (!frozen && spec.garrison.pad && spot.garrisonPad !== spec.garrison.pad.version && padGarrison(dim, spec, spot)) dirty = true;
     let batch = garrisonOpen.get(key);
     if (!batch) {
       if (system.currentTick < (garrisonNextCheck.get(key) ?? 0)) return;
@@ -1404,7 +1406,9 @@ function garrisonOf(plan, spec) {
       for (const entity of dim.getEntities({ tags: ["dbe_garrison:" + key] }))
         if (GARRISON_EVENT[entity.typeId] && settleGuard(entity, () => spot) === "left") left.add(entity.id);
       const present = spec.garrison.mobs.map((mob, i) => dim.getEntities({ type: mob.type, tags: ["dbe_garrison:" + key + ":" + i] }).filter((e) => !left.has(e.id)).length);
-      const killed = spec.garrison.mobs.map((mob, i) => spot.garrisonKills?.[i]?.length ?? 0);
+      const pending = (i) => (frozen ? pendingKills.filter((k) => k.key === key && k.i === i && now - Math.min(k.t, now) < spec.garrison.every).length : 0);
+      const saved = (i) => (spot.garrisonKills?.[i] ?? []).filter((t) => now - Math.min(t, now) < spec.garrison.every).length;
+      const killed = spec.garrison.mobs.map((mob, i) => saved(i) + pending(i));
       if (spec.garrison.mobs.every((mob, i) => mob.n - present[i] - killed[i] <= 0)) return;
       batch = { scans: 0, created: spec.garrison.mobs.map(() => 0), present, killed };
       garrisonOpen.set(key, batch);
@@ -1455,22 +1459,26 @@ function garrisonOf(plan, spec) {
     if (missing) console.warn(line);
     else console.log(line);
     garrisonOpen.delete(key);
-    spot.garrisonAt = now;
-    dirty = true;
+    if (!frozen) {
+      spot.garrisonAt = now;
+      dirty = true;
+    }
   } finally {
-    if (dirty) savePlan(plan);
+    if (dirty && !frozen) savePlan(plan);
   }
 }
 
 function scan() {
-  if (busy) return;
+  // Guards go on while a draw or a placement runs (busy, ~1-2 min of biome searches): they do not wait for it. The plan is
+  // then read only (frozen): the busy job saves its own copy of the plan later, so a garrison save now would be lost.
   const plan = loadPlan();
   try {
-    garrisons(plan);
+    garrisons(plan, busy);
     settleWaiting();
   } catch (e) {
     console.warn("[Landmarks] garrison: " + e);
   }
+  if (busy) return;
   try {
     moveLookoutResidents(plan);
   } catch (e) {

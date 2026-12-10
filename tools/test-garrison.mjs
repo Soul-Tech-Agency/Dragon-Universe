@@ -15,6 +15,7 @@
 //   legado-*    Battle Jackets salvos antes da 1.7.22 (sugestão do Arquiteto): da 1.7.20 (3, um no topo) saem por despawn só
 //               sem jogador a 32 e sem alvo, e nenhum novo nasce no índice de um velho que ainda existe; os da 1.7.21 no lugar ficam
 //   alvo-e-sem-tag  fora do lugar com alvo espera; jacket sem tag de guarnição não é tocado
+//   congelado   durante um sorteio (busy) os guardas continuam, sem gravar o plano; a morte pendente conta e não se perde
 // Uso: node tools/test-garrison.mjs   (sai com código 1 se algum caso falhar)
 import fs from "node:fs";
 import os from "node:os";
@@ -148,9 +149,9 @@ function bind(w) {
   return plan;
 }
 /** n scans de 40 ticks (o relógio dos marcos), com o tempo de jogo andando junto. */
-function scans(w, plan, n = 1) {
+function scans(w, plan, n = 1, frozen = false) {
   for (let i = 0; i < n; i++) {
-    G.garrisonOf(plan, spec);
+    G.garrisonOf(plan, spec, frozen);
     G.settleWaiting();
     for (const f of (w.runs ?? []).splice(0)) f(); // system.run: o tick seguinte
     w.tick += 40;
@@ -344,6 +345,32 @@ try {
     w.players = [AT_DOOR];
     scans(w, plan, 20);
     check("evento-ausente", guards(w).length === 2, guards(w).length + " guarda(s) em 20 passadas com o evento lançando");
+  }
+  // congelado: com um sorteio ou colocação em curso (busy), os guardas continuam, mas o plano não é gravado; a morte ainda
+  // não gravada conta e não é consumida, e o patamar espera
+  {
+    const w = makeWorld();
+    const plan = bind(w);
+    plan.spots.red_ribbon_tower.garrisonPad = spec.garrison.pad.version;
+    w.players = [AT_DOOR];
+    scans(w, plan, 3);
+    const saves0 = w.saves;
+    const dead = guards(w)[0];
+    G.recordGarrisonDeath(dead);
+    dead.remove();
+    const gone = guards(w)[0];
+    gone.remove(); // o outro some sem morrer
+    scans(w, plan, 8, true);
+    const during = guards(w).length, pend = G.pendingKills.length, saved = w.saves === saves0, notMerged = !plan.spots.red_ribbon_tower.garrisonKills;
+    scans(w, plan, 6); // acabou o busy: a morte é gravada e continua segurando 1
+    const after = guards(w).length, merged = !!plan.spots.red_ribbon_tower.garrisonKills && G.pendingKills.length === 0;
+    // sem patamar e congelado: o patamar não é feito
+    const w2 = makeWorld();
+    const p2 = bind(w2);
+    w2.players = [AT_DOOR];
+    scans(w2, p2, 3, true);
+    check("congelado", during === 1 && pend === 1 && saved && notMerged && after === 1 && merged && p2.spots.red_ribbon_tower.garrisonPad === undefined && !w2.saves,
+      "durante o busy: " + during + " guarda(s) (o que sumiu voltou, o morto não), morte pendente " + pend + ", plano não gravado " + saved + "; depois: " + after + ", morte gravada " + merged + "; patamar esperou " + (p2.spots.red_ribbon_tower.garrisonPad === undefined));
   }
 } finally {
   console.log = origLog;
