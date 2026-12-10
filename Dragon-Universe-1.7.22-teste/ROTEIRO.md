@@ -1,6 +1,6 @@
 # 1.7.22: roteiro de teste no Minecraft (Sentinela)
 
-Base: integration/1.7.22 @ 60db389 (manifests `[1,7,22]`). Entram nesta versão:
+Base: integration/1.7.22 @ d72d91f (manifests `[1,7,22]`). Entram nesta versão:
 - **Engrenagem:** listas de Habilidades, Treino, Treino físico e Treino mental sem linhas vazias e com cabeçalho fixo; "Treino x1" sempre visível; barras e valores do HUD dos treinos; menus sem o HUD do addon atrás.
 - **Bússola:** a % das viagens com o símbolo "%" e o texto da posição corrigido; o "começou" do Futuro uma vez só; as frases de viagem e das arenas traduzidas.
 - **Aquarela:** névoa do Torneio do Poder fechando em 60 blocos; o despawn do Battle Jacket num grupo próprio; Vegeta Beast com as mechas de trás erguidas (variante 1, escolha de 08/12).
@@ -10,6 +10,7 @@ Base: integration/1.7.22 @ 60db389 (manifests `[1,7,22]`). Entram nesta versão:
   - guardas de guarnição que não somem por distância;
   - tratamento dos guardas velhos.
   - Corporação Cápsula e Torneio voltam a achar lugar (bioma 85%, plano v3, re-sorteio perto, diagnóstico em `/scriptevent dbe:landmarks`).
+- **Minecraft 26.70 (10/12):** tela do treino mental sem o "unsolvable layout" (Engrenagem); parte do jogo no arquivo do jogador igual à 1.26.70, sem o erro de Molang do mapa em loop, e braço em 1ª pessoa das raças com mapa e foto como no jogo (Aquarela).
 
 Fica **fora** deste roteiro, sem mudança e esperando decisão do usuário: Trunks SSJ3.
 
@@ -238,6 +239,27 @@ Relato de 08/12: a Corporação Cápsula e o Torneio de Artes Marciais não apar
 - [ ] Mundo antigo com o **Torneio no modo antigo** (o do mapa, de antes da 1.7.14): `dbe:landmarks` mostra `martial_arts_tournament` como "not used in this world", e nenhum segundo Torneio é construído. A fila do Torneio antigo continua funcionando.
 - [ ] Os outros marcos já colocados (Casa do Piccolo, Casa do Yamcha, Red Ribbon, Base do Freeza, Casa do Guru) continuam "placed" e no lugar.
 - [ ] ⚠️ Não abra na 1.7.21 um mundo que já passou pela 1.7.22: a versão anterior não lê o plano novo e pode construir os marcos de novo em outro lugar (Cápsula e Torneio duplicados).
+
+## 13. Minecraft 26.70: treino mental, mapa e braço em 1ª pessoa
+Content Log ligado. Faça no 26.70 (PC e celular, se der).
+
+**Treino mental (Engrenagem, 3675b56)**
+- [ ] Abra o treino mental: 📜 nenhuma linha "unsolvable layout rule set for controls: todo, pad, done, pad" no log.
+- [ ] 📸 Cartão de cada dificuldade: a recompensa com o ícone de pontos, o espaço e o texto na mesma linha, sem cortar nem sobrepor. Com a 1ª vitória já feita: ✓ verde e texto esmaecido.
+- [ ] Ganhe uma partida (vitória e confirmação): o cartão passa para ✓ sem pular nem mudar de altura.
+- [ ] Abra a **Loja**, os **Desejos do Shenron** e as **Habilidades de um NPC** e role até o fim: 📜 nenhum "unsolvable layout"; os botões aparecem todos.
+
+**Mapa, foto e braço em 1ª pessoa (Aquarela, 53a940e + da97be5)**
+- [ ] 📜 Entrar no mundo e andar 1 min sem nada na mão: nenhum erro de Molang com first_person_map, two_handed_map, mainhand_map_or_photo ou offhand_map_or_photo (antes era em loop).
+- [ ] 1ª pessoa, mapa só na mão principal (secundária vazia): o mapa aparece segurado com as duas mãos, e olhar para baixo aproxima o mapa.
+- [ ] Mapa só na secundária: o mapa aparece na mão esquerda, e a mão direita vazia continua visível.
+- [ ] Mapa na principal e uma tocha na secundária: o mapa na mão direita e a tocha na esquerda (o braço esquerdo não aparece; é assim no jogo sem addon).
+- [ ] Bater com o mapa na mão: o braço não some nem dá salto.
+- [ ] Lança: segurar o uso e atacar, em 1ª e 3ª pessoa. Sem erro no log.
+- [ ] Arco (puxar), besta (carregar e segurar carregada) e vara de pescar (lançar), em 1ª e 3ª pessoa: braços e item na posição normal.
+- [ ] Mão vazia e mão vazia soltando ki (ki blast/Kamehameha) em 1ª pessoa: o braço aparece como na 1.7.21.
+- [ ] 📸 As 8 raças (Saiyajin, Terráqueo, Namekuseijin, Majin, Freeza, Bio-Androide, Demônio, Glind) e a fusão, em 1ª pessoa com a mão vazia e com mapa: braço com a pele/roupa certa.
+- [ ] Controle: em 3ª pessoa, raças, cabelos, transformações e montaria continuam iguais à 1.7.21.
 
 ## Pendências e limitações
 - Nenhum item foi executado no Minecraft. Só revisão de código e testes automáticos.

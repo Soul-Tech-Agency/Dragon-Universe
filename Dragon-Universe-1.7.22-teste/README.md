@@ -4,11 +4,11 @@
 
 | Item | Valor |
 |---|---|
-| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.977.825 bytes, 3272 arquivos): **use este para jogar e testar** |
+| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.977.900 bytes, 3272 arquivos): **use este para jogar e testar** |
 | Arquivo de depuração | `Dragon-Universe-1.7.22-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE` e o log de tempo das viagens (`DU_TRAVEL_TIMING`) ligados. Use **só** nos itens 🐞 do roteiro |
-| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `853d8784…3492`, depuração `907d4722…eb84`) |
+| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `683345b0…9802`, depuração `fff7b059…b3b8`) |
 | Fonte | branch `integration/1.7.22` |
-| Alvo | Minecraft Bedrock 26.60, PC (Windows) e celular (Android) |
+| Alvo | Minecraft Bedrock **26.70** (também deve abrir na 26.60), PC (Windows) e celular (Android) |
 | Versão dos packs | BP e RP `[1,7,22]`, `min_engine_version` `[1,26,50]`, UUIDs iguais aos da 1.7.11 |
 
 Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um antes de instalar o outro.
@@ -37,6 +37,12 @@ Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um ant
   - O chão na frente da porta é nivelado para eles conseguirem nascer, só acrescentando blocos, sem cortar nada.
 - **Corporação Cápsula e Torneio de Artes Marciais voltam a ser gerados.** O lugar aceita uma ponta fora do bioma (85% da área), um ponto recusado é sorteado de novo perto (200 a 600 blocos), e nos mundos antigos o que tinha desistido é sorteado de novo. O que já foi construído não muda de lugar. `/scriptevent dbe:landmarks` mostra o estado de cada um.
 - Mundos antigos: os guardas fora do lugar (como o do topo, da 1.7.20) saem sem drop, e só quando não há ninguém por perto.
+
+**Minecraft 26.70** (o teste de 10/12 parou nos erros da atualização)
+- O erro de Molang que repetia sem parar na tela (`first_person_map`, `two_handed_map`) foi corrigido: a parte do jogo no arquivo do jogador do addon agora é igual à da 26.70.
+- O braço em 1ª pessoa de todas as raças e da fusão segura o mapa e a foto como no jogo sem addon.
+- O "unsolvable layout rule" da tela do treino mental foi corrigido, sem mudar o visual.
+- Teste na seção 13 do roteiro.
 
 **Celular**
 - Técnicas no celular (opção A, escolha de 08/12): numa linha acima da barra de itens, com a barra de carga logo acima. No PC nada muda.
