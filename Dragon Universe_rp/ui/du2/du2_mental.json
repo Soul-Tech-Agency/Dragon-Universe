@@ -1319,7 +1319,7 @@
      ]
     }
    },
-   {"pad": {"type": "panel", "size": [3, "100%"]}},
+   {"pad": {"type": "panel", "size": [3, 10]}},
    {
     "t": {
      "type": "label",
@@ -1375,7 +1375,7 @@
      ]
     }
    },
-   {"pad": {"type": "panel", "size": [3, "100%"]}},
+   {"pad": {"type": "panel", "size": [3, 10]}},
    {
     "t": {
      "type": "label",
