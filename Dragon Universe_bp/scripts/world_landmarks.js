@@ -914,11 +914,15 @@ async function reskirt(dim, spec, spot) {
   const xa = spot.x - w, xb = spot.x + spec.size.x - 1 + w, za = spot.z - w, zb = spot.z + spec.size.z - 1 + w;
   const tiles = [];
   for (let x = xa; x <= xb; x += SKIRT_TILE) for (let z = za; z <= zb; z += SKIRT_TILE) tiles.push({ x1: x, x2: Math.min(x + SKIRT_TILE - 1, xb), z1: z, z2: Math.min(z + SKIRT_TILE - 1, zb) });
+  // a strip entirely inside the footprint has no skirt column: it counts as done, with no area (the indices stay the same)
+  const fx1 = spot.x + spec.size.x - 1, fz1 = spot.z + spec.size.z - 1;
+  const empty = (t) => t.x1 >= spot.x && t.x2 <= fx1 && t.z1 >= spot.z && t.z2 <= fz1;
+  const strips = tiles.filter((t) => !empty(t)).length;
   const done = new Set(spot.skirtTiles ?? []);
   spot.skirtTiles = [...done]; // the skirt is owed from here until every strip is done
   let failed = 0, lastError;
   for (const [i, t] of tiles.entries()) {
-    if (done.has(i)) continue;
+    if (done.has(i) || empty(t)) continue;
     let area;
     try {
       area = await acquireLoadedArea(dim, { x: t.x1 - w, y: spot.y, z: t.z1 - w }, { x: t.x2 + w, y: spot.y, z: t.z2 + w }, "landmark " + spec.key + " skirt " + (i + 1) + "/" + tiles.length);
@@ -936,11 +940,11 @@ async function reskirt(dim, spec, spot) {
     spot.skirt = spec.skirt.version;
     delete spot.skirtTiles;
     skirtRetryAt.delete(spec.key);
-    console.log("[Landmarks] " + spec.key + ": skirt done (" + tiles.length + " strip(s))");
+    console.log("[Landmarks] " + spec.key + ": skirt done (" + strips + " strip(s))");
     return true;
   }
   skirtRetryAt.set(spec.key, system.currentTick + SKIRT_RETRY_TICKS);
-  console.warn("[Landmarks] " + spec.key + ": skirt not finished, " + failed + " of " + tiles.length + " strip(s) left (tried again when a player comes near): " + lastError);
+  console.warn("[Landmarks] " + spec.key + ": skirt not finished, " + failed + " of " + strips + " strip(s) left (tried again when a player comes near): " + lastError);
   return false;
 }
 

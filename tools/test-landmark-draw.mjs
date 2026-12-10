@@ -434,10 +434,21 @@ try {
     check("saia: uma área só (antes)", whole > CAP && /capacity exceeded/.test(wholeError), whole + " chunks numa área; " + wholeError.slice(0, 90));
     // agora: por faixas
     const spot = { x: 0, z: 0, y: 70, placed: false };
+    creates = 0;
+    const okLogs = [];
+    const ll = console.log; console.log = (...a) => okLogs.push(a.join(" "));
     const ok = await R.reskirt(dim, cap, spot);
+    console.log = ll;
+    const capAreas = creates;
     const ramp = [1, 2, 3, 4, 5, 6].every((d) => typeAt(-d, 70 - d, 50) === "minecraft:grass_block" && typeAt(-d, 70 - d + 1, 50) === "minecraft:air");
-    check("saia: por faixas", ok && spot.skirt === 1 && spot.skirtTiles === undefined && maxArea <= 25 && W.tam.chunkCount === 0 && ramp && blocks.size > 0,
-      "feita " + ok + ", maior área " + maxArea + " chunks (limite " + CAP + "), áreas abertas no fim " + W.tam.chunkCount + ", rampa " + ramp + ", " + blocks.size + " blocos");
+    // o Torneio: 8 faixas com saia (a do meio, toda dentro da pegada, não pede área)
+    creates = 0;
+    const mar = R.SPECS.find((x) => x.key === "martial_arts_tournament");
+    const marOk = await R.reskirt(dim, mar, { x: 0, z: 0, y: 70, placed: false });
+    const marAreas = creates;
+    check("saia: por faixas", ok && spot.skirt === 1 && spot.skirtTiles === undefined && maxArea <= 25 && W.tam.chunkCount === 0 && ramp && blocks.size > 0 &&
+      capAreas === 12 && okLogs.some((l) => l.includes("skirt done (12 strip(s))")) && marOk && marAreas === 8,
+      "áreas pedidas: Cápsula " + capAreas + " (das 16 da grade, 4 inteiras dentro da pegada puladas), Torneio " + marAreas + " (das 9); feita " + ok + ", maior área " + maxArea + " chunks (limite " + CAP + "), áreas abertas no fim " + W.tam.chunkCount + ", rampa " + ramp + ", " + blocks.size + " blocos");
     // uma faixa falha: fica pendente, o resto é feito; o followUp espera e depois termina só ela
     blocks.clear();
     const spot2 = { x: 0, z: 0, y: 70, placed: true };
@@ -448,14 +459,14 @@ try {
     const first = await R.reskirt(dim, cap, spot2);
     console.warn = lw;
     const left = spot2.skirtTiles && spot2.skirt === undefined;
-    const doneFirst = spot2.skirtTiles?.length;
+    const doneFirst = spot2.skirtTiles?.length; // 11 com saia (as 4 de dentro não entram na lista)
     const waits = !cap.followUp.pending(spot2);
     W.tick += 601;
     const due = cap.followUp.pending(spot2);
     creates = 0;
     await cap.followUp.run(spot2, dim);
     W.failArea = undefined;
-    check("saia: faixa falha", first === false && left && waits && due && creates === 1 && spot2.skirt === 1 && spot2.skirtTiles === undefined && logs.some((l) => /skirt not finished, 1 of \d+ strip\(s\) left \(tried again when a player comes near\)/.test(l)),
+    check("saia: faixa falha", first === false && left && doneFirst === 11 && waits && due && creates === 1 && spot2.skirt === 1 && spot2.skirtTiles === undefined && logs.some((l) => /skirt not finished, 1 of 12 strip\(s\) left \(tried again when a player comes near\)/.test(l)),
       "1ª vez: " + first + " (" + doneFirst + " faixas feitas e gravadas em skirtTiles, saia ainda não marcada); espera antes de tentar de novo " + waits + ", depois " + due + "; na 2ª, " + creates + " área(s) nova(s); log: " + (logs[0] ?? "").slice(0, 120));
     W.tam = undefined;
   }
