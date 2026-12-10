@@ -1,0 +1,339 @@
+// Testa o sorteio e o veredito de terreno dos marcos do Overworld (world_landmarks.js) sem o jogo, num mundo falso parecido
+// com o do pack: planícies em retalhos de minecraft:plains, dbe:dirtstone_plains e dbe:dirtstone (mesa com pilares, o
+// replace_biomes do pack), florestas em retalhos de minecraft:forest e dbe:west_forest, savana, taiga, deserto, oceano e rios.
+// O módulo de verdade roda com os imports trocados por falsos (o @minecraft/server, travel_safety, etc.).
+//
+//   node tools/test-landmark-draw.mjs                 casos do código atual (taxa da Cápsula e do Torneio, v3, sorteio perto)
+//   node tools/test-landmark-draw.mjs --compare REV   também a taxa do código de REV (ex.: 1ba84ca), para o antes/depois
+//   --seeds N                                         mundos falsos por marco (padrão 24)
+//
+// Taxa de aceitação: em cada mundo, o marco é sorteado como no jogo (drawOverworld) e o chão é conferido como na 1ª visita
+// (chooseOverworldLevel com SHIFT); se falha, até NEARBY_TRIES sorteios vizinhos sem SHIFT. "aceito" = um deles serviu.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import url from "node:url";
+import { execFileSync } from "node:child_process";
+
+const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
+const FILE = "Dragon Universe_bp/scripts/world_landmarks.js";
+const args = process.argv.slice(2);
+const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+const compareRev = opt("--compare");
+const SEEDS = Number(opt("--seeds") ?? 24);
+
+const work = fs.mkdtempSync(path.join(os.tmpdir(), "du-landmarks-"));
+const href = (f) => url.pathToFileURL(path.join(work, f)).href;
+
+// ---------------------------------------------------------------- mundo falso
+const W = (globalThis.__fakeLandmarks = { props: {}, dim: undefined, tick: 0 });
+fs.writeFileSync(path.join(work, "fake-mc.mjs"), `
+const W = globalThis.__fakeLandmarks;
+const events = new Proxy({}, { get: () => ({ subscribe() {}, unsubscribe() {} }) });
+export const world = {
+  getDynamicProperty: (k) => W.props[k],
+  setDynamicProperty: (k, v) => { if (v === undefined) delete W.props[k]; else W.props[k] = v; },
+  getDefaultSpawnLocation: () => ({ x: 0, y: 64, z: 0 }),
+  getDimension: () => W.dim,
+  getPlayers: () => [],
+  getAbsoluteTime: () => 0,
+  structureManager: { get: () => undefined },
+  afterEvents: events, beforeEvents: events,
+};
+export const system = {
+  get currentTick() { return W.tick; },
+  runTimeout: (f) => { W.tick++; setImmediate(f); return 0; },
+  run: (f) => setImmediate(f),
+  runJob: () => 0,
+  afterEvents: events, beforeEvents: events,
+};
+export class BlockVolume { constructor(a, b) { this.a = a; this.b = b; } }
+export class BlockPermutation {}
+`);
+fs.writeFileSync(path.join(work, "fake-travel.mjs"), `
+let n = 0;
+export const acquireLoadedArea = async () => "area" + n++;
+export const releaseLoadedArea = () => {};
+export const isSafeStanding = () => true;
+export const areaReady = () => true;
+`);
+fs.writeFileSync(path.join(work, "fake-misc.mjs"), `
+export const friezaLandmarkEnv = { id: "dbe:frieza_planet" };
+export const namekLandmarkEnv = { id: "dbe:namek" };
+export const tournaments_data = [{}];
+export const addResident = () => {};
+export const every = () => 0;
+`);
+
+/** Carrega uma versão do módulo (texto) e devolve as funções internas usadas aqui. */
+async function load(source, name) {
+  const text = source
+    .replace(/from "@minecraft\/server"/g, 'from "./fake-mc.mjs"')
+    .replace(/from "\.\/travel_safety\.js"/, 'from "./fake-travel.mjs"')
+    .replace(/from "\.\/(space_planets|namek_dimension|world_residents)\.js"/g, 'from "./fake-misc.mjs"')
+    .replace(/from "\.\/data\/tournaments_data\.js"/, 'from "./fake-misc.mjs"')
+    .replace(/from "\.\/core\/scheduler\.js"/, 'from "./fake-misc.mjs"')
+    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
+  fs.writeFileSync(path.join(work, name), text);
+  return (await import(href(name))).__t;
+}
+
+// ruído determinístico
+function hash(x, z, s) {
+  let h = (x * 374761393 + z * 668265263 + s * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x, z, s) {
+  const x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0;
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = hash(x0, z0, s), b = hash(x0 + 1, z0, s), c = hash(x0, z0 + 1, s), d = hash(x0 + 1, z0 + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const fbm = (x, z, s) => (noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 7) * 0.3 + noise(x * 4.3, z * 4.3, s + 13) * 0.1);
+
+function makeDim(seed) {
+  const vanilla = (x, z) => {
+    // limiares pelos quantis do fbm (0,369 = 20%, 0,54 = 60%, 0,605 = 75%, 0,63 = 80%, 0,692 = 90%)
+    const v = fbm(x / 700, z / 700, seed);
+    if (v < 0.369) return "minecraft:ocean"; // 20%
+    if (v < 0.54) return "minecraft:plains"; // 40%
+    if (v < 0.605) return "minecraft:forest"; // 15%
+    if (v < 0.63) return "minecraft:savanna"; // 5%
+    if (v < 0.692) return "minecraft:taiga"; // 10%
+    return "minecraft:desert"; // 10%
+  };
+  const biomeAt = (x, z) => {
+    const b = vanilla(x, z);
+    if (b === "minecraft:plains") {
+      // replace_biomes do pack: dbe:dirtstone 60% das planícies (noise 0,1: retalhos maiores), dbe:dirtstone_plains 60% do
+      // resto (noise 0,2). O tamanho absoluto dos retalhos é suposição (não há como ler do jogo aqui).
+      if (fbm(x / 200, z / 200, seed + 101) < 0.54) return "dbe:dirtstone"; // mesa com pilares
+      if (fbm(x / 100, z / 100, seed + 202) < 0.54) return "dbe:dirtstone_plains";
+      return fbm(x / 300, z / 300, seed + 303) < 0.2 ? "minecraft:sunflower_plains" : "minecraft:plains";
+    }
+    if (b === "minecraft:forest") return fbm(x / 100, z / 100, seed + 404) < 0.63 ? "dbe:west_forest" : b; // 80%
+    return b;
+  };
+  const river = (x, z) => Math.abs(fbm(x / 400, z / 400, seed + 505) - 0.5) < 0.012;
+  const ground = (x, z) => {
+    const b = biomeAt(x, z);
+    if (b === "minecraft:ocean") return 48;
+    let h = 66 + 12 * (fbm(x / 160, z / 160, seed + 606) - 0.5) + 4 * (noise(x / 40, z / 40, seed + 707) - 0.5);
+    if (b === "dbe:dirtstone") {
+      h += 4 + Math.floor(fbm(x / 40, z / 40, seed + 808) * 3) * 2; // terraços
+      if (hash(x >> 2, z >> 2, seed + 909) < 0.05) h += 16; // pilares de 4x4
+    }
+    if (b.includes("forest") || b === "minecraft:taiga") h += 8 * (fbm(x / 60, z / 60, seed + 111) - 0.5);
+    return Math.round(h);
+  };
+  const tree = (x, z) => {
+    const b = biomeAt(x, z);
+    const dense = b.includes("forest") ? 0.35 : b === "minecraft:taiga" ? 0.25 : b === "minecraft:savanna" ? 0.05 : 0.01;
+    return hash(x >> 2, z >> 2, seed + 222) < dense;
+  };
+  /** O bloco da coluna (x, z) na altura y. */
+  const typeAt = (x, y, z) => {
+    const g = ground(x, z), b = biomeAt(x, z);
+    const wet = b === "minecraft:ocean" || river(x, z);
+    if (wet) return y <= g - 1 ? "minecraft:sand" : y <= 62 ? "minecraft:water" : "minecraft:air";
+    if (y < g) return "minecraft:dirt";
+    if (y === g) return b === "dbe:dirtstone" ? "dbe:dirtstone" : b === "minecraft:desert" ? "minecraft:sand" : b.startsWith("dbe:") ? "dbe:dirtstone_grass" : "minecraft:grass_block";
+    if (tree(x, z)) {
+      if (y <= g + 4) return "minecraft:oak_log";
+      if (y <= g + 7) return "minecraft:oak_leaves";
+    }
+    return "minecraft:air";
+  };
+  const block = (x, y, z) => {
+    const t = typeAt(x, y, z);
+    return { typeId: t, location: { x, y, z }, isAir: t === "minecraft:air", isLiquid: t === "minecraft:water", below: () => block(x, y - 1, z) };
+  };
+  const top = (x, z) => {
+    for (let y = ground(x, z) + 8; y > -64; y--) if (typeAt(x, y, z) !== "minecraft:air") return y;
+  };
+  // busca pela seed: o ponto mais próximo do bioma; com boundingSize, só dentro da caixa
+  const closest = (from, biome, options) => {
+    const fx = Math.round(from.x), fz = Math.round(from.z);
+    if (biomeAt(fx, fz) === biome) return { x: fx, y: 64, z: fz };
+    const step = 16;
+    const limit = options?.boundingSize ? options.boundingSize.x / 2 : 4000;
+    for (let r = step; r <= limit; r += step) {
+      let best;
+      for (let i = -r; i <= r; i += step)
+        for (const [x, z] of [[fx + i, fz - r], [fx + i, fz + r], [fx - r, fz + i], [fx + r, fz + i]]) {
+          if (biomeAt(x, z) !== biome) continue;
+          const d = Math.hypot(x - fx, z - fz);
+          if (!best || d < best.d) best = { x, z, d };
+        }
+      if (best) return { x: best.x, y: 64, z: best.z };
+    }
+    return undefined;
+  };
+  return {
+    id: "minecraft:overworld",
+    heightRange: { min: -64, max: 320 },
+    biomeAt,
+    calculateClosestBiomeFromSeed: closest,
+    getTopmostBlock: ({ x, z }) => { const y = top(x, z); return y === undefined ? undefined : block(x, y, z); },
+    getBlock: ({ x, y, z }) => block(x, y, z),
+    getBlocks: () => ({ getCapacity: () => 0, getBlockLocationIterator: function* () {} }),
+    getPlayers: () => [],
+  };
+}
+
+function seeded(s) {
+  let a = s >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Taxa de aceitação de um marco numa versão: SEEDS mundos, cada um com o sorteio do jogo e até NEARBY_TRIES vizinhos. */
+async function acceptance(T, key) {
+  const spec = T.SPECS.find((s) => s.key === key);
+  const out = { first: 0, nearby: 0, none: 0, noDraw: 0, reasons: {} };
+  const center = (s) => ({ x: s.x + spec.size.x / 2, z: s.z + spec.size.z / 2 });
+  for (let n = 0; n < SEEDS; n++) {
+    W.dim = makeDim(1000 + n * 7919);
+    W.props = {};
+    const realRandom = Math.random;
+    Math.random = seeded(n * 31 + key.length);
+    try {
+      const plan = { v: 2, spots: {} };
+      const drawn = await T.drawOverworld(spec, plan, W.dim);
+      if (!drawn) { out.noDraw++; continue; }
+      let level = await T.chooseOverworldLevel(W.dim, spec, drawn);
+      if (level.y !== undefined) { out.first++; continue; }
+      const why = (level.reason ?? "?").replace(/\d+/g, "N").replace(/;.*/, "");
+      out.reasons[why] = (out.reasons[why] ?? 0) + 1;
+      let ok = false;
+      for (let k = 0; k < T.NEARBY_TRIES && !ok; k++) {
+        const alt = await T.drawOverworld(spec, plan, W.dim, center(drawn));
+        if (!alt) continue;
+        level = await T.chooseOverworldLevel(W.dim, spec, alt, 0);
+        ok = level.y !== undefined;
+      }
+      if (ok) out.nearby++;
+      else out.none++;
+    } finally {
+      Math.random = realRandom;
+    }
+  }
+  out.rate = Math.round((100 * (out.first + out.nearby)) / SEEDS);
+  return out;
+}
+const fmt = (r) => r.rate + "% (" + r.first + " na 1ª, " + r.nearby + " em vizinho, " + r.none + " rejeitados, " + r.noDraw + " sem sorteio) motivos: " + JSON.stringify(r.reasons);
+
+const results = [];
+const check = (name, ok, detail) => results.push({ name, ok, detail });
+const warn = console.warn, log = console.log;
+const quiet = () => { console.warn = () => {}; console.log = () => {}; };
+const loud = () => { console.warn = warn; console.log = log; };
+
+try {
+  quiet();
+  const now = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "now.mjs");
+  const before = compareRev ? await load(execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }), "before.mjs") : undefined;
+
+  // ------------------------------------------------------------ taxa de aceitação
+  const rates = {};
+  for (const key of ["capsule_corp", "martial_arts_tournament"]) {
+    const after = await acceptance(now, key);
+    rates[key] = { after };
+    if (before) rates[key].before = await acceptance(before, key);
+  }
+  loud();
+  for (const [key, r] of Object.entries(rates)) {
+    if (r.before) log("  " + key.padEnd(24) + " antes  " + fmt(r.before));
+    log("  " + key.padEnd(24) + " depois " + fmt(r.after));
+  }
+  quiet();
+  for (const [key, r] of Object.entries(rates))
+    check("taxa " + key, r.after.rate >= 50 && (!r.before || r.after.rate > r.before.rate), r.after.rate + "%" + (r.before ? " (antes " + r.before.rate + "%)" : ""));
+
+  // ------------------------------------------------------------ v3: zera none e contadores dos não colocados, placed intacto
+  {
+    const PROP = "dbe:world_landmarks";
+    const placed = { x: 1200, z: -900, y: 70, placed: true, rejects: 3, tries: 1, garrisonKills: { 0: [5] }, garrisonPad: 1, garrisonAt: 9 };
+    const v2 = {
+      v: 2,
+      spots: {
+        red_ribbon_tower: placed,
+        capsule_corp: { none: true, rejects: 12, lastReject: "ground uneven by 14 blocks (max 10)" },
+        martial_arts_tournament: { x: 2000, z: 300, rejects: 5, tries: 2, lastReject: "water", waits: 1, edge: true },
+      },
+      rejects: { piccolo_house: 2 },
+      lastRejects: { piccolo_house: "x" },
+      redrawNear: { piccolo_house: { x: 1, z: 2 } },
+    };
+    W.props = { [PROP]: JSON.stringify(v2) };
+    const plan = now.loadPlan();
+    const saved = JSON.parse(W.props[PROP]);
+    const again = now.loadPlan();
+    const ok = saved.v === 3 && !saved.spots.capsule_corp && JSON.stringify(saved.spots.red_ribbon_tower) === JSON.stringify(placed) &&
+      JSON.stringify(saved.spots.martial_arts_tournament) === JSON.stringify({ x: 2000, z: 300, edge: true }) &&
+      !saved.rejects && !saved.lastRejects && !saved.redrawNear && JSON.stringify(again) === JSON.stringify(saved) && plan.v === 3;
+    check("v3", ok, "salvo: " + JSON.stringify(saved));
+    // um plano v3 não é migrado de novo
+    W.props = { [PROP]: JSON.stringify({ v: 3, spots: { capsule_corp: { none: true, rejects: 12 } } }) };
+    const v3 = now.loadPlan();
+    check("v3 idempotente", v3.spots.capsule_corp?.none === true, JSON.stringify(v3));
+  }
+
+  // ------------------------------------------------------------ sorteio perto do ponto rejeitado
+  {
+    const spec = now.SPECS.find((s) => s.key === "capsule_corp");
+    const center = (s) => ({ x: s.x + spec.size.x / 2, z: s.z + spec.size.z / 2 });
+    const realRandom = Math.random;
+    const dNear = [], dOld = [];
+    let rejectedNear = 0, fallback = 0;
+    for (let n = 0; n < 12; n++) {
+      Math.random = seeded(7000 + n);
+      // 1) um ponto no oceano: os vizinhos não acham bioma, a rejeição grava redrawNear
+      const ocean = makeDim(1000 + n * 7919);
+      W.dim = { ...ocean, calculateClosestBiomeFromSeed: () => undefined };
+      const bad = { x: 1500 + n * 37, z: -1200 };
+      const plan = { v: 3, spots: { capsule_corp: { ...bad, nearby: { k: now.NEARBY_TRIES - 1, reason: "water on 80% of the ground (max 10%)" } } } };
+      await now.placeLandmark(W.dim, spec, plan.spots.capsule_corp, plan);
+      const near = plan.redrawNear?.capsule_corp;
+      if (near && !plan.spots.capsule_corp && plan.rejects.capsule_corp === 1) rejectedNear++;
+      // 2) o próximo sorteio, no mundo normal: perto do ponto rejeitado
+      W.dim = ocean;
+      W.props = {};
+      await now.drawMissing(spec, plan);
+      const drawn = plan.spots.capsule_corp;
+      if (drawn && near) dNear.push(Math.hypot(center(drawn).x - near.x, center(drawn).z - near.z));
+      if (plan.redrawNear) fallback++;
+      // a regra antiga (qualquer lugar do anel) para comparar
+      const any = await now.drawOverworld(spec, { v: 3, spots: {} }, W.dim);
+      if (any && near) dOld.push(Math.hypot(center(any).x - near.x, center(any).z - near.z));
+    }
+    const med = (a) => { const b = [...a].sort((x, y) => x - y); return Math.round(b[b.length >> 1] ?? NaN); };
+    // o sorteio vai de REDRAW_MIN a REDRAW_MAX até o 1º ponto do bioma, e o centro entra no bioma até 2,5 meias-diagonais
+    const half = Math.hypot(spec.size.x, spec.size.z) / 2 + 24;
+    const limit = now.typeof_redraw.max + 2.5 * half + 200;
+    const ok = rejectedNear === 12 && dNear.length === 12 && Math.max(...dNear) <= limit && med(dNear) < med(dOld) && fallback === 0;
+    check("sorteio perto", ok, "rejeições com redrawNear " + rejectedNear + "/12; distância do ponto rejeitado: mediana " + med(dNear) + " (máx " + Math.round(Math.max(...dNear)) + ", limite " + Math.round(limit) + "), regra antiga " + med(dOld));
+    // sem bioma perto: cai para qualquer lugar, e redrawNear sai do plano
+    W.dim = { ...makeDim(42), calculateClosestBiomeFromSeed: (from, biome, o) => (Math.hypot(from.x - 5000, from.z) < 1500 ? undefined : makeDim(42).calculateClosestBiomeFromSeed(from, biome, o)) };
+    const plan2 = { v: 3, spots: {}, rejects: { capsule_corp: 2 }, redrawNear: { capsule_corp: { x: 5000, z: 0 } } };
+    await now.drawMissing(spec, plan2);
+    Math.random = realRandom;
+    check("sem bioma perto", !!plan2.spots.capsule_corp && !plan2.redrawNear && plan2.spots.capsule_corp.rejects === 2, JSON.stringify(plan2.spots.capsule_corp));
+  }
+} finally {
+  loud();
+}
+
+let failed = 0;
+for (const r of results) {
+  if (!r.ok) failed++;
+  console.log((r.ok ? "ok    " : "FALHOU") + " " + r.name.padEnd(30) + " " + r.detail);
+}
+fs.rmSync(work, { recursive: true, force: true });
+console.log(failed ? failed + " caso(s) falharam." : "OK: " + results.length + " casos.");
+process.exitCode = failed ? 1 : 0;
