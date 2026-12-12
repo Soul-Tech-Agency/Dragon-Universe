@@ -419,20 +419,47 @@ const probeStats = { bounded: 0, boundedHits: 0, open: 0, openHits: 0 }; // show
 
 const nearTo = (p, x, z) => !!p && Math.hypot(p.x - x, p.z - z) <= BIOME_TOL;
 
+// Diagnosis of 11/12 (Sentinela): on 26.70 no probe ever hit (bounded 0/N, open 0/N in every draw), while getBiome on the loaded
+// ground works. Is the returned point on a coarse or shifted grid (H1), or is the origin never returned even inside the biome
+// (H2)? The first PROBE_TRACE probes of a session log the asked point, the returned points and their distance, plus the biome
+// at the asked point when its chunk happens to be loaded; the first PROBE_TRACE points found by a draw are asked again from
+// themselves (a point the search returned for a biome lies in it: under H2 the answer is another point).
+const PROBE_TRACE = 5;
+let probeTraced = 0, selfTraced = 0;
+const fmtPoint = (p) => (p ? Math.round(p.x) + ", " + Math.round(p.y ?? 0) + ", " + Math.round(p.z) : "undefined");
+const fmtDist = (p, x, z) => (p ? " (d " + Math.round(Math.hypot(p.x - x, p.z - z)) + ")" : "");
+function traceProbe(dim, biome, x, z, bounded, open) {
+  const here = biomeIdAt(dim, { x, y: 64, z });
+  console.warn("[Landmarks] probe trace " + probeTraced + "/" + PROBE_TRACE + ": asked " + x + ", 64, " + z + " for " + biome + "; bounded -> " +
+    (bounded === null ? "not asked" : fmtPoint(bounded) + fmtDist(bounded, x, z)) + "; open -> " + (open === null ? "not asked" : fmtPoint(open) + fmtDist(open, x, z)) +
+    "; getBiome there: " + (here ?? "not loaded") + " (tolerance " + BIOME_TOL + ")");
+}
+function traceSelf(dim, biome, from, p) {
+  if (selfTraced >= PROBE_TRACE) return;
+  selfTraced++;
+  const again = closestBiome(dim, { x: p.x, y: p.y ?? 64, z: p.z }, biome);
+  console.warn("[Landmarks] self trace " + selfTraced + "/" + PROBE_TRACE + ": from " + fmtPoint(from) + " the search for " + biome + " returned " + fmtPoint(p) + fmtDist(p, from.x, from.z) +
+    "; asked again from that point -> " + fmtPoint(again) + fmtDist(again, p.x, p.z) + "; getBiome there: " + (biomeIdAt(dim, p) ?? "not loaded"));
+}
+
 /** True when (x, z) is in one of the biomes, by the seed: nothing is loaded. One search per tick (they can be slow). */
 async function inBiome(dim, biomes, x, z) {
   const at = { x, y: 64, z };
   for (const biome of biomes) {
     let inside;
+    const trace = probeTraced < PROBE_TRACE && ++probeTraced;
+    let boundedAt = null, openAt = null; // null: not asked (trace only)
     const open = () => {
       probeStats.open++;
-      const hit = nearTo(closestBiome(dim, at, biome), x, z);
+      openAt = closestBiome(dim, at, biome);
+      const hit = nearTo(openAt, x, z);
       if (hit) probeStats.openHits++;
       return hit;
     };
     if (probeBounded) {
       probeStats.bounded++;
-      inside = nearTo(closestBiome(dim, at, biome, PROBE_BOX), x, z);
+      boundedAt = closestBiome(dim, at, biome, PROBE_BOX);
+      inside = nearTo(boundedAt, x, z);
       if (inside) {
         probeStats.boundedHits++;
         probeVerified = true;
@@ -444,6 +471,10 @@ async function inBiome(dim, biomes, x, z) {
         }
       }
     } else inside = open();
+    if (trace) {
+      if (openAt === null) open(); // the trace always shows both answers
+      traceProbe(dim, biome, x, z, boundedAt, openAt);
+    }
     await waitTicks(1);
     if (inside) return true;
   }
@@ -520,6 +551,7 @@ async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN,
     for (const biome of spec.biomes) {
       const p = closestBiome(dim, from, biome);
       await waitTicks(1);
+      if (p) traceSelf(dim, biome, from, p);
       if (!p || !overworldFree(taken, spawn, p.x, p.z)) continue;
       found.push({ x: p.x, z: p.z, d: Math.hypot(p.x - from.x, p.z - from.z) });
     }
