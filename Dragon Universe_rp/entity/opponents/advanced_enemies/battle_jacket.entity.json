@@ -14,7 +14,9 @@
             "geometry": {
                 "default": "geometry.battle_jacket",
                 "ki_manipulation": "geometry.ki_manipulation",
-                "ki_manipulation_outline": "geometry.ki_manipulation_outline"
+                "ki_manipulation_outline": "geometry.ki_manipulation_outline",
+                "ki_ball": "geometry.battle_jacket_ki_ball",
+                "ki_ball_outline": "geometry.battle_jacket_ki_ball_outline"
             },
             "particle_effects": {
                 "beam": "dbe:beam"
@@ -59,13 +61,14 @@
                     "v.charging_attack = q.property('dbe:charging_attack');",
                     "v.is_attacking = v.attack_time;",
                     "v.is_idle = !q.ground_speed;",
-                    "v.is_sprinting = q.property('dbe:aura_boost') && !v.is_attacking;",
+                    "v.is_sprinting = q.property('dbe:aura_boost') && q.ground_speed > 0.1;",
                     "v.is_walking = q.ground_speed && !v.is_sprinting;"
                 ],
                 "animate": [
                     "attack_controller",
                     "idle_controller",
-                    "move_controller"
+                    "move_controller",
+                    "charge_controller"
                 ]
             },
 
@@ -74,6 +77,8 @@
                 "attack_0": "animation.battle_jacket.attack_0",
                 "attack_1": "animation.battle_jacket.attack_1",
                 "attack_2": "animation.battle_jacket.attack_2",
+                "charge": "animation.battle_jacket.charge",
+                "charge_controller": "controller.animation.battle_jacket.charge",
                 "dash": "animation.battle_jacket.dash",
                 "idle_controller": "controller.animation.battle_jacket.idle",
                 "idle": "animation.battle_jacket.stand",
@@ -82,8 +87,8 @@
             },
             "render_controllers": [
                 "controller.render.default",
-                { "controller.render.player.ki_manipulation": "v.charging_attack" },
-                { "controller.render.player.ki_manipulation.outline": "v.charging_attack" }
+                { "controller.render.battle_jacket.ki_ball": "v.charging_attack" },
+                { "controller.render.battle_jacket.ki_ball.outline": "v.charging_attack" }
             ]
         }
     }

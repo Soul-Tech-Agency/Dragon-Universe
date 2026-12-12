@@ -1,0 +1,37 @@
+{
+    "format_version": "1.8.0",
+    "render_controllers": {
+        "controller.render.battle_jacket.ki_ball": {
+            "geometry": "Geometry.ki_ball",
+            "materials": [ { "*": "Material.default" } ],
+            "textures": [ "Texture.ki_attack" ],
+            "part_visibility": [
+                { "*": false },
+                { "kiBall": "v.charging_attack == 3" }
+            ],
+            "overlay_color": {
+                "r": "v.ki_attack_color0.r",
+                "g": "v.ki_attack_color0.g",
+                "b": "v.ki_attack_color0.b",
+                "a": 1
+            },
+            "ignore_lighting": true
+        },
+        "controller.render.battle_jacket.ki_ball.outline": {
+            "geometry": "Geometry.ki_ball_outline",
+            "materials": [ { "*": "Material.outline" } ],
+            "textures": [ "Texture.ki_attack" ],
+            "part_visibility": [
+                { "*": false },
+                { "kiBall": "v.charging_attack == 3" }
+            ],
+            "overlay_color": {
+                "r": "v.ki_attack_color1.r",
+                "g": "v.ki_attack_color1.g",
+                "b": "v.ki_attack_color1.b",
+                "a": 1
+            },
+            "ignore_lighting": true
+        }
+    }
+}

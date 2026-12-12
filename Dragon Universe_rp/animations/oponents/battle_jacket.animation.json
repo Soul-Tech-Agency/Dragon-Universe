@@ -975,6 +975,27 @@
 					}
 				}
 			}
+		},
+		"animation.battle_jacket.charge": {
+			"loop": true,
+			"animation_length": 1,
+			"override_previous_animation": true,
+			"bones": {
+				"leftShoulder": { "rotation": [0, 0, 0] },
+				"leftArm": { "rotation": [-55, 0, 15] },
+				"leftForearm": { "rotation": [-30, 0, 0] },
+				"leftHand": { "rotation": [0, 0, 0] },
+				"leftFingers": { "rotation": [0, 0, -25] },
+				"leftMidlefinger": { "rotation": [0, 0, -15] },
+				"leftThumb": { "rotation": [-20, 0, 0] },
+				"kiBall": {
+					"scale": {
+						"0.0": [1, 1, 1],
+						"0.5": [1.15, 1.15, 1.15],
+						"1.0": [1, 1, 1]
+					}
+				}
+			}
 		}
 	}
 }

@@ -1351,6 +1351,9 @@
          "path" : "models/entity/opponents/battle_jacket.geo.json"
       },
       {
+         "path" : "models/entity/opponents/battle_jacket_ki_ball.geo.json"
+      },
+      {
          "path" : "models/entity/opponents/bear_thief.geo.json"
       },
       {
@@ -2030,6 +2033,9 @@
       },
       {
          "path" : "render_controllers/opponents/android_20.render_controllers.json"
+      },
+      {
+         "path" : "render_controllers/opponents/battle_jacket.render_controllers.json"
       },
       {
          "path" : "render_controllers/opponents/cell.render_controllers.json"
