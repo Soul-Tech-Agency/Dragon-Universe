@@ -1298,7 +1298,9 @@ def body_header(prefix, caption_key, icon, icon_color, h):
     esconder. O slot de botão que levava o código vem "" e a linha some pela igualdade, como em Missões."""
     value = lbl("#du2_code", ["default", 10], "value", None, "smooth", "left",
                 bindings=[{"binding_name": "#form_text"},
-                          view(f"(('§r' + #form_text) - '§r{prefix}')", "#du2_code")])
+                          view(f"(('§r' + #form_text) - '{prefix}')", "#du2_code")])
+    # subtrai só o prefixo: o '§r' fica na frente do valor. Com '§r{prefix}' o '§r' saía junto, e um valor que começa
+    # com dígito ("pts;0" -> "0", "day;0/3" -> "0/3") virava número e sumia (teste de 11/12, habilidades.png)
     return H(["100%", h], [
         centered(12, img(I + icon, [10, 10], icon_color)), pad(4),
         c("cap", lbl(caption_key, ["default", 10], "weak", None, "smooth", "left")), pad(6),

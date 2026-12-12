@@ -800,7 +800,7 @@
       {"binding_name": "#form_text"},
       {
        "binding_type": "view",
-       "source_property_name": "(('§r' + #form_text) - '§rmul;')",
+       "source_property_name": "(('§r' + #form_text) - 'mul;')",
        "target_property_name": "#du2_code"
       }
      ]
