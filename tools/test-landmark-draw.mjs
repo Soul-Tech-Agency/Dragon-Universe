@@ -87,7 +87,7 @@ async function load(source, name, realTravel = false) {
     .replace(/from "\.\/(space_planets|namek_dimension|world_residents)\.js"/g, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/data\/tournaments_data\.js"/, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/core\/scheduler\.js"/, 'from "./fake-misc.mjs"')
-    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, reskirt, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX, tries: typeof REDRAW_NEAR_TRIES === 'number' ? REDRAW_NEAR_TRIES : 1 } : undefined, NEARBY_TRIES, MIN_DIST };\n";
+    + "\nexport const __t = { scan: typeof scan === 'function' ? scan : undefined, drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, reskirt, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX, tries: typeof REDRAW_NEAR_TRIES === 'number' ? REDRAW_NEAR_TRIES : 1 } : undefined, NEARBY_TRIES, MIN_DIST };\n";
   fs.writeFileSync(path.join(work, name), text);
   return (await import(href(name))).__t;
 }
@@ -385,6 +385,41 @@ try {
     }
     check("busca sem relação", g.none + g.edge + g.interior === 8 && logs.some((l) => /cannot tell inside from outside/.test(l)),
       g.interior + " dentro, " + g.edge + " na borda, " + g.none + " sem ponto; aviso de busca inútil: " + logs.some((l) => /cannot tell inside from outside/.test(l)));
+  }
+
+  // ------------------------------------------------------------ mundo existente com todos os pontos na borda (Arquiteto, a8a52b6)
+  {
+    // nenhum marco faltando: nenhum sorteio, e antes a calibração nunca rodava; o scan calibra a partir de um ponto de borda
+    W.dim = makeDim(5151, { api: "h2" });
+    W.props = { "dbe:martial_arts_mode": "relative" };
+    const fresh = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "border_world.mjs");
+    const spots = {};
+    for (const spec of fresh.SPECS) spots[spec.key] = { x: 100000, z: 100000, placed: true };
+    // a borda: o canto é um ponto do bioma achado de fora (como drawOverworld fazia)
+    const edge = (key, biome) => {
+      const p = W.dim.calculateClosestBiomeFromSeed({ x: 3000, y: 64, z: key.length * 400 }, biome);
+      spots[key] = { x: p.x, z: p.z, edge: true };
+    };
+    edge("capsule_corp", "minecraft:plains");
+    edge("martial_arts_tournament", "minecraft:plains");
+    edge("yamcha_house", "minecraft:desert");
+    W.props["dbe:world_landmarks"] = JSON.stringify({ v: 3, spots });
+    const logs = [];
+    const realWarn = console.warn, realLog = console.log;
+    console.warn = console.log = (...a) => logs.push(a.join(" "));
+    try {
+      for (let i = 0; i < 40 && !logs.some((l) => /dropped before any check/.test(l)); i++) {
+        fresh.scan();
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      console.warn = realWarn;
+      console.log = realLog;
+    }
+    const calibrated = logs.some((l) => /calibrating from it/.test(l)) && logs.some((l) => /probe tolerance now \d+/.test(l));
+    const dropped = logs.filter((l) => /biome-border spot .* dropped before any check/.test(l)).length;
+    check("bordas antigas", calibrated && dropped === 3, "calibrou pelo ponto de borda: " + calibrated + "; bordas descartadas " + dropped + "/3");
+    await new Promise((r) => setTimeout(r, 300)); // o sorteio que o scan começou termina antes do próximo caso
   }
 
   // ------------------------------------------------------------ sem interior perto: a busca continua, com espera crescente

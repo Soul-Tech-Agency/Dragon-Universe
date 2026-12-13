@@ -1032,6 +1032,7 @@ async function reskirt(dim, spec, spot) {
 }
 
 let busy = false;
+const checkLogged = new Set(); // "key@x,z": the "checking the ground" line once per spot and session (not on every wait)
 let checking; // { key, since }: the landmark placeLandmark is working on (dbe:landmarks: "checking the ground now")
 let drawTurn = 0;
 const drawAfter = new Map(); // key -> tick before which a landmark whose draw found nothing is not drawn again
@@ -1143,12 +1144,45 @@ async function drawMissing(spec, plan) {
  * A biome-border spot of an overworld landmark, drawn before 1.7.22 (11/12) and not checked yet, is dropped and drawn again
  * inside the biomes (its ground cannot pass, and it would send the player there for nothing). Its rejects are kept.
  */
+const uncheckedBorder = (spec, spot) => interiorOnlyOf(spec) && enabled(spec) && !!spot?.edge && !spot.placed && !spot.none && spot.y === undefined && !spot.nearby;
+
+/**
+ * A world where every overworld landmark already has a spot never draws, so the calibration (run by the draws) would never
+ * run and dropBorderSpots would keep the old border spots (Arquiteto, a8a52b6: the test world of 11/12, with the Capsule, the
+ * Tournament and the Yamcha House on borders). With such a spot and no calibration yet, scan calibrates from it: the search
+ * for its first biome from its center, then calibrate. Once a session, with busy set (one search per tick).
+ */
+let borderCalibrated = false;
+async function calibrateFromBorder(plan) {
+  const spec = SPECS.find((s) => uncheckedBorder(s, plan.spots[s.key]));
+  if (!spec) return;
+  borderCalibrated = true;
+  busy = true;
+  try {
+    const dim = dimensionOf(spec);
+    const c = centerOf(spec, plan.spots[spec.key]);
+    const from = { x: Math.round(c.x), y: 64, z: Math.round(c.z) };
+    for (const biome of spec.biomes) {
+      const p = closestBiome(dim, from, biome);
+      await waitTicks(1);
+      if (!p) continue;
+      console.warn("[Landmarks] " + spec.key + ": old biome-border spot and no calibration yet this session; calibrating from it");
+      await calibrate(dim, biome, from, p);
+      break;
+    }
+  } catch (e) {
+    console.warn("[Landmarks] calibration from a border spot: " + e);
+  } finally {
+    busy = false;
+  }
+}
+
 function dropBorderSpots(plan) {
   let dirty = false;
+  if (!calibration.usableRuns) return; // only once the seed search is known to tell inside from outside (else the same border comes back)
   for (const spec of SPECS) {
     const spot = plan.spots[spec.key];
-    if (!calibration.usableRuns) return; // only once the seed search is known to tell inside from outside (else the same border comes back)
-    if (!interiorOnlyOf(spec) || !enabled(spec) || !spot?.edge || spot.placed || spot.none || spot.y !== undefined || spot.nearby) continue;
+    if (!uncheckedBorder(spec, spot)) continue;
     delete plan.spots[spec.key];
     if (spot.rejects) {
       (plan.rejects ??= {})[spec.key] = spot.rejects;
@@ -1166,7 +1200,8 @@ async function placeLandmark(dim, spec, spot, plan) {
   try {
     if (spot.y === undefined) {
       let level;
-      if (!spot.nearby) console.log("[Landmarks] " + spec.key + ": player near, checking the ground at X " + Math.round(centerOf(spec, spot).x) + " Z " + Math.round(centerOf(spec, spot).z));
+      const where = spec.key + "@" + spot.x + "," + spot.z;
+      if (!spot.nearby && !checkLogged.has(where) && checkLogged.add(where)) console.log("[Landmarks] " + spec.key + ": player near, checking the ground at X " + Math.round(centerOf(spec, spot).x) + " Z " + Math.round(centerOf(spec, spot).z));
       if (spot.nearby) {
         level = await nextNearby(dim, spec, spot, plan);
         if (level.pending) return; // next alternative on a later scan
@@ -1684,6 +1719,10 @@ function scan() {
   }
   if (busy) return;
   try {
+    if (!calibration.runs && !borderCalibrated) {
+      calibrateFromBorder(plan); // sets busy at once when it has a border spot to calibrate from
+      if (busy) return;
+    }
     dropBorderSpots(plan);
   } catch (e) {
     console.warn("[Landmarks] border spots: " + e);
