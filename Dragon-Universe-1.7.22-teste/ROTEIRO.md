@@ -270,7 +270,8 @@ Content Log ligado. Os itens de estrutura valem para as **3 seeds** da seção 6
 - [ ] 📜 Se a carga das chunks falhar: `could not place … (area not loaded, tried again later; not counted)`. Nunca `attempt undefined`.
 
 **Mundo antigo com ponto de borda** (cópia do mundo de 11/12, em que a Cápsula estava em `X 4206 Z 209 (biome border)`)
-- [ ] 📜 Depois das 3 linhas de calibração: `capsule_corp: biome-border spot 4206, 209 dropped before any check; drawing one with 85% in its biomes` (o log usa `%`). As rejeições anteriores continuam no `dbe:landmarks` (`rejected Nx`).
+- [ ] 📜 Logo ao abrir: `<marco>: old biome-border spot and no calibration yet this session; calibrating from it` e uma linha `biome search calibration 1/3 …`.
+- [ ] 📜 Depois da calibração: `capsule_corp: biome-border spot 4206, 209 dropped before any check; drawing one with 85% in its biomes` (o log usa `%`). As rejeições anteriores continuam no `dbe:landmarks` (`rejected Nx`).
 - [ ] Em alguns minutos, a Cápsula tem X e Z novos, sem `(biome border)`. Vá até lá: 📸 `placed` e inteira.
 - [ ] Controle: marcos já colocados (`placed`) continuam no lugar; nada é sorteado de novo para eles.
 
