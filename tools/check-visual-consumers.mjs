@@ -8,7 +8,8 @@
 // Propriedade visual: declarada no BP com client_sync: true e gravada por alguém:
 //   - skill da entidade (scripts/data/entities_data.js, entityDefinitions.skills; o jogador pode aprender todas):
 //       toggle com propertyId (ex.: aura_boost -> dbe:aura_boost) e ki_attack (-> dbe:charging_attack, valor propertyIndex);
-//   - script: setProperty/trySetProperty com o nome literal (scripts/, sem vendor/);
+//   - script: setProperty/trySetProperty com o nome literal (scripts/, sem vendor/), limitado às entidades de SETTER_SCOPE
+//     quando o setter é de uma classe só (DBEPlayer, casulo da absorção, orbes da concentração);
 //   - evento do próprio BP (set_property).
 // Consumidor no client entity do RP (com a mesma identifier):
 //   - animation controller ou animação alcançável pelo scripts.animate (seguindo os controllers aninhados);
@@ -16,6 +17,7 @@
 //   - condição do scripts.animate e scripts.scale.
 //   Conta a leitura direta (q.property('dbe:x')) e a de qualquer variável que dependa dela no initialize/pre_animation
 //   (v.a = q.property('dbe:x'); v.b = v.a && ...; um controller que lê v.b consome dbe:x).
+//   dbe:is_flying também conta pelos queries nativos de voo (q.is_on_ground, q.is_flying).
 //
 // Saída (erros = "propriedade sem visual"):
 //   - sem consumidor nenhum no RP;
@@ -32,6 +34,11 @@ import { BP, RP, Report, isMain, loadDataModules, readJson, rel, walk } from "./
 const VAR_READ = /\b(?:v|variable)\.([a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*)/gi;
 const PROP_READ = /\b(?:q|query)\.(?:property|has_property)\s*\(\s*'([^']+)'\s*\)/gi;
 const ANIM_KINDS = new Set(["animation controller", "animação"]);
+// dbe:is_flying também é mostrada pelos queries nativos de voo (o pirate_robot levita por q.is_on_ground): contam como
+// leitura dela.
+const NATIVE_FLY = /\b(?:q|query)\.(?:is_on_ground|is_flying)\b/i;
+const FLY_MARK = "@native_fly";
+const ALIASES = { "dbe:is_flying": [FLY_MARK] };
 
 function strings(node, out = []) {
   if (typeof node === "string") out.push(node);
@@ -62,6 +69,7 @@ function reads(text) {
     vars.add(full.split(".")[0]); // v.aura_color.r também é leitura de v.aura_color
   }
   const props = new Set([...text.matchAll(PROP_READ)].map((m) => m[1]));
+  if (NATIVE_FLY.test(text)) props.add(FLY_MARK); // voo mostrado pelo query nativo
   return { vars, props };
 }
 
@@ -155,14 +163,49 @@ function consumers(d, anims, ctrls, rcs) {
   return out;
 }
 
-/** Nomes "dbe:*" gravados pelos scripts com o nome literal (setProperty / trySetProperty). */
-function scriptSetters() {
-  const set = new Map(); // nome -> primeiro arquivo
+// Setters com nome literal que valem só para algumas entidades (o mesmo nome é declarado por outras). Sem isto, a
+// origem "script" caía em toda entidade que declara a propriedade (falsos positivos de 12/12: is_knocked_out nos
+// inimigos, dbe:color na capsule_991). from/to: trecho do arquivo (a classe), pelo texto de início e de fim.
+const SETTER_SCOPE = [
+  // DBEPlayer (hN): is_armor_visible, race, is_death, is_knocked_out
+  { file: "core/14_player.js", from: "hN = class extends", to: 'bindLate("hN"', entities: ["minecraft:player"] },
+  // casulo da absorção (trySpawnCocoonEntity), não a capsule_991
+  { file: "core/17_items_balls_fusion.js", prop: "dbe:color", entities: ["dbe:absorption_cocoon_entity"] },
+  // orbes do treino de concentração (setOrbColor)
+  { file: "training/concentration.js", prop: "dbe:color", entities: ["dbe:training_orb"] },
+  // carga das skills de ki (classe das ki_attack): só roda em quem tem skill ki_attack (e no jogador)
+  { file: "core/09_skills_combat.js", prop: "dbe:charging_attack", entities: "ki_attack" },
+  { file: "core/13_ki_attack_hud_level.js", prop: "dbe:charging_attack", entities: "ki_attack" },
+];
+// Aceitos (não viram erro; aparecem como aviso com o motivo).
+const ACCEPTED = new Map([
+  ["dbe:capsule_991 dbe:movement_direction", "o modelo da cápsula não tem roda nem volante; fica como está (decisão de 12/12, sem relato novo)"],
+  ["dbe:capsule_991 dbe:wheel_speed", "o modelo da cápsula não tem roda nem volante; fica como está (decisão de 12/12, sem relato novo)"],
+]);
+
+/** Nomes "dbe:*" gravados pelos scripts com o nome literal (setProperty / trySetProperty): nome -> [{ file, entities }]
+ *  (entities null = vale para qualquer entidade que declare a propriedade). */
+function scriptSetters(report) {
+  const set = new Map();
   const dir = path.join(BP, "scripts");
+  const used = new Set();
   for (const file of walk(dir, (f) => f.endsWith(".js") && !f.includes(`${path.sep}vendor${path.sep}`))) {
     const text = fs.readFileSync(file, "utf8");
-    for (const m of text.matchAll(/\b(?:try)?[sS]etProperty\s*\(\s*["'](dbe:[a-z0-9_]+)["']/g)) if (!set.has(m[1])) set.set(m[1], rel(file));
+    const short = path.relative(dir, file).split(path.sep).join("/");
+    const ranges = SETTER_SCOPE.filter((sc) => sc.file === short).map((sc) => {
+      if (!sc.from) return { sc, a: 0, b: text.length };
+      const a = text.indexOf(sc.from), b = a < 0 ? -1 : text.indexOf(sc.to, a);
+      if (a < 0 || b < 0) report.warn("SETTER_SCOPE desatualizado (trecho não encontrado; a regra não foi aplicada)", `${short}: "${sc.from}" … "${sc.to}"`);
+      return { sc, a, b };
+    });
+    for (const m of text.matchAll(/\b(?:try)?[sS]etProperty\s*\(\s*["'](dbe:[a-z0-9_]+)["']/g)) {
+      const hit = ranges.find(({ sc, a, b }) => a >= 0 && b >= 0 && m.index >= a && m.index < b && (!sc.prop || sc.prop === m[1]));
+      if (hit) used.add(hit.sc);
+      const list = set.get(m[1]) ?? set.set(m[1], []).get(m[1]);
+      list.push({ file: rel(file), entities: hit ? hit.sc.entities : null });
+    }
   }
+  for (const sc of SETTER_SCOPE) if (!used.has(sc)) report.warn("SETTER_SCOPE sem efeito (nenhum setter no trecho; conferir a regra)", `${sc.file}${sc.prop ? " " + sc.prop : ""}`);
   return set;
 }
 
@@ -188,7 +231,7 @@ export async function run(args = []) {
   for (const e of modules.entities_data?.entity_data ?? []) if (e.entityDefinitions?.skills?.length) entitySkills.set(e.id, e.entityDefinitions.skills);
   entitySkills.set("minecraft:player", [...skills.keys()]); // o jogador pode aprender qualquer skill
 
-  const fromScripts = scriptSetters();
+  const fromScripts = scriptSetters(report);
   const anims = index("animations", "animations");
   const ctrls = index("animation_controllers", "animation_controllers");
   const rcs = index("render_controllers", "render_controllers");
@@ -222,7 +265,10 @@ export async function run(args = []) {
       add(prop, src);
     }
     for (const p of synced) {
-      if (fromScripts.has(p)) add(p, `script (${fromScripts.get(p)})`);
+      const kiAttack = id === "minecraft:player" || (entitySkills.get(id) ?? []).some((sk) => skills.get(sk)?.type === "ki_attack");
+      const applies = (x) => !x.entities || (x.entities === "ki_attack" ? kiAttack : x.entities.includes(id));
+      const files = [...new Set((fromScripts.get(p) ?? []).filter(applies).map((x) => x.file))];
+      if (files.length) add(p, `script (${files.join(", ")})`);
       if (byEvent.has(p)) add(p, "evento do BP");
     }
     const client = clients.get(id);
@@ -253,12 +299,14 @@ export async function run(args = []) {
     const list = consumers(r.client.d, anims, ctrls, rcs);
     if (r.id === "minecraft:player") list.push(...attachables);
     for (const p of r.synced) {
-      const vars = byProp.get(p) ?? new Set();
+      const keys = [p, ...(ALIASES[p] ?? [])];
+      const vars = new Set(keys.flatMap((k) => [...(byProp.get(k) ?? [])]));
       const found = [];
       for (const c of list) {
         const rd = reads(c.texts.join("\n"));
-        const via = rd.props.has(p) ? `q.property('${p}')` : c.kind === "attachable" ? null : [...vars].find((v) => rd.vars.has(v));
-        if (via) found.push({ kind: c.kind, id: c.id, via: via.startsWith("q.") ? via : `v.${via}` });
+        const direct = keys.find((k) => rd.props.has(k));
+        const via = direct ? (direct === FLY_MARK ? "q.is_on_ground/q.is_flying (nativo)" : `q.property('${p}')`) : c.kind === "attachable" ? null : [...vars].find((v) => rd.vars.has(v));
+        if (via) found.push({ kind: c.kind, id: c.id, via: direct ? via : `v.${via}` });
       }
       r.cons.set(p, found);
       const u = usage.get(p) ?? { total: 0, any: 0, anim: 0 };
@@ -305,8 +353,10 @@ export async function run(args = []) {
         report.error(`${SEM}: skill de ki com dbe:charging_attack sem animação de carga (nenhum animation controller nem animação usa o valor)`,
           `${where}: ${p} — gravada por ${src.join("; ")}; só em ${fmt(found)} (${rel(r.client.file)})${peers}`);
         json.push({ entity: r.id, property: p, problem: "sem animação", sources: src, consumers: found });
+      } else if (src && !found.length && ACCEPTED.has(`${r.id} ${p}`)) {
+        report.warn("Aceito (sem visual de propósito)", `${r.id}: ${p} — ${ACCEPTED.get(`${r.id} ${p}`)}`);
       } else if (src && !found.length && (bySkill || u.any / u.total >= MAJORITY)) {
-        const note = !bySkill && p === "dbe:charging_attack" && !r.kiAttack ? " (sem skill de ki em entities_data: o script pode não gravá-la nesta entidade)" : "";
+        const note = "";
         report.error(`${SEM}: gravada e sem consumidor no client entity`, `${where}: ${p} — gravada por ${src.join("; ")}; lida por ninguém em ${rel(r.client.file)}${peers}${note}`);
         json.push({ entity: r.id, property: p, problem: "sem consumidor", sources: src });
       } else if (src && !found.length) push(lowUse, p, r.id);
