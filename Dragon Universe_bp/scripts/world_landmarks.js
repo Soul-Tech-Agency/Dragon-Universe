@@ -181,7 +181,7 @@ const SPECS = [
   { key: "red_ribbon_tower", dim: "overworld", size: { x: 33, y: 65, z: 32 }, pieces: single("dbe:landmarks/red_ribbon_tower", { x: 33, z: 32 }), biomes: LAND, maxRange: 8, foundation: "minecraft:dirt",
     // 2 outside the south piston door (x=17-18, z=29), one on each side; the inside is too narrow for a Battle Jacket.
     // The 3rd entry (top) stays with n: 0: the index of an entry is in the tags of its guards (dbe_garrison:<key>:<i>).
-    garrison: { every: GARRISON_EVERY, pad: { version: 1, top: "minecraft:grass_block", fill: "minecraft:dirt", depth: 8 }, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [15, 1, 33] }, { type: "dbe:battle_jacket", n: 1, at: [20, 1, 33] }, { type: "dbe:battle_jacket", n: 0, at: [10, 48, 14] }] } },
+    garrison: { every: GARRISON_EVERY, pad: { version: 2, top: "minecraft:grass_block", fill: "minecraft:dirt", depth: 8 }, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [15, 1, 33] }, { type: "dbe:battle_jacket", n: 1, at: [20, 1, 33] }, { type: "dbe:battle_jacket", n: 0, at: [10, 48, 14] }] } },
   { key: "frieza_army_base", dim: "frieza", size: { x: 59, y: 46, z: 59 }, pieces: single("dbe:landmarks/frieza_army_base", { x: 59, z: 59 }), maxRange: 7, foundation: "dbe:frieza_soil", floor: FRIEZA_FLOOR, followUp: touchUp("frieza_army_base"),
     garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:frieza_soldier", n: 5, at: [23, 1, 23], spread: 4 }] } }, // ground floor, a corner of the yard (off the stage)
   { key: "guru_house", dim: "namek", size: { x: 91, y: 105, z: 91 }, pieces: grid("dbe:landmarks/guru_house_", [64, 27], [64, 27]), maxRange: 12, foundation: "dbe:namek_stone",
@@ -1234,7 +1234,8 @@ async function placeLandmark(dim, spec, spot, plan) {
   } catch (e) {
     if (e.stage !== "loading") spot.tries = (spot.tries ?? 0) + 1;
     spot.lastError = String(e?.message ?? e).slice(0, 120);
-    console.warn("[Landmarks] could not place " + spec.key + " (attempt " + spot.tries + "): " + e);
+    // a loading failure is not counted (tried again on a later scan): "attempt undefined" in the log of 11/12
+    console.warn("[Landmarks] could not place " + spec.key + (e.stage === "loading" ? " (area not loaded, tried again later; not counted)" : " (attempt " + spot.tries + "/" + MAX_TRIES + ")") + ": " + e);
   } finally {
     try {
       savePlan(plan);
@@ -1485,11 +1486,13 @@ function guardColumns(spot, mob) {
 
 /**
  * Pad of spec.garrison.pad (1.7.22, item d) under the guards of each entry: the box columns of a point outside the build stand
- * on natural ground, which is seldom level for a 3x3 box. Each column is raised to the highest ground among them, never cut:
- * only air and low plants (SKIRT_SOFT) above natural ground (SKIRT_GROUND) are filled, up to pad.depth blocks per column and
- * at most GARRISON_PAD_LIFT above the landmark floor. An entry over water, leaves, a build or a drop deeper than pad.depth is
- * left as it is. Done once (spot.garrisonPad = version). Returns true when done, false to try again later (a player stands on
- * it or a column is not readable).
+ * on natural ground, which is seldom level for a 3x3 box. Each column is raised to the highest ground among them, and at
+ * least to the landmark floor (version 2, G1 of 11/12: flat ground 4+ blocks below the floor gave "guard pad done, 0 block(s)"
+ * and then "no standing room", since garrisonPoint looks at most 3 below the floor). Never cut: only air and low plants
+ * (SKIRT_SOFT) above natural ground (SKIRT_GROUND) are filled, up to pad.depth blocks per column. An entry over water, leaves,
+ * a build, a drop deeper than pad.depth or ground more than GARRISON_PAD_LIFT above the floor is left as it is, and the log
+ * says why. Done once per version (spot.garrisonPad). Returns true when done, false to try again later (a player stands on it
+ * or a column is not readable).
  */
 function padGarrison(dim, spec, spot) {
   const pad = spec.garrison.pad;
@@ -1503,7 +1506,7 @@ function padGarrison(dim, spec, spot) {
     if (players.some((p) => columns.some((c) => p.x > c.x - 1 && p.x < c.x + 2 && p.z > c.z - 1 && p.z < c.z + 2 && p.y > level - pad.depth - 1 && p.y < level + GARRISON_PAD_LIFT + 3))) return false;
     let why;
     for (const c of columns) {
-      for (let y = level + GARRISON_PAD_LIFT; y >= level - pad.depth; y--) {
+      for (let y = level + GARRISON_PAD_LIFT + 1; y >= level - pad.depth; y--) {
         let block;
         try {
           block = dim.getBlock({ x: c.x, y, z: c.z });
@@ -1516,6 +1519,7 @@ function padGarrison(dim, spec, spot) {
         else c.ground = y;
         break;
       }
+      if (!why && c.ground > level + GARRISON_PAD_LIFT) why = "ground more than " + GARRISON_PAD_LIFT + " above the floor (y " + level + ") at " + c.x + "," + c.z + ", never cut";
       if (why) break;
       if (c.ground === undefined) {
         why = "ground deeper than " + pad.depth + " under " + c.x + "," + c.z;
@@ -1523,7 +1527,7 @@ function padGarrison(dim, spec, spot) {
       }
     }
     if (why) skipped.push("[" + i + "] " + why);
-    else plans.push({ columns, top: Math.max(...columns.map((c) => c.ground)) });
+    else plans.push({ columns, top: Math.max(level, ...columns.map((c) => c.ground)) });
   }
   let blocks = 0;
   for (const { columns, top } of plans) {
@@ -1537,6 +1541,22 @@ function padGarrison(dim, spec, spot) {
   spot.garrisonPad = pad.version;
   console.log("[Landmarks] " + spec.key + ": guard pad done, " + blocks + " block(s)" + (skipped.length ? "; left as is: " + skipped.join("; ") : ""));
   return true;
+}
+
+/** Why a guard of `mob` has no standing room, for the log: the first block under its point, against the floor it should stand on. */
+function standingWhy(dim, spot, mob) {
+  const x = spot.x + mob.at[0], z = spot.z + mob.at[2], floor = spot.y + mob.at[1] - 1;
+  try {
+    for (let y = floor + GARRISON_PAD_LIFT + 3; y >= floor - 12; y--) {
+      const block = dim.getBlock({ x, y, z });
+      if (!block) return "not loaded";
+      if (block.isAir || SKIRT_SOFT.test(block.typeId)) continue;
+      return block.typeId + " at y " + y + " under " + x + "," + z + " (guard floor y " + floor + ", accepted " + (floor - GARRISON_PAD_LIFT) + ".." + (floor + GARRISON_PAD_LIFT) + ")";
+    }
+    return "nothing solid down to y " + (floor - 12) + " under " + x + "," + z;
+  } catch (e) {
+    return "not readable";
+  }
 }
 
 function garrisonPoint(dim, spot, mob) {
@@ -1597,6 +1617,7 @@ function garrisonOf(plan, spec, frozen = false) {
     }
     const scans = ++batch.scans;
     let budget = GARRISON_PER_SCAN, missing = 0;
+    const why = [];
     spec.garrison.mobs.forEach((mob, i) => {
       const tag = "dbe_garrison:" + key + ":" + i;
       let need = mob.n - batch.present[i] - batch.killed[i] - batch.created[i];
@@ -1630,6 +1651,7 @@ function garrisonOf(plan, spec, frozen = false) {
         }
       }
       missing += Math.max(0, need);
+      if (need > 0 && budget > 0) why.push("[" + i + "] " + standingWhy(dim, spot, mob)); // no point found, not just out of budget
     });
     if (missing && scans < GARRISON_MAX_SCANS) return;
     // one line per closed batch, so a test can tell the guards came: there (present + created) of the total
@@ -1637,7 +1659,7 @@ function garrisonOf(plan, spec, frozen = false) {
     const there = spec.garrison.mobs.reduce((a, m, i) => a + Math.min(m.n, batch.present[i] + batch.created[i]), 0);
     const created = batch.created.reduce((a, b) => a + b, 0);
     const killed = spec.garrison.mobs.reduce((a, m, i) => a + Math.min(m.n, batch.killed[i]), 0);
-    const line = "[Landmarks] " + key + ": garrison: " + there + "/" + total + " (" + created + " new)" + (killed ? ", " + killed + " killed (back " + Math.round(spec.garrison.every / 1200) + " min after the kill)" : "") + (missing ? ", " + missing + " missing (no standing room)" : "");
+    const line = "[Landmarks] " + key + ": garrison: " + there + "/" + total + " (" + created + " new)" + (killed ? ", " + killed + " killed (back " + Math.round(spec.garrison.every / 1200) + " min after the kill)" : "") + (missing ? ", " + missing + " missing (no standing room" + (why.length ? ": " + why.join("; ") : "") + ")" : "");
     if (missing) console.warn(line);
     else console.log(line);
     garrisonOpen.delete(key);

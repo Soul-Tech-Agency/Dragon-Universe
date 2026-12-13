@@ -249,10 +249,41 @@ try {
     const outside = changed.every((s) => s.z >= SPOT.z + 32);
     const sets1 = w.sets.length;
     scans(w, plan, 20);
-    const once = w.sets.length === sets1 && plan.spots.red_ribbon_tower.garrisonPad === 1;
+    const once = w.sets.length === sets1 && plan.spots.red_ribbon_tower.garrisonPad === spec.garrison.pad.version;
     const kept = [...snapshot].every(([k, t]) => w.blocks.get(k) === t || t === "minecraft:air" || t === "minecraft:snow_layer");
     check("patamar", without === 0 && guards(w).length === 2 && onlyUp && outside && once && kept,
       "sem patamar " + without + ", com patamar " + guards(w).length + "; " + changed.length + " bloco(s), só para cima " + onlyUp + ", fora da torre " + outside + ", 1 vez " + once + ", nada cortado " + kept);
+  }
+  // abaixo do piso (G1 de 11/12): chão plano 5 abaixo do piso da torre fora dela; o patamar 1 punha 0 blocos e ninguém cabia
+  {
+    logs.length = 0;
+    const low = (x, z) => (z >= SPOT.z + SZ ? 59 : 64);
+    const before = makeWorld(low);
+    const p0 = bind(before);
+    p0.spots.red_ribbon_tower.garrisonPad = spec.garrison.pad.version; // sem o patamar novo
+    before.players = [AT_DOOR];
+    scans(before, p0, 15);
+    const without = guards(before).length;
+    const reason = logs.find((l) => /missing \(no standing room: \[0\] minecraft:grass_block at y 59/.test(l));
+    const w = makeWorld(low);
+    const plan = bind(w);
+    w.players = [AT_DOOR];
+    scans(w, plan, 3);
+    const changed = w.sets.filter((s) => s.from !== s.to);
+    const onlyUp = changed.every((s) => s.from === "minecraft:air" && (s.to === "minecraft:dirt" || s.to === "minecraft:grass_block") && s.y >= 60 && s.y <= 64);
+    const g = guards(w);
+    check("abaixo", without === 0 && !!reason && g.length === 2 && g.every((e) => e.location.y === 65) && onlyUp && changed.length === 2 * 9 * 5,
+      "antes " + without + " guarda(s) (motivo no log: " + !!reason + "), agora " + g.length + " em y " + g.map((e) => e.location.y).join(",") + "; " + changed.length + " bloco(s), só para cima até o piso " + onlyUp);
+  }
+  // acima do piso: chão 5 acima fora da torre; nada é cortado e o log diz por quê
+  {
+    logs.length = 0;
+    const w = makeWorld((x, z) => (z >= SPOT.z + SZ ? 69 : 64));
+    const plan = bind(w);
+    w.players = [{ ...AT_DOOR, y: 70 }];
+    scans(w, plan, 16);
+    const said = logs.some((l) => /guard pad done, 0 block\(s\); left as is: \[0\] ground more than 3 above the floor/.test(l));
+    check("acima", w.sets.length === 0 && guards(w).length === 0 && said, "blocos mexidos " + w.sets.length + ", guardas " + guards(w).length + ", aviso " + said);
   }
   // agua
   {
