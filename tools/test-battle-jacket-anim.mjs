@@ -1,8 +1,12 @@
 // Simula os animation controllers do Battle Jacket (RP) com as variáveis do pre_animation do client entity.
 // Cenário 1 (dash): aura ligada e andando o tempo todo, com um golpe por segundo (v.attack_time > 0 por 0,3 s).
 //   Conta quantas vezes o move_controller sai do dash. Esperado: 0 (antes do fix, 1 por golpe).
-// Cenário 2 (carga): dbe:charging_attack = 3 por 1 s, -1 por 5 ticks (disparo) e depois 0.
-//   Esperado: default -> charge -> release -> default, segurando a pose ~0,5 s depois do disparo.
+// Cenário 1b (aproximação): aura ligada, andando 3 s; depois parado (o hS zera a velocidade) golpeando 1 vez por segundo.
+//   Esperado: uma única troca dash -> default ao parar, e nenhuma por golpe.
+// Cenário 2 (carga), igual ao script do ki_blast (core/13_ki_attack_hud_level.js): o startCharge põe 3; no disparo, o
+//   useSkill põe -1 e devolve 3 um tick depois; o stopCharge só põe 0 cinco ticks depois.
+//   Esperado: default -> charge -> release -> charge -> default. O release dura 1 tick; a pose fica uns 0,25 s
+//   depois do disparo (os 5 ticks do stopCharge), não os 0,5 s do estado release, que só valeriam com -1 parado.
 // Cenário 3 (bola): o bone kiBall de geometry.battle_jacket_ki_ball fica a menos de 1 bloco (16 px) da leftHand.
 // Uso: node tools/test-battle-jacket-anim.mjs [--ref <commit>]   (sem --ref, lê a árvore de trabalho)
 import { execFileSync } from "node:child_process";
@@ -70,10 +74,22 @@ console.log(`move_controller: ${moveLog.length} troca(s) em 10 s com ${golpes} g
 for (const x of moveLog.slice(0, 6)) console.log(`  ${x.t.toFixed(2)} s: ${x.from} -> ${x.to}`);
 if (leftDash !== 0) { console.log("  FALHOU: o dash pisca a cada golpe"); fail++; } else console.log("  ok: o dash não sai durante os golpes");
 
+// Cenário 1b
+const nearFrames = [];
+for (let i = 0; i < 200; i++) {
+  const t = i / 20, phase = t % 1, still = t >= 3;
+  nearFrames.push({ P: { "dbe:aura_boost": 1, "dbe:charging_attack": 0 }, Q: { ground_speed: still ? 0 : 0.3 }, V: { attack_time: still && phase < 0.3 && t >= 4 ? phase / 0.3 : 0 } });
+}
+const nearLog = sim("controller.animation.battle_jacket.move", nearFrames);
+const afterStop = nearLog.filter((x) => x.t >= 3);
+console.log(`move_controller (aproximação): ${nearLog.length} troca(s); depois de parar: ${afterStop.map((x) => `${x.t.toFixed(2)} s ${x.from} -> ${x.to}`).join(", ") || "nenhuma"}`);
+if (afterStop.length !== 1 || afterStop[0].from !== "dash") { console.log("  FALHOU: esperava só uma troca dash -> default ao parar"); fail++; }
+else console.log("  ok: uma troca por aproximação (aceita pelo Arquiteto), nenhuma pelos 6 golpes parado");
+
 // Cenário 2
 const chargeFrames = [];
 for (let i = 0; i < 60; i++) {
-  const ca = i < 5 ? 0 : i < 25 ? 3 : i < 30 ? -1 : 0;
+  const ca = i < 5 ? 0 : i < 25 ? 3 : i === 25 ? -1 : i < 30 ? 3 : 0;
   chargeFrames.push({ P: { "dbe:aura_boost": 0, "dbe:charging_attack": ca }, Q: { ground_speed: 0 }, V: { attack_time: 0 } });
 }
 const chargeLog = sim("controller.animation.battle_jacket.charge", chargeFrames);
@@ -82,9 +98,9 @@ else {
   const seq = chargeLog.map((x) => x.to).join(" -> ");
   console.log(`charge_controller: default -> ${seq}`);
   for (const x of chargeLog) console.log(`  ${x.t.toFixed(2)} s: ${x.from} -> ${x.to}`);
-  const back = chargeLog.find((x) => x.from === "release" && x.to === "default");
-  if (seq !== "charge -> release -> default" || !back || back.t < 1.7) { console.log("  FALHOU: sequência ou tempo de pose inesperados"); fail++; }
-  else console.log(`  ok: pose segura ${(back.t - 1.25).toFixed(2)} s depois do disparo`);
+  const back = chargeLog[chargeLog.length - 1];
+  if (seq !== "charge -> release -> charge -> default" || back.t < 1.45) { console.log("  FALHOU: sequência ou tempo de pose inesperados"); fail++; }
+  else console.log(`  ok: pose segura ${(back.t - 1.25).toFixed(2)} s depois do disparo (5 ticks do stopCharge)`);
 }
 // Cenário 3
 try {
