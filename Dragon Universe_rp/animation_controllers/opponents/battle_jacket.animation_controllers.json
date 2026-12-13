@@ -77,9 +77,6 @@
 					"transitions": [
 						{
 							"default": "!v.is_sprinting"
-						},
-						{
-							"walk": "v.is_walking"
 						}
 					]
 				},
@@ -92,6 +89,43 @@
 						},
 						{
 							"dash": "v.is_sprinting"
+						}
+					]
+				}
+			}
+		},
+
+		"controller.animation.battle_jacket.charge": {
+			"states": {
+				"default": {
+					"blend_transition": 0.2,
+					"transitions": [
+						{
+							"charge": "v.charging_attack > 0"
+						}
+					]
+				},
+				"charge": {
+					"blend_transition": 0.2,
+					"animations": [ "charge" ],
+					"transitions": [
+						{
+							"release": "v.charging_attack < 0"
+						},
+						{
+							"default": "v.charging_attack == 0"
+						}
+					]
+				},
+				"release": {
+					"blend_transition": 0.3,
+					"animations": [ "charge" ],
+					"transitions": [
+						{
+							"charge": "v.charging_attack > 0"
+						},
+						{
+							"default": "q.state_time >= 0.5"
 						}
 					]
 				}

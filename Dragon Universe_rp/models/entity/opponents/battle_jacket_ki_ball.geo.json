@@ -1,0 +1,47 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {"identifier": "geometry.battle_jacket_ki_ball", "texture_width": 16, "texture_height": 16, "visible_bounds_width": 5, "visible_bounds_height": 6, "visible_bounds_offset": [0, 2.5, 0]},
+			"bones": [
+				{"name": "root", "pivot": [0, 52, 0]},
+				{"name": "waist", "parent": "root", "pivot": [0, 40, 0]},
+				{"name": "body", "parent": "waist", "pivot": [0, 76, 0]},
+				{"name": "leftShoulder", "parent": "body", "pivot": [15, 76, 4]},
+				{"name": "leftArm", "parent": "leftShoulder", "pivot": [19.5, 76, 4], "rotation": [0, 0, -22.5]},
+				{"name": "leftForearm", "parent": "leftArm", "pivot": [19.5, 54, 4]},
+				{"name": "leftHand", "parent": "leftForearm", "pivot": [19.5, 28, 4]},
+				{"name": "kiBall", "parent": "leftHand", "pivot": [17, 18, 3.5], "cubes": [
+					{"origin": [13, 14, -0.5], "size": [8, 8, 8], "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [11, 16, 1.5], "size": [2, 4, 4], "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [21, 16, 1.5], "size": [2, 4, 4], "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 16, -2.5], "size": [4, 4, 2], "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 16, 7.5], "size": [4, 4, 2], "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 22, 1.5], "size": [4, 2, 4], "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 12, 1.5], "size": [4, 2, 4], "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}}
+				], "locators": {"ki_ball": [17, 18, 3.5]}}
+			]
+		},
+		{
+			"description": {"identifier": "geometry.battle_jacket_ki_ball_outline", "texture_width": 16, "texture_height": 16, "visible_bounds_width": 5, "visible_bounds_height": 6, "visible_bounds_offset": [0, 2.5, 0]},
+			"bones": [
+				{"name": "root", "pivot": [0, 52, 0]},
+				{"name": "waist", "parent": "root", "pivot": [0, 40, 0]},
+				{"name": "body", "parent": "waist", "pivot": [0, 76, 0]},
+				{"name": "leftShoulder", "parent": "body", "pivot": [15, 76, 4]},
+				{"name": "leftArm", "parent": "leftShoulder", "pivot": [19.5, 76, 4], "rotation": [0, 0, -22.5]},
+				{"name": "leftForearm", "parent": "leftArm", "pivot": [19.5, 54, 4]},
+				{"name": "leftHand", "parent": "leftForearm", "pivot": [19.5, 28, 4]},
+				{"name": "kiBall", "parent": "leftHand", "pivot": [17, 18, 3.5], "cubes": [
+					{"origin": [13, 14, -0.5], "size": [8, 8, 8], "inflate": 1, "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [11, 16, 1.5], "size": [2, 4, 4], "inflate": 1, "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [21, 16, 1.5], "size": [2, 4, 4], "inflate": 1, "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 16, -2.5], "size": [4, 4, 2], "inflate": 1, "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 16, 7.5], "size": [4, 4, 2], "inflate": 1, "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 22, 1.5], "size": [4, 2, 4], "inflate": 1, "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}},
+					{"origin": [15, 12, 1.5], "size": [4, 2, 4], "inflate": 1, "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}, "east": {"uv": [0, 0], "uv_size": [1, 1]}, "south": {"uv": [0, 0], "uv_size": [1, 1]}, "west": {"uv": [0, 0], "uv_size": [1, 1]}, "up": {"uv": [0, 0], "uv_size": [1, 1]}, "down": {"uv": [0, 0], "uv_size": [1, 1]}}}
+				], "locators": {"ki_ball": [17, 18, 3.5]}}
+			]
+		}
+	]
+}
