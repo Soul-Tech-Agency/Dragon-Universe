@@ -228,6 +228,7 @@ function seeded(s) {
 }
 
 /** Taxa de aceitação de um marco numa versão: SEEDS mundos, cada um com o sorteio do jogo e até NEARBY_TRIES vizinhos. */
+const SEARCH_ROUNDS = 4; // sorteios repetidos da busca contínua antes de contar "sem sorteio" (30, 60, 120 s no jogo)
 async function acceptance(T, key) {
   const spec = T.SPECS.find((s) => s.key === key);
   const out = { first: 0, nearby: 0, none: 0, noDraw: 0, reasons: {} };
@@ -239,9 +240,12 @@ async function acceptance(T, key) {
     Math.random = seeded(n * 31 + key.length);
     try {
       const plan = { v: 2, spots: {} };
-      // como o jogo: os marcos do Overworld só no interior dos biomas, e os vizinhos sempre (versões antigas ignoram o 6º
-      // argumento e sorteiam como antes)
-      const drawn = await T.drawOverworld(spec, plan, W.dim, undefined, undefined, true);
+      // Busca contínua, como o jogo (1.7.22): um sorteio que não acha nada é repetido (30/60/120 s depois, aqui na hora),
+      // até SEARCH_ROUNDS vezes; só então conta como "sem sorteio". Os marcos do Overworld só no interior dos biomas, e os
+      // vizinhos sempre (versões antigas ignoram o 6º argumento e sorteiam como antes).
+      let drawn, rounds = 0;
+      while (!drawn && rounds++ < SEARCH_ROUNDS) drawn = await T.drawOverworld(spec, plan, W.dim, undefined, undefined, true);
+      if (rounds > 1 && drawn) out.redrawn = (out.redrawn ?? 0) + 1;
       if (!drawn) { out.noDraw++; continue; }
       if (drawn.edge) out.edge = (out.edge ?? 0) + 1;
       let level = await T.chooseOverworldLevel(W.dim, spec, drawn);
@@ -265,7 +269,7 @@ async function acceptance(T, key) {
   return out;
 }
 const LANDS = ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:forest", "minecraft:birch_forest", "minecraft:savanna", "minecraft:taiga", "dbe:dirtstone_plains", "dbe:west_forest"];
-const fmt = (r) => r.rate + "% (borda " + (r.edge ?? 0) + ", " + r.first + " na 1ª, " + r.nearby + " em vizinho, " + r.none + " rejeitados, " + r.noDraw + " sem sorteio) motivos: " + JSON.stringify(r.reasons);
+const fmt = (r) => r.rate + "% (borda " + (r.edge ?? 0) + ", " + r.first + " na 1ª, " + r.nearby + " em vizinho, " + r.none + " rejeitados, " + r.noDraw + " sem sorteio" + (r.redrawn ? ", " + r.redrawn + " achados ao repetir o sorteio" : "") + ") motivos: " + JSON.stringify(r.reasons);
 
 const results = [];
 const check = (name, ok, detail) => results.push({ name, ok, detail });
@@ -292,7 +296,8 @@ try {
   }
   quiet();
   for (const [key, r] of Object.entries(rates))
-    check("taxa " + key, r.after.rate >= 50 && (!r.before || r.after.rate > r.before.rate), r.after.rate + "%" + (r.before ? " (antes " + r.before.rate + "%)" : ""));
+    // sem piora contra o antes (igual vale: o antes já pode estar em 100%)
+    check("taxa " + key, r.after.rate >= 50 && (!r.before || r.after.rate >= r.before.rate), r.after.rate + "%" + (r.before ? " (antes " + r.before.rate + "%)" : ""));
 
   // ------------------------------------------------------------ oceano com algas e borda do bioma (falha 6 do teste de 10/12)
   {
@@ -309,7 +314,8 @@ try {
     const run = async (T, d, at) => { W.dim = d; return T.chooseOverworldLevel(d, spec, at, 0); };
     const nowOcean = await run(now, makeDim(1000), ocean);
     const oldOcean = before ? await run(before, makeDim(1000), ocean) : undefined;
-    check("oceano com algas", nowOcean.y === undefined && /water/.test(nowOcean.reason) && (!oldOcean || oldOcean.y !== undefined),
+    // o agora tem de recusar; o antes só aparece no detalhe (uma revisão que já recusava também está certa)
+    check("oceano com algas", nowOcean.y === undefined && /water/.test(nowOcean.reason),
       "agora: " + (nowOcean.reason ?? "aceito y " + nowOcean.y) + (oldOcean ? "; antes: " + (oldOcean.reason ?? "aceito em y " + oldOcean.y + " (fundo do mar)") : ""));
     const withWater = await run(now, makeDim(1000, { skipWater: false }), ocean);
     check("oceano sem algas", withWater.y === undefined && /water/.test(withWater.reason), withWater.reason ?? "aceito");
@@ -342,7 +348,8 @@ try {
     const fresh = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "fresh.mjs");
     const n = await edgesOf(fresh);
     const old = compareRev ? await edgesOf(await load(execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }), "fresh_before.mjs")) : undefined;
-    check("busca limitada quebrada", n.interior >= 6 && (!old || old.interior < n.interior),
+    // sem piora contra o antes (uma revisão que já achava o interior também está certa)
+    check("busca limitada quebrada", n.interior >= 6 && (!old || n.interior >= Math.min(old.interior, 8)),
       "Red Ribbon, 8 mundos: " + n.interior + " dentro do bioma, " + n.edge + " na borda" + (old ? " (antes: " + old.interior + " dentro, " + old.edge + " na borda)" : ""));
   }
 
