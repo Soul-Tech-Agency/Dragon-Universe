@@ -117,11 +117,19 @@ export async function run(dirs = []) {
   // Decisão de 10/12: telas novas só com igualdade. O que resta (rótulos ativo/inativo com "*", tokens do HUD) está
   // listado aqui até ser trocado; vira erro quando zerar.
   const subVisible = new Map(); // arquivo -> n
+  // texto mostrado (target que não é #visible) com "('§r' + X) - '§r...'": a subtração leva o '§r' junto e um valor
+  // que começa com dígito vira número e some (teste de 11/12: "Pontos de habilidade" sem o número, pts;0 -> 0). Só
+  // códigos com ";" (pts;, mul;, day;...): o '§r*' dos rótulos ativos tira o '*' de textos que não começam com dígito.
+  const lostSr = new Map();
   const checkBindings = (node, file, where) => {
     if (!Array.isArray(node.bindings)) return;
     for (const b of node.bindings) {
       const expr = b && typeof b.source_property_name === "string" ? b.source_property_name : null;
       if (!expr) continue;
+      if (b.target_property_name !== "#visible" && /^\(\('§r' \+ #[A-Za-z_]+\) - '§r[^']*;'\)$/.test(expr)) {
+        const id = `${rel(file)}: ${expr}`;
+        lostSr.set(id, (lostSr.get(id) ?? 0) + 1);
+      }
       if (b.target_property_name === "#visible" && /#(form_button_text|hud_title_text_string)\)?\s*-\s*'/.test(expr))
         subVisible.set(rel(file), (subVisible.get(rel(file)) ?? 0) + 1);
       if (hasSubInLogic(expr)) {
@@ -206,6 +214,9 @@ export async function run(dirs = []) {
   }
   for (const [id, { count, example }] of nestedNot) {
     report.error("Expressão com \"not\" dentro de outro \"not\" (o jogo avalia errado; use De Morgan com and)", `${id} — ${count}× (ex.: ${example})`);
+  }
+  for (const [id, n] of lostSr) {
+    report.error("Texto por subtração que tira o '§r' da frente (valor que começa com dígito vira número e some)", `${id} — ${n}×`);
   }
   for (const [f, n] of subVisible) {
     report.warn("#visible por subtração sobre #form_button_text/#hud_title_text_string (decisão de 10/12: prefira igualdade)", `${f} — ${n}×`);

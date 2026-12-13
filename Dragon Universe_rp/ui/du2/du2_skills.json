@@ -840,7 +840,7 @@
       {"binding_name": "#form_text"},
       {
        "binding_type": "view",
-       "source_property_name": "(('§r' + #form_text) - '§rpts;')",
+       "source_property_name": "(('§r' + #form_text) - 'pts;')",
        "target_property_name": "#du2_code"
       }
      ]
