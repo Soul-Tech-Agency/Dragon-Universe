@@ -61,9 +61,10 @@ Só olhe. Se estiver certo, não precisa de print.
 - [ ] Vegeta Beast com as mechas de trás erguidas.
 
 ## 2. Menus (Engrenagem)
-- [ ] **M2** 📸 Treinamento com o multiplicador em **x1**: o cabeçalho mostra "Treino x1".
-  - Trocar para **x10** e reabrir: mostra "Treino x10". Diga como trocou o multiplicador.
-  - Em 11/12, a seção 1 deu N e a 14a deu Y: marque o que vir agora.
+- [ ] **M2** 📸 O multiplicador não se troca no menu: ele vem da dimensão e da gravidade.
+  - No **Overworld**, abrir Treinamento: o cabeçalho mostra "Treino x1".
+  - Ir ao **Planeta Vegeta** (ou ficar sob gravidade) e reabrir Treinamento: o valor muda (x10 × gravidade). 📸 dos dois, dizendo onde estava e a gravidade.
+  - Voltar ao Overworld e reabrir: volta a "Treino x1".
 - [ ] **H1** 📸 Habilidades com **1 habilidade aprendida** (o caso do `habilidades.png`), com **0 pontos** e com **pontos**: o cabeçalho mostra "Pontos de habilidade" **com o número** nos três casos.
 - [ ] **J2** Com qualquer menu do DU aberto (Estatísticas, Habilidades, NPC, loja e Shenlong):
   - as barras e o BP do HUD do addon **não** aparecem atrás;
@@ -74,6 +75,7 @@ Só olhe. Se estiver certo, não precisa de print.
 - [ ] Abra a **Loja**, os **Desejos do Shenron** e as **Habilidades de um NPC** e role até o fim: os botões aparecem todos. 📜 Nenhum "unsolvable layout".
 
 ## 3. Treino mental: confirmação depois da vitória (Engrenagem)
+_Item 8 do BRIEF: a correção espera decisão do usuário. Faça o teste assim mesmo, para registrar o estado atual._
 - [ ] 🎥 Vencer **uma** dificuldade de um chefe e voltar à tela de confirmação desse chefe. 📸 da tela inteira:
   - a recompensa vencida mostra ✓ e fica apagada; a outra continua normal;
   - os cartões **mantêm** os títulos MEMÓRIA e DESAFIO, os rótulos "Nível" e "1ª vitória" e o botão Começar da dificuldade ainda não vencida. Em 07/12 (`treinomental-4.png`) eles sumiram, e em 11/12 deu N;
@@ -292,7 +294,7 @@ _(aguardando)_
 
 ## Pendências e limitações
 - Nenhum item foi executado no Minecraft. Só revisão de código e testes automáticos.
-- Os vídeos de 11/12 (flexão, concentração, menus, tp para Piccolo e Yamcha) ainda não foram analisados quadro a quadro. Os achados deles entram aqui quando o Coordenador mandar. Até lá, M2 e J2 ficam como itens a confirmar.
+- Os vídeos de 11/12 (flexão, concentração, menus, tp para Piccolo e Yamcha) ainda não foram analisados quadro a quadro. Os achados deles entram aqui quando o Coordenador mandar. Até lá, J2 fica como item a confirmar. M2 foi reescrito em 13/12: o multiplicador vem da dimensão e da gravidade, não de uma troca no menu (Engrenagem, sem mudança de código).
 - Seção 6: só passa "placed" com a estrutura inteira no print. Um marco em "biome border" ou "waiting" é anotado com a linha completa do `dbe:landmarks`, para o Marco diagnosticar.
 - Seção 8: o critério do SSJ3 depende do desenho que o usuário aprovar em `VEGETA_SSJ3_PROPOSTAS.png`. Antes da aprovação, o item fica pendente.
 - Seção 8 (prévia): segundo o diagnóstico da Aquarela, a tela Transformações não tem prévia do personagem. O item cobre só Estatísticas e inventário até o Coordenador decidir.
