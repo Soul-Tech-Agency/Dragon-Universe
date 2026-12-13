@@ -51,9 +51,11 @@ const NEARBY_TIMEOUTS = 3; // nearby draws whose area did not load in time, trie
 const NEARBY_MAX = 320;
 // A landmark rejected after its nearby draws is drawn again near the rejected spot (plan.redrawNear[key], its center), at
 // REDRAW_MIN..REDRAW_MAX, instead of anywhere between MIN_DIST and MAX_DIST: the player was sent across the map on every
-// reject. A near draw that finds no biome falls back to anywhere.
+// reject. Up to REDRAW_NEAR_TRIES near draws (redrawNear.n), each one out to REDRAW_MAX more; then anywhere (1.7.22, 11/12: a
+// near draw now has to find an area inside the biomes, and one miss sent the landmark across the map again).
 const REDRAW_MIN = 200;
 const REDRAW_MAX = 600;
+const REDRAW_NEAR_TRIES = 3;
 const BIOME_TOL = 12; // a seed probe closer than this to its biome is inside it
 const BIOME_MARGIN = 24; // ground around the footprint that must also be inside the biome
 const PROBE_STEP = 48; // at most this far between two biome probes across the footprint
@@ -573,7 +575,11 @@ async function interiorCenter(dim, spec, from, p, taken, spawn, budget = { left:
 const DRAW_ATTEMPTS = 3;
 const DRAW_PROBE_BUDGET = 1200;
 
-async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN, max: NEARBY_MAX }) {
+// interiorOnly: no biome border as fallback (undefined instead). Nearby draws always (a border spot is checked without SHIFT and
+// half of it lies outside the biome: the 3 nearby draws of 11/12 could not pass), and every overworld draw (interiorOnlyOf). Not
+// while the seed search cannot tell inside from outside (calibration): the border is then the only spot it gives, and the
+// ground check decides as before.
+async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN, max: NEARBY_MAX }, interiorOnly = false) {
   const spawn = spawnPoint();
   const taken = takenCenters(spec, plan);
   const base = around ?? spawn;
@@ -600,11 +606,19 @@ async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN,
     }
     border ??= corner(found[0]);
   }
-  return border && { ...border, edge: true };
+  return border && !(interiorOnly && seedSearchUsable()) ? { ...border, edge: true } : undefined;
 }
 
+/**
+ * Overworld landmarks are only drawn inside their biomes (see drawOverworld): a border spot of the Capsule or the Tournament
+ * (biomeShare 85%) never passes, and the border spots of the Yamcha House lay on the coast (11/12: 4 rejects with 63-100%
+ * water, then a spot in the sea, and in the 2nd world the house on the beach sand).
+ */
+const interiorOnlyOf = (spec) => spec.dim === "overworld";
+const insideText = (spec) => (spec.biomeShare !== undefined ? "with " + Math.round(spec.biomeShare * 100) + "% in its biomes" : "fully inside its biomes");
+
 async function draw(spec, plan, dim, around, range) {
-  return spec.dim === "overworld" ? drawOverworld(spec, plan, dim, around, range) : drawOnPlanet(spec, plan);
+  return spec.dim === "overworld" ? drawOverworld(spec, plan, dim, around, range, interiorOnlyOf(spec)) : drawOnPlanet(spec, plan);
 }
 
 // Planet draws and level checks compute heights (and Frieza replays chunk decoration) for every sample point: up to
@@ -1018,6 +1032,7 @@ async function reskirt(dim, spec, spot) {
 }
 
 let busy = false;
+let checking; // { key, since }: the landmark placeLandmark is working on (dbe:landmarks: "checking the ground now")
 let drawTurn = 0;
 const drawAfter = new Map(); // key -> tick before which a landmark whose draw found nothing is not drawn again
 
@@ -1031,8 +1046,8 @@ async function nextNearby(dim, spec, spot, plan) {
   const k = ++state.k;
   let alt, level;
   try {
-    alt = await drawOverworld(spec, plan, dim, centerOf(spec, spot));
-    level = alt ? await chooseLevel(dim, spec, alt, 0) : { reason: "no biome found around it" };
+    alt = await drawOverworld(spec, plan, dim, centerOf(spec, spot), undefined, true);
+    level = alt ? await chooseLevel(dim, spec, alt, 0) : { reason: "no area " + insideText(spec) + " around it" };
     if (level.transient) level = { reason: level.reason }; // an alternative is never waited for
     if (level.y !== undefined && !stillFree(spec, plan, level)) level = { reason: "another spot was planned there meanwhile" };
   } catch (e) {
@@ -1047,24 +1062,44 @@ async function nextNearby(dim, spec, spot, plan) {
     }
     level = { reason: "error: " + String(e?.message ?? e).slice(0, 80) }; // other failure: this draw is rejected
   }
-  console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + (alt ? " at " + alt.x + ", " + alt.z : "") + (level.y === undefined ? " rejected: " + level.reason : " usable"));
+  console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + (alt ? " at " + alt.x + ", " + alt.z + " (biome " + alt.biome + "% of the probes)" : "") + (level.y === undefined ? " rejected: " + level.reason : " usable"));
   if (level.y !== undefined) return { ...level, nearby: k };
   if (k < NEARBY_TRIES) return { pending: true };
   return { reason: state.reason + "; " + NEARBY_TRIES + " nearby draws also failed" };
 }
 
+/**
+ * A landmark whose draw found no usable area keeps searching: each draw that finds nothing waits twice as long as the one
+ * before (DRAW_COOLDOWN, up to SEARCH_COOLDOWN_MAX), and plan.searching[key] = { draws, last } keeps the count for
+ * dbe:landmarks ("still searching"). Removed when a spot is drawn.
+ */
+const SEARCH_COOLDOWN_MAX = 9600; // 8 min
+function searchCooldown(draws) {
+  return Math.min(SEARCH_COOLDOWN_MAX, DRAW_COOLDOWN * 2 ** Math.max(0, Math.min(draws - 1, 10)));
+}
+
 /** Draws a spot for a landmark that has none. Runs over several ticks (seed probes), with busy set. */
 async function drawMissing(spec, plan) {
   busy = true;
+  let dirty = false;
   try {
     const rejects = plan.rejects?.[spec.key] ?? 0;
     const near = spec.dim === "overworld" ? plan.redrawNear?.[spec.key] : undefined;
-    let drawn = await draw(spec, plan, dimensionOf(spec), near, near && { min: REDRAW_MIN, max: REDRAW_MAX });
+    const nearTry = (near?.n ?? 0) + 1;
+    let drawn = await draw(spec, plan, dimensionOf(spec), near, near && { min: REDRAW_MIN, max: REDRAW_MAX * nearTry });
     if (near) {
-      delete plan.redrawNear[spec.key]; // one near draw per reject; without a biome there, anywhere
-      if (!Object.keys(plan.redrawNear).length) delete plan.redrawNear;
+      dirty = true; // the count is saved even when nothing is drawn
+      if (drawn || nearTry >= REDRAW_NEAR_TRIES) {
+        delete plan.redrawNear[spec.key];
+        if (!Object.keys(plan.redrawNear).length) delete plan.redrawNear;
+      } else near.n = nearTry;
+      if (!drawn && nearTry < REDRAW_NEAR_TRIES) {
+        drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
+        console.warn("[Landmarks] " + spec.key + ": no area " + insideText(spec) + " within " + REDRAW_MAX * nearTry + " blocks of the rejected spot (near draw " + nearTry + "/" + REDRAW_NEAR_TRIES + "); next one farther in " + Math.round(DRAW_COOLDOWN / 20) + " s");
+        return;
+      }
       if (!drawn) {
-        console.warn("[Landmarks] " + spec.key + ": no biome near the rejected spot; drawing anywhere");
+        console.warn("[Landmarks] " + spec.key + ": no area " + insideText(spec) + " near the rejected spot after " + REDRAW_NEAR_TRIES + " near draws; drawing anywhere");
         drawn = await draw(spec, plan, dimensionOf(spec));
       }
     }
@@ -1073,11 +1108,21 @@ async function drawMissing(spec, plan) {
       return;
     }
     if (!drawn) {
-      drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
+      const searching = ((plan.searching ??= {})[spec.key] ??= { draws: 0 });
+      searching.draws++;
+      searching.last = interiorOnlyOf(spec) && seedSearchUsable() ? "no area " + insideText(spec) + " found" : "no biome found";
+      dirty = true;
+      const wait = searchCooldown(searching.draws);
+      drawAfter.set(spec.key, system.currentTick + wait);
+      console.warn("[Landmarks] " + spec.key + ": still searching, " + searching.last + " (draw " + searching.draws + "); next draw in " + Math.round(wait / 20) + " s");
       return;
     }
+    if (plan.searching?.[spec.key]) {
+      delete plan.searching[spec.key];
+      if (!Object.keys(plan.searching).length) delete plan.searching;
+    }
     plan.spots[spec.key] = rejects ? { ...drawn, rejects, lastReject: plan.lastRejects?.[spec.key] } : drawn;
-    savePlan(plan);
+    dirty = true;
     const c = centerOf(spec, drawn);
     console.log("[Landmarks] " + spec.key + ": planned at X " + Math.round(c.x) + " Z " + Math.round(c.z) + (drawn.biome !== undefined ? " (biome " + drawn.biome + "% of the probes)" : "") + (near ? " near the rejected spot" : "") + (rejects ? ", after " + rejects + " reject(s)" : "") + "; probes so far: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in");
     if (drawn.edge) console.warn("[Landmarks] " + spec.key + ": no footprint fully inside its biome found; using the biome border at " + drawn.x + ", " + drawn.z);
@@ -1085,15 +1130,43 @@ async function drawMissing(spec, plan) {
     drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
     console.warn("[Landmarks] " + spec.key + ": draw failed: " + e);
   } finally {
+    try {
+      if (dirty) savePlan(plan);
+    } catch (e) {
+      console.warn("[Landmarks] could not save the plan: " + e);
+    }
     busy = false;
   }
 }
 
+/**
+ * A biome-border spot of an overworld landmark, drawn before 1.7.22 (11/12) and not checked yet, is dropped and drawn again
+ * inside the biomes (its ground cannot pass, and it would send the player there for nothing). Its rejects are kept.
+ */
+function dropBorderSpots(plan) {
+  let dirty = false;
+  for (const spec of SPECS) {
+    const spot = plan.spots[spec.key];
+    if (!calibration.usableRuns) return; // only once the seed search is known to tell inside from outside (else the same border comes back)
+    if (!interiorOnlyOf(spec) || !enabled(spec) || !spot?.edge || spot.placed || spot.none || spot.y !== undefined || spot.nearby) continue;
+    delete plan.spots[spec.key];
+    if (spot.rejects) {
+      (plan.rejects ??= {})[spec.key] = spot.rejects;
+      if (spot.lastReject) (plan.lastRejects ??= {})[spec.key] = spot.lastReject;
+    }
+    console.warn("[Landmarks] " + spec.key + ": biome-border spot " + spot.x + ", " + spot.z + " dropped before any check; drawing one " + insideText(spec));
+    dirty = true;
+  }
+  if (dirty) savePlan(plan);
+}
+
 async function placeLandmark(dim, spec, spot, plan) {
   busy = true;
+  checking = { key: spec.key, since: system.currentTick };
   try {
     if (spot.y === undefined) {
       let level;
+      if (!spot.nearby) console.log("[Landmarks] " + spec.key + ": player near, checking the ground at X " + Math.round(centerOf(spec, spot).x) + " Z " + Math.round(centerOf(spec, spot).z));
       if (spot.nearby) {
         level = await nextNearby(dim, spec, spot, plan);
         if (level.pending) return; // next alternative on a later scan
@@ -1168,6 +1241,7 @@ async function placeLandmark(dim, spec, spot, plan) {
     } catch (e) {
       console.warn("[Landmarks] could not save the plan: " + e);
     }
+    checking = undefined;
     busy = false;
   }
 }
@@ -1588,6 +1662,11 @@ function scan() {
   }
   if (busy) return;
   try {
+    dropBorderSpots(plan);
+  } catch (e) {
+    console.warn("[Landmarks] border spots: " + e);
+  }
+  try {
     moveLookoutResidents(plan);
   } catch (e) {
     console.warn("[Landmarks] Lookout move: " + e);
@@ -1618,16 +1697,18 @@ function scan() {
     return;
   }
 
-  // one draw at a time, its biome searches spread over ticks; a landmark still without a spot (no usable draw yet) waits
-  // DRAW_COOLDOWN and does not hold back the others
-  const missing = SPECS.filter((s) => enabled(s) && !plan.spots[s.key] && !(system.currentTick < (drawAfter.get(s.key) ?? 0)));
-  if (missing.length) {
-    drawMissing(missing[drawTurn++ % missing.length], plan);
+  // A spot with a player near is checked before any draw (1.7.22, 11/12: the draws of the landmarks without a spot, ~1 min of
+  // biome searches each, came first, and the Capsule was never checked while the player waited on it).
+  const check = unchecked[0];
+  if (check) {
+    placeLandmark(check.dim, check.spec, check.spot, plan);
     return;
   }
 
-  const check = unchecked[0];
-  if (check) placeLandmark(check.dim, check.spec, check.spot, plan);
+  // one draw at a time, its biome searches spread over ticks; a landmark still without a spot (no usable draw yet) waits
+  // (searchCooldown) and does not hold back the others
+  const missing = SPECS.filter((s) => enabled(s) && !plan.spots[s.key] && !(system.currentTick < (drawAfter.get(s.key) ?? 0)));
+  if (missing.length) drawMissing(missing[drawTurn++ % missing.length], plan);
 }
 
 /**
@@ -1651,25 +1732,35 @@ export function landmarkSummary() {
   });
 }
 
+// The chat drops a "%" and the character after it ("77% of" read "77 of", test of 11/12): dbe:landmarks writes "pct".
+const chatText = (text) => text.replace(/%/g, " pct");
+
 function report(player) {
   const plan = loadPlan();
-  if (biomeCost.calls) player.sendMessage("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms; probes: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in" + (probeBounded ? "" : " (open search only)") +
+  const say = (text) => player.sendMessage(chatText(text));
+  if (biomeCost.calls) say("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms; probes: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in" + (probeBounded ? "" : " (open search only)") +
     "; calibration " + calibration.runs + "/" + CALIBRATE_RUNS + ", probe tolerance " + probeTol() + (seedSearchUsable() ? "" : " §c(seed search not usable here: spots come from the biome border)§7"));
-  player.sendMessage("§e[Landmarks] spots:");
+  say("§e[Landmarks] spots:");
   for (const spec of SPECS) {
     const s = plan.spots[spec.key];
     let state;
     if (!enabled(spec)) state = "§7not used in this world";
-    else if (!s) state = "§7not planned yet" + (plan.rejects?.[spec.key] ? " §7(rejected " + plan.rejects[spec.key] + "x; last: " + (plan.lastRejects?.[spec.key] ?? "?") + (plan.redrawNear?.[spec.key] ? "; next draw near X " + plan.redrawNear[spec.key].x + " Z " + plan.redrawNear[spec.key].z : "") + ")" : "");
+    else if (!s) {
+      const searching = plan.searching?.[spec.key], next = drawAfter.get(spec.key);
+      state = (searching ? "§6still searching: " + searching.last + " in " + searching.draws + " draw(s)" + (next > system.currentTick ? ", next in " + Math.ceil((next - system.currentTick) / 20) + " s" : ", drawing again") : "§7not planned yet") +
+        (plan.rejects?.[spec.key] ? " §7(rejected " + plan.rejects[spec.key] + "x; last: " + (plan.lastRejects?.[spec.key] ?? "?") + (plan.redrawNear?.[spec.key] ? "; next draw near X " + plan.redrawNear[spec.key].x + " Z " + plan.redrawNear[spec.key].z + (plan.redrawNear[spec.key].n ? " (" + plan.redrawNear[spec.key].n + "/" + REDRAW_NEAR_TRIES + " near draws found nothing)" : "") : "") + ")" : "");
+    }
     else if (s.none) state = "§cno usable spot found";
     else if (s.placed) state = "§aplaced";
     else if ((s.tries ?? 0) >= MAX_TRIES) state = "§cgave up: " + s.lastError;
+    else if (checking?.key === spec.key && s.y === undefined) state = "§echecking the ground now §7(" + Math.round((system.currentTick - checking.since) / 20) + " s)" + (s.nearby ? " §7(nearby draws " + s.nearby.k + "/" + NEARBY_TRIES + ")" : "");
+    else if (checking?.key === spec.key) state = "§ebuilding now §7(" + (s.done ?? 0) + "/" + spec.pieces.length + " pieces)";
     else state = "§6waiting for a player nearby" + (s.waits ? " §7(ground not readable " + s.waits + "x)" : "") + (s.nearby ? " §7(nearby draws " + s.nearby.k + "/" + NEARBY_TRIES + ")" : "");
     // the center of the footprint: walking to the corner put the build behind the player
     const c = s && !s.none ? centerOf(spec, s) : undefined;
     const where = c ? " §fX: " + Math.round(c.x) + " Z: " + Math.round(c.z) + (s.y !== undefined ? " Y: " + s.y : "") + (s.edge && !s.placed ? " §7(biome border)" : "") + (s.biome !== undefined && !s.placed ? " §7(biome " + s.biome + "% of the probes)" : "") : "";
     const rejected = s?.rejects ? " §7(rejected " + s.rejects + "x; last: " + (s.lastReject ?? "?") + ")" : "";
-    player.sendMessage(" §b" + spec.key + " §7(" + spec.dim + ")" + where + " " + state + rejected);
+    say(" §b" + spec.key + " §7(" + spec.dim + ")" + where + " " + state + rejected);
   }
 }
 
