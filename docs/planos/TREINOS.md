@@ -206,7 +206,7 @@ Opção B, `typeId` próprio (`dbe:mental_<chefe>`): exige arquivo BP + RP + ent
 |---|---|
 | Primeira vitória por chefe e dificuldade | Memória: 1 ponto de skill · Desafio: 2 pontos de skill + 3 AP |
 | Vitórias repetidas | XP = 25% do XP do próximo nível, no máximo **3 por dia** (cooldown `mental_training_daily`, `"absolute_time"`) |
-| Mesmo chefe | 1 vez por dia (cooldown `mental:<bossId>`) |
+| Mesmo chefe | 1 vez por dia (cooldown `mental:<bossId>`, contado da 1ª vitória do dia); a 1ª vitória da outra dificuldade não é bloqueada (item 8 do teste de 11/12, opção b) |
 | Réplica ativa | 1 por jogador; não pode iniciar em torneio, em claim alheio, em missão de combate ou em dimensão de viagem pendente |
 | Dano de terceiros | a réplica só recebe dano do dono (filtro no serviço de dano); outros jogadores não "ajudam" |
 | Validação da vitória | o dono precisa ter causado ≥ 80% do dano (o log de recompensa já guarda acertos por jogador) |

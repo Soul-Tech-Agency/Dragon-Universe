@@ -14,7 +14,8 @@
 //     system.run seguinte; até lá, todo dano à réplica e todo dano letal ao dono continuam cancelados.
 //   - Recompensa: 1ª vitória por chefe e dificuldade = pontos de habilidade (e AP no Desafio), uma vez só; vitória
 //     repetida = REPEAT_XP_PCT do XP do próximo nível, no máximo DAILY_REPEATS por dia (cooldown mental_training_daily);
-//     o mesmo chefe 1 vez por dia (cooldown mental:<chefe>, marcado na vitória).
+//     o mesmo chefe 1 vez por dia (cooldown mental:<chefe>, marcado na 1ª vitória do dia), menos a 1ª vitória da outra
+//     dificuldade, que a recarga não bloqueia.
 // Save (aprovado, decisão B): mental_training = { v: 1, clears: { <chefe>: { memory, challenge, best } }, daily }.
 import { system, world, MolangVariableMap } from "@minecraft/server";
 import { CONFIG } from "../config/config.js";
@@ -215,9 +216,11 @@ export class MentalTraining {
     const p = this.dbePlayer, player = p.player, c = this.config;
     if (!BOSS_IDS.includes(bossId) || !this.isUnlocked(bossId)) return "locked";
     if (this.active || p.concentrationTraining?.isTraining || p.physicalTraining?.active) return "busy";
-    const bossCd = p.cooldowns.getCooldown(bossCooldown(bossId));
-    if (bossCd && !bossCd.isExpired()) return "boss_today";
+    // 1ª vitória ainda pendente nesta dificuldade: a recarga do chefe (vitória de hoje na outra) não bloqueia; repetir
+    // uma dificuldade já vencida continua limitado pela recarga e pelo limite do dia (item 8 do teste de 11/12, opção b).
     const firstPending = !this.clearsOf(bossId)[difficulty];
+    const bossCd = p.cooldowns.getCooldown(bossCooldown(bossId));
+    if (!firstPending && bossCd && !bossCd.isExpired()) return "boss_today";
     if (!firstPending && this.dailyDone >= c.DAILY_REPEATS) return "daily_limit";
     if (p.isKnockedOut) return "knocked";
     if (p.getCurrentFusion?.()) return "fusion";
@@ -366,7 +369,9 @@ export class MentalTraining {
     clears[s.difficulty] = (clears[s.difficulty] ?? 0) + 1;
     if (!clears.best || s.ticks < clears.best) clears.best = s.ticks;
     this.data.clears[s.bossId] = clears;
-    p.cooldowns.setCooldown(bossCooldown(s.bossId), c.BOSS_COOLDOWN_TICKS, "absolute_time");
+    // a recarga conta da 1ª vitória do dia neste chefe: a 1ª vitória da outra dificuldade não a empurra para frente
+    const bossCd = p.cooldowns.getCooldown(bossCooldown(s.bossId));
+    if (!bossCd || bossCd.isExpired()) p.cooldowns.setCooldown(bossCooldown(s.bossId), c.BOSS_COOLDOWN_TICKS, "absolute_time");
     if (first) {
       const r = c.FIRST_CLEAR[s.difficulty] ?? { skill: 0, ap: 0 };
       if (r.skill) new hD({ type: "points", pointType: "skill_points", amount: r.skill }).tryGrantReward(p);
