@@ -417,45 +417,77 @@ const PROBE_OPEN_HITS = 2;
 let probeBounded = true, probeVerified = false, probeOpenHits = 0;
 const probeStats = { bounded: 0, boundedHits: 0, open: 0, openHits: 0 }; // shown by dbe:landmarks
 
-const nearTo = (p, x, z) => !!p && Math.hypot(p.x - x, p.z - z) <= BIOME_TOL;
+// Calibration (1.7.22, 11/12). On 26.70 no probe ever hit with BIOME_TOL (bounded 0/N, open 0/N in every draw of both worlds),
+// while getBiome on the loaded ground works: how far the answer lies from a point already inside the biome is not documented
+// (2.13.0-beta typings: only `Vector3 | undefined`). Either the answer comes on a coarse or shifted grid (H1), or the origin
+// itself is never returned (H2). Each session measures it instead of guessing: the first CALIBRATE_RUNS biome points a draw
+// finds are followed CALIBRATE_STEPS blocks into the biome (away from the search origin) and asked again from there; the
+// farthest answer from its asked point, plus CALIBRATE_SLACK, is the probe tolerance. It is only the precision of the probe:
+// the ground check (biome share, water, maxRange) decides as before. Answers farther than PROBE_TOL_MAX in every run: the
+// seed search cannot tell inside from outside here (seedSearchUsable false, shown by dbe:landmarks).
+const CALIBRATE_STEPS = [0, 8, 16, 32];
+const CALIBRATE_RUNS = 3;
+const CALIBRATE_SLACK = 4;
+const PROBE_TOL_MAX = 64;
+const calibration = { runs: 0, usableRuns: 0, worst: 0, tol: BIOME_TOL };
+const probeTol = () => calibration.tol;
+const seedSearchUsable = () => calibration.runs === 0 || calibration.usableRuns > 0;
+const nearTo = (p, x, z) => !!p && Math.hypot(p.x - x, p.z - z) <= probeTol();
 
-// Diagnosis of 11/12 (Sentinela): on 26.70 no probe ever hit (bounded 0/N, open 0/N in every draw), while getBiome on the loaded
-// ground works. Is the returned point on a coarse or shifted grid (H1), or is the origin never returned even inside the biome
-// (H2)? The first PROBE_TRACE probes of a session log the asked point, the returned points and their distance, plus the biome
-// at the asked point when its chunk happens to be loaded; the first PROBE_TRACE points found by a draw are asked again from
-// themselves (a point the search returned for a biome lies in it: under H2 the answer is another point).
-const PROBE_TRACE = 5;
-let probeTraced = 0, selfTraced = 0;
 const fmtPoint = (p) => (p ? Math.round(p.x) + ", " + Math.round(p.y ?? 0) + ", " + Math.round(p.z) : "undefined");
 const fmtDist = (p, x, z) => (p ? " (d " + Math.round(Math.hypot(p.x - x, p.z - z)) + ")" : "");
+
+/** One calibration run from p, the point the search for `biome` returned from `from`. One search per tick. */
+async function calibrate(dim, biome, from, p) {
+  if (calibration.runs >= CALIBRATE_RUNS) return;
+  calibration.runs++;
+  const len = Math.hypot(p.x - from.x, p.z - from.z);
+  const ux = len > 1 ? (p.x - from.x) / len : 1, uz = len > 1 ? (p.z - from.z) / len : 0;
+  const asked = [];
+  let worst = 0, answered = 0;
+  for (const step of CALIBRATE_STEPS) {
+    const q = { x: Math.round(p.x + ux * step), y: 64, z: Math.round(p.z + uz * step) };
+    const a = closestBiome(dim, q, biome);
+    await waitTicks(1);
+    asked.push(q.x + ", " + q.z + " -> " + fmtPoint(a) + fmtDist(a, q.x, q.z));
+    if (!a) continue;
+    answered++;
+    worst = Math.max(worst, Math.hypot(a.x - q.x, a.z - q.z));
+  }
+  const usable = answered > 0 && worst <= PROBE_TOL_MAX;
+  if (usable) {
+    calibration.usableRuns++;
+    calibration.worst = Math.max(calibration.worst, worst);
+    calibration.tol = Math.max(BIOME_TOL, Math.min(PROBE_TOL_MAX, Math.ceil(calibration.worst) + CALIBRATE_SLACK));
+  }
+  console.warn("[Landmarks] biome search calibration " + calibration.runs + "/" + CALIBRATE_RUNS + " (" + biome + ", from " + fmtPoint(from) + " found " + fmtPoint(p) + fmtDist(p, from.x, from.z) +
+    "): asked again " + asked.join("; ") + " => " + (usable ? "farthest " + Math.round(worst) + ", probe tolerance now " + calibration.tol : "not usable (farthest " + (answered ? Math.round(worst) : "none") + ", max " + PROBE_TOL_MAX + ")") +
+    (seedSearchUsable() ? "" : "; the seed search cannot tell inside from outside here"));
+}
+
+// DEBUG_PROBES: the first PROBE_TRACE probes of a session log the asked point, the returned points and their distance, plus the
+// biome at the asked point when its chunk happens to be loaded (Sentinela, 11/12). Off in releases: the calibration lines say it.
+const DEBUG_PROBES = false;
+const PROBE_TRACE = 5;
+let probeTraced = 0;
 function traceProbe(dim, biome, x, z, bounded, open) {
   const here = biomeIdAt(dim, { x, y: 64, z });
   console.warn("[Landmarks] probe trace " + probeTraced + "/" + PROBE_TRACE + ": asked " + x + ", 64, " + z + " for " + biome + "; bounded -> " +
     (bounded === null ? "not asked" : fmtPoint(bounded) + fmtDist(bounded, x, z)) + "; open -> " + (open === null ? "not asked" : fmtPoint(open) + fmtDist(open, x, z)) +
-    "; getBiome there: " + (here ?? "not loaded") + " (tolerance " + BIOME_TOL + ")");
-}
-function traceSelf(dim, biome, from, p) {
-  if (selfTraced >= PROBE_TRACE) return;
-  selfTraced++;
-  const again = closestBiome(dim, { x: p.x, y: p.y ?? 64, z: p.z }, biome);
-  console.warn("[Landmarks] self trace " + selfTraced + "/" + PROBE_TRACE + ": from " + fmtPoint(from) + " the search for " + biome + " returned " + fmtPoint(p) + fmtDist(p, from.x, from.z) +
-    "; asked again from that point -> " + fmtPoint(again) + fmtDist(again, p.x, p.z) + "; getBiome there: " + (biomeIdAt(dim, p) ?? "not loaded"));
+    "; getBiome there: " + (here ?? "not loaded") + " (tolerance " + probeTol() + ")");
 }
 
 /** True when (x, z) is in one of the biomes, by the seed: nothing is loaded. One search per tick (they can be slow). */
 async function inBiome(dim, biomes, x, z) {
   const at = { x, y: 64, z };
+  const open = (biome) => {
+    probeStats.open++;
+    const hit = nearTo(closestBiome(dim, at, biome), x, z);
+    if (hit) probeStats.openHits++;
+    return hit;
+  };
   for (const biome of biomes) {
-    let inside;
-    const trace = probeTraced < PROBE_TRACE && ++probeTraced;
-    let boundedAt = null, openAt = null; // null: not asked (trace only)
-    const open = () => {
-      probeStats.open++;
-      openAt = closestBiome(dim, at, biome);
-      const hit = nearTo(openAt, x, z);
-      if (hit) probeStats.openHits++;
-      return hit;
-    };
+    let inside, boundedAt = null;
     if (probeBounded) {
       probeStats.bounded++;
       boundedAt = closestBiome(dim, at, biome, PROBE_BOX);
@@ -463,19 +495,24 @@ async function inBiome(dim, biomes, x, z) {
       if (inside) {
         probeStats.boundedHits++;
         probeVerified = true;
-      } else if (!probeVerified && open()) {
-        inside = true;
-        if (++probeOpenHits >= PROBE_OPEN_HITS) {
-          probeBounded = false;
-          console.warn("[Landmarks] bounded biome search not usable here (" + probeOpenHits + " open hits, no bounded hit); probes use the open search");
+      } else if (!probeVerified) {
+        await waitTicks(1); // the open check is a second search: next tick
+        if (open(biome)) {
+          inside = true;
+          if (++probeOpenHits >= PROBE_OPEN_HITS) {
+            probeBounded = false;
+            console.warn("[Landmarks] bounded biome search not usable here (" + probeOpenHits + " open hits, no bounded hit); probes use the open search");
+          }
         }
       }
-    } else inside = open();
-    if (trace) {
-      if (openAt === null) open(); // the trace always shows both answers
-      traceProbe(dim, biome, x, z, boundedAt, openAt);
-    }
+    } else inside = open(biome);
     await waitTicks(1);
+    if (DEBUG_PROBES && probeTraced < PROBE_TRACE) {
+      probeTraced++;
+      const openAt = closestBiome(dim, at, biome); // trace only: not counted in probeStats, on its own tick
+      traceProbe(dim, biome, x, z, boundedAt, openAt);
+      await waitTicks(1);
+    }
     if (inside) return true;
   }
   return false;
@@ -551,7 +588,7 @@ async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN,
     for (const biome of spec.biomes) {
       const p = closestBiome(dim, from, biome);
       await waitTicks(1);
-      if (p) traceSelf(dim, biome, from, p);
+      if (p) await calibrate(dim, biome, from, p); // the first CALIBRATE_RUNS points of a session, before any probe of this draw
       if (!p || !overworldFree(taken, spawn, p.x, p.z)) continue;
       found.push({ x: p.x, z: p.z, d: Math.hypot(p.x - from.x, p.z - from.z) });
     }
@@ -1616,7 +1653,8 @@ export function landmarkSummary() {
 
 function report(player) {
   const plan = loadPlan();
-  if (biomeCost.calls) player.sendMessage("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms; probes: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in" + (probeBounded ? "" : " (open search only)"));
+  if (biomeCost.calls) player.sendMessage("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms; probes: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in" + (probeBounded ? "" : " (open search only)") +
+    "; calibration " + calibration.runs + "/" + CALIBRATE_RUNS + ", probe tolerance " + probeTol() + (seedSearchUsable() ? "" : " §c(seed search not usable here: spots come from the biome border)§7"));
   player.sendMessage("§e[Landmarks] spots:");
   for (const spec of SPECS) {
     const s = plan.spots[spec.key];

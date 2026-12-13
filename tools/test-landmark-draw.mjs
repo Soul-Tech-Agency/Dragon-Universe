@@ -106,7 +106,7 @@ function noise(x, z, s) {
 }
 const fbm = (x, z, s) => (noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 7) * 0.3 + noise(x * 4.3, z * 4.3, s + 13) * 0.1);
 
-function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = false } = {}) {
+function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = false, api } = {}) {
   const vanilla = (x, z) => {
     // limiares pelos quantis do fbm (0,369 = 20%, 0,54 = 60%, 0,605 = 75%, 0,63 = 80%, 0,692 = 90%)
     const v = fbm(x / 700, z / 700, seed);
@@ -194,7 +194,21 @@ function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = fals
     heightRange: { min: -64, max: 320 },
     biomeAt,
     // boundedBroken: a busca com boundingSize nunca acha nada (o que o log de 10/12 sugere no 26.70: tudo na borda)
-    calculateClosestBiomeFromSeed: (from, biome, options) => (boundedBroken && options?.boundingSize ? undefined : closest(from, biome, options)),
+    // api: o que a busca do 26.70 pode estar fazendo (teste de 11/12, nenhuma sonda acertou): "h2" nunca devolve a própria
+    // origem (a resposta é o vizinho mais próximo da grade, a 16 ou mais); "h1" devolve numa grade de 32 deslocada em 8;
+    // "garbage" devolve um ponto a ~300 blocos sem relação com o bioma
+    calculateClosestBiomeFromSeed: (from, biome, options) => {
+      if (boundedBroken && options?.boundingSize) return undefined;
+      if (api === "garbage") {
+        const a = hash(Math.round(from.x), Math.round(from.z), seed + 31) * Math.PI * 2;
+        return { x: Math.round(from.x + Math.cos(a) * 300), y: 64, z: Math.round(from.z + Math.sin(a) * 300) };
+      }
+      const nudge = api === "h2" && biomeAt(Math.round(from.x), Math.round(from.z)) === biome;
+      const p = nudge ? closest({ x: from.x + 16, z: from.z }, biome, options) : closest(from, biome, options);
+      if (!p || api !== "h1") return p;
+      const snap = (v) => Math.round((v - 8) / 32) * 32 + 8;
+      return { x: snap(p.x), y: 64, z: snap(p.z) };
+    },
     getTopmostBlock: ({ x, z }) => { const y = top(x, z); return y === undefined ? undefined : block(x, y, z); },
     getBlock: ({ x, y, z }) => block(x, y, z),
     getBlocks: () => ({ getCapacity: () => 0, getBlockLocationIterator: function* () {} }),
@@ -328,6 +342,47 @@ try {
     const old = compareRev ? await edgesOf(await load(execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }), "fresh_before.mjs")) : undefined;
     check("busca limitada quebrada", n.interior >= 6 && (!old || old.interior < n.interior),
       "Red Ribbon, 8 mundos: " + n.interior + " dentro do bioma, " + n.edge + " na borda" + (old ? " (antes: " + old.interior + " dentro, " + old.edge + " na borda)" : ""));
+  }
+
+  // ------------------------------------------------------------ busca da seed com outra precisão (teste de 11/12: 0/N sondas)
+  {
+    const drawsOf = async (T, api, key) => {
+      let edge = 0, interior = 0, none = 0;
+      for (let n = 0; n < 8; n++) {
+        W.dim = makeDim(3000 + n * 7919, { api });
+        const realRandom = Math.random;
+        Math.random = seeded(9100 + n);
+        try {
+          const d = await T.drawOverworld(T.SPECS.find((x) => x.key === key), { v: 3, spots: {} }, W.dim);
+          if (d?.edge) edge++;
+          else if (d) interior++;
+          else none++;
+        } finally {
+          Math.random = realRandom;
+        }
+      }
+      return { edge, interior, none };
+    };
+    const src = fs.readFileSync(path.join(ROOT, FILE), "utf8");
+    const before = compareRev && execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
+    for (const api of ["h1", "h2"]) {
+      const n = await drawsOf(await load(src, "api_" + api + ".mjs"), api, "red_ribbon_tower");
+      const old = before ? await drawsOf(await load(before, "api_" + api + "_before.mjs"), api, "red_ribbon_tower") : undefined;
+      check("busca " + api, n.interior >= 6 && (!old || old.interior < n.interior),
+        "Red Ribbon, 8 mundos: " + n.interior + " dentro do bioma, " + n.edge + " na borda" + (old ? " (antes: " + old.interior + " dentro, " + old.edge + " na borda)" : ""));
+    }
+    // respostas sem relação: a calibração diz que a busca não serve, e o sorteio ainda termina (borda), sem travar
+    const logs = [];
+    const realWarn = console.warn;
+    console.warn = (...a) => logs.push(a.join(" "));
+    let g;
+    try {
+      g = await drawsOf(await load(src, "api_garbage.mjs"), "garbage", "red_ribbon_tower");
+    } finally {
+      console.warn = realWarn;
+    }
+    check("busca sem relação", g.none + g.edge + g.interior === 8 && logs.some((l) => /cannot tell inside from outside/.test(l)),
+      g.interior + " dentro, " + g.edge + " na borda, " + g.none + " sem ponto; aviso de busca inútil: " + logs.some((l) => /cannot tell inside from outside/.test(l)));
   }
 
   // ------------------------------------------------------------ vizinho com timeout de carga (falha 7)
