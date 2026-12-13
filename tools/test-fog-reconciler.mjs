@@ -77,7 +77,8 @@ late.i0 = dbe;
 const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok, detail });
 const warn = console.warn;
-console.warn = () => {};
+const logs = [];
+console.warn = (...a) => logs.push(a.join(" "));
 try {
   // ---------------------------------------------------------------- cobertura
   {
@@ -204,6 +205,31 @@ try {
     training.active = false;
     tick(h);
     check("mental", during && unknown && !p.stack.includes("dbe_mental"), "no treino: " + during + ", sem núcleo: " + unknown + ", depois: [" + p.stack + "]");
+  }
+  // F6: o fim do treino no log. Saída normal (o treino tirou a névoa) e saída que deixou a névoa na pilha.
+  {
+    const { h, world } = await session();
+    const p = new Player("f6", "minecraft:overworld");
+    const training = { active: false };
+    dbe.set("f6", { mentalTraining: training });
+    world.players = [p];
+    tick(h);
+    logs.length = 0;
+    training.active = true;
+    p.push("dbe_mental");
+    tick(h, 41);
+    training.active = false;
+    p.stack = p.stack.filter((id) => id !== "dbe_mental"); // finish tirou
+    tick(h, 41);
+    const clean = logs.some((l) => /f6: mental training running/.test(l)) && logs.some((l) => /f6: mental training ended, its fog was already gone/.test(l));
+    logs.length = 0;
+    training.active = true;
+    p.push("dbe_mental");
+    tick(h, 41);
+    training.active = false; // finish não tirou
+    tick(h, 41);
+    const stuck = logs.some((l) => /f6: mental training ended, dbe_mental was still on the stack: removed now/.test(l)) && !p.stack.includes("dbe_mental");
+    check("mental-log", clean && stuck, "fim normal no log: " + clean + "; névoa que ficou: tirada e no log " + stuck);
   }
 } finally {
   console.warn = warn;

@@ -51,9 +51,11 @@ const NEARBY_TIMEOUTS = 3; // nearby draws whose area did not load in time, trie
 const NEARBY_MAX = 320;
 // A landmark rejected after its nearby draws is drawn again near the rejected spot (plan.redrawNear[key], its center), at
 // REDRAW_MIN..REDRAW_MAX, instead of anywhere between MIN_DIST and MAX_DIST: the player was sent across the map on every
-// reject. A near draw that finds no biome falls back to anywhere.
+// reject. Up to REDRAW_NEAR_TRIES near draws (redrawNear.n), each one out to REDRAW_MAX more; then anywhere (1.7.22, 11/12: a
+// near draw now has to find an area inside the biomes, and one miss sent the landmark across the map again).
 const REDRAW_MIN = 200;
 const REDRAW_MAX = 600;
+const REDRAW_NEAR_TRIES = 3;
 const BIOME_TOL = 12; // a seed probe closer than this to its biome is inside it
 const BIOME_MARGIN = 24; // ground around the footprint that must also be inside the biome
 const PROBE_STEP = 48; // at most this far between two biome probes across the footprint
@@ -179,7 +181,7 @@ const SPECS = [
   { key: "red_ribbon_tower", dim: "overworld", size: { x: 33, y: 65, z: 32 }, pieces: single("dbe:landmarks/red_ribbon_tower", { x: 33, z: 32 }), biomes: LAND, maxRange: 8, foundation: "minecraft:dirt",
     // 2 outside the south piston door (x=17-18, z=29), one on each side; the inside is too narrow for a Battle Jacket.
     // The 3rd entry (top) stays with n: 0: the index of an entry is in the tags of its guards (dbe_garrison:<key>:<i>).
-    garrison: { every: GARRISON_EVERY, pad: { version: 1, top: "minecraft:grass_block", fill: "minecraft:dirt", depth: 8 }, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [15, 1, 33] }, { type: "dbe:battle_jacket", n: 1, at: [20, 1, 33] }, { type: "dbe:battle_jacket", n: 0, at: [10, 48, 14] }] } },
+    garrison: { every: GARRISON_EVERY, pad: { version: 2, top: "minecraft:grass_block", fill: "minecraft:dirt", depth: 8 }, mobs: [{ type: "dbe:battle_jacket", n: 1, at: [15, 1, 33] }, { type: "dbe:battle_jacket", n: 1, at: [20, 1, 33] }, { type: "dbe:battle_jacket", n: 0, at: [10, 48, 14] }] } },
   { key: "frieza_army_base", dim: "frieza", size: { x: 59, y: 46, z: 59 }, pieces: single("dbe:landmarks/frieza_army_base", { x: 59, z: 59 }), maxRange: 7, foundation: "dbe:frieza_soil", floor: FRIEZA_FLOOR, followUp: touchUp("frieza_army_base"),
     garrison: { every: GARRISON_EVERY, mobs: [{ type: "dbe:frieza_soldier", n: 5, at: [23, 1, 23], spread: 4 }] } }, // ground floor, a corner of the yard (off the stage)
   { key: "guru_house", dim: "namek", size: { x: 91, y: 105, z: 91 }, pieces: grid("dbe:landmarks/guru_house_", [64, 27], [64, 27]), maxRange: 12, foundation: "dbe:namek_stone",
@@ -417,34 +419,102 @@ const PROBE_OPEN_HITS = 2;
 let probeBounded = true, probeVerified = false, probeOpenHits = 0;
 const probeStats = { bounded: 0, boundedHits: 0, open: 0, openHits: 0 }; // shown by dbe:landmarks
 
-const nearTo = (p, x, z) => !!p && Math.hypot(p.x - x, p.z - z) <= BIOME_TOL;
+// Calibration (1.7.22, 11/12). On 26.70 no probe ever hit with BIOME_TOL (bounded 0/N, open 0/N in every draw of both worlds),
+// while getBiome on the loaded ground works: how far the answer lies from a point already inside the biome is not documented
+// (2.13.0-beta typings: only `Vector3 | undefined`). Either the answer comes on a coarse or shifted grid (H1), or the origin
+// itself is never returned (H2). Each session measures it instead of guessing: the first CALIBRATE_RUNS biome points a draw
+// finds are followed CALIBRATE_STEPS blocks into the biome (away from the search origin) and asked again from there; the
+// farthest answer from its asked point, plus CALIBRATE_SLACK, is the probe tolerance. It is only the precision of the probe:
+// the ground check (biome share, water, maxRange) decides as before. Answers farther than PROBE_TOL_MAX in every run: the
+// seed search cannot tell inside from outside here (seedSearchUsable false, shown by dbe:landmarks).
+const CALIBRATE_STEPS = [0, 8, 16, 32];
+const CALIBRATE_RUNS = 3;
+const CALIBRATE_SLACK = 4;
+const PROBE_TOL_MAX = 64;
+const calibration = { runs: 0, usableRuns: 0, worst: 0, tol: BIOME_TOL };
+const probeTol = () => calibration.tol;
+const seedSearchUsable = () => calibration.runs === 0 || calibration.usableRuns > 0;
+const nearTo = (p, x, z) => !!p && Math.hypot(p.x - x, p.z - z) <= probeTol();
+
+const fmtPoint = (p) => (p ? Math.round(p.x) + ", " + Math.round(p.y ?? 0) + ", " + Math.round(p.z) : "undefined");
+const fmtDist = (p, x, z) => (p ? " (d " + Math.round(Math.hypot(p.x - x, p.z - z)) + ")" : "");
+
+/** One calibration run from p, the point the search for `biome` returned from `from`. One search per tick. */
+async function calibrate(dim, biome, from, p) {
+  if (calibration.runs >= CALIBRATE_RUNS) return;
+  calibration.runs++;
+  const len = Math.hypot(p.x - from.x, p.z - from.z);
+  const ux = len > 1 ? (p.x - from.x) / len : 1, uz = len > 1 ? (p.z - from.z) / len : 0;
+  const asked = [];
+  let worst = 0, answered = 0;
+  for (const step of CALIBRATE_STEPS) {
+    const q = { x: Math.round(p.x + ux * step), y: 64, z: Math.round(p.z + uz * step) };
+    const a = closestBiome(dim, q, biome);
+    await waitTicks(1);
+    asked.push(q.x + ", " + q.z + " -> " + fmtPoint(a) + fmtDist(a, q.x, q.z));
+    if (!a) continue;
+    answered++;
+    worst = Math.max(worst, Math.hypot(a.x - q.x, a.z - q.z));
+  }
+  const usable = answered > 0 && worst <= PROBE_TOL_MAX;
+  if (usable) {
+    calibration.usableRuns++;
+    calibration.worst = Math.max(calibration.worst, worst);
+    calibration.tol = Math.max(BIOME_TOL, Math.min(PROBE_TOL_MAX, Math.ceil(calibration.worst) + CALIBRATE_SLACK));
+  }
+  console.warn("[Landmarks] biome search calibration " + calibration.runs + "/" + CALIBRATE_RUNS + " (" + biome + ", from " + fmtPoint(from) + " found " + fmtPoint(p) + fmtDist(p, from.x, from.z) +
+    "): asked again " + asked.join("; ") + " => " + (usable ? "farthest " + Math.round(worst) + ", probe tolerance now " + calibration.tol : "not usable (farthest " + (answered ? Math.round(worst) : "none") + ", max " + PROBE_TOL_MAX + ")") +
+    (seedSearchUsable() ? "" : "; the seed search cannot tell inside from outside here"));
+}
+
+// DEBUG_PROBES: the first PROBE_TRACE probes of a session log the asked point, the returned points and their distance, plus the
+// biome at the asked point when its chunk happens to be loaded (Sentinela, 11/12). Off in releases: the calibration lines say it.
+const DEBUG_PROBES = false;
+const PROBE_TRACE = 5;
+let probeTraced = 0;
+function traceProbe(dim, biome, x, z, bounded, open) {
+  const here = biomeIdAt(dim, { x, y: 64, z });
+  console.warn("[Landmarks] probe trace " + probeTraced + "/" + PROBE_TRACE + ": asked " + x + ", 64, " + z + " for " + biome + "; bounded -> " +
+    (bounded === null ? "not asked" : fmtPoint(bounded) + fmtDist(bounded, x, z)) + "; open -> " + (open === null ? "not asked" : fmtPoint(open) + fmtDist(open, x, z)) +
+    "; getBiome there: " + (here ?? "not loaded") + " (tolerance " + probeTol() + ")");
+}
 
 /** True when (x, z) is in one of the biomes, by the seed: nothing is loaded. One search per tick (they can be slow). */
 async function inBiome(dim, biomes, x, z) {
   const at = { x, y: 64, z };
+  const open = (biome) => {
+    probeStats.open++;
+    const hit = nearTo(closestBiome(dim, at, biome), x, z);
+    if (hit) probeStats.openHits++;
+    return hit;
+  };
   for (const biome of biomes) {
-    let inside;
-    const open = () => {
-      probeStats.open++;
-      const hit = nearTo(closestBiome(dim, at, biome), x, z);
-      if (hit) probeStats.openHits++;
-      return hit;
-    };
+    let inside, boundedAt = null;
     if (probeBounded) {
       probeStats.bounded++;
-      inside = nearTo(closestBiome(dim, at, biome, PROBE_BOX), x, z);
+      boundedAt = closestBiome(dim, at, biome, PROBE_BOX);
+      inside = nearTo(boundedAt, x, z);
       if (inside) {
         probeStats.boundedHits++;
         probeVerified = true;
-      } else if (!probeVerified && open()) {
-        inside = true;
-        if (++probeOpenHits >= PROBE_OPEN_HITS) {
-          probeBounded = false;
-          console.warn("[Landmarks] bounded biome search not usable here (" + probeOpenHits + " open hits, no bounded hit); probes use the open search");
+      } else if (!probeVerified) {
+        await waitTicks(1); // the open check is a second search: next tick
+        if (open(biome)) {
+          inside = true;
+          if (++probeOpenHits >= PROBE_OPEN_HITS) {
+            probeBounded = false;
+            console.warn("[Landmarks] bounded biome search not usable here (" + probeOpenHits + " open hits, no bounded hit); probes use the open search");
+          }
         }
       }
-    } else inside = open();
+    } else inside = open(biome);
     await waitTicks(1);
+    if (DEBUG_PROBES && probeTraced < PROBE_TRACE) {
+      probeTraced++;
+      const openAt = closestBiome(dim, at, biome); // trace only: not counted in probeStats, on its own tick
+      traceProbe(dim, biome, x, z, boundedAt, openAt);
+      await waitTicks(1);
+    }
     if (inside) return true;
   }
   return false;
@@ -505,7 +575,11 @@ async function interiorCenter(dim, spec, from, p, taken, spawn, budget = { left:
 const DRAW_ATTEMPTS = 3;
 const DRAW_PROBE_BUDGET = 1200;
 
-async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN, max: NEARBY_MAX }) {
+// interiorOnly: no biome border as fallback (undefined instead). Nearby draws always (a border spot is checked without SHIFT and
+// half of it lies outside the biome: the 3 nearby draws of 11/12 could not pass), and every overworld draw (interiorOnlyOf). Not
+// while the seed search cannot tell inside from outside (calibration): the border is then the only spot it gives, and the
+// ground check decides as before.
+async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN, max: NEARBY_MAX }, interiorOnly = false) {
   const spawn = spawnPoint();
   const taken = takenCenters(spec, plan);
   const base = around ?? spawn;
@@ -520,6 +594,7 @@ async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN,
     for (const biome of spec.biomes) {
       const p = closestBiome(dim, from, biome);
       await waitTicks(1);
+      if (p) await calibrate(dim, biome, from, p); // the first CALIBRATE_RUNS points of a session, before any probe of this draw
       if (!p || !overworldFree(taken, spawn, p.x, p.z)) continue;
       found.push({ x: p.x, z: p.z, d: Math.hypot(p.x - from.x, p.z - from.z) });
     }
@@ -531,11 +606,19 @@ async function drawOverworld(spec, plan, dim, around, range = { min: NEARBY_MIN,
     }
     border ??= corner(found[0]);
   }
-  return border && { ...border, edge: true };
+  return border && !(interiorOnly && seedSearchUsable()) ? { ...border, edge: true } : undefined;
 }
 
+/**
+ * Overworld landmarks are only drawn inside their biomes (see drawOverworld): a border spot of the Capsule or the Tournament
+ * (biomeShare 85%) never passes, and the border spots of the Yamcha House lay on the coast (11/12: 4 rejects with 63-100%
+ * water, then a spot in the sea, and in the 2nd world the house on the beach sand).
+ */
+const interiorOnlyOf = (spec) => spec.dim === "overworld";
+const insideText = (spec) => (spec.biomeShare !== undefined ? "with " + Math.round(spec.biomeShare * 100) + "% in its biomes" : "fully inside its biomes");
+
 async function draw(spec, plan, dim, around, range) {
-  return spec.dim === "overworld" ? drawOverworld(spec, plan, dim, around, range) : drawOnPlanet(spec, plan);
+  return spec.dim === "overworld" ? drawOverworld(spec, plan, dim, around, range, interiorOnlyOf(spec)) : drawOnPlanet(spec, plan);
 }
 
 // Planet draws and level checks compute heights (and Frieza replays chunk decoration) for every sample point: up to
@@ -949,6 +1032,8 @@ async function reskirt(dim, spec, spot) {
 }
 
 let busy = false;
+const checkLogged = new Set(); // "key@x,z": the "checking the ground" line once per spot and session (not on every wait)
+let checking; // { key, since }: the landmark placeLandmark is working on (dbe:landmarks: "checking the ground now")
 let drawTurn = 0;
 const drawAfter = new Map(); // key -> tick before which a landmark whose draw found nothing is not drawn again
 
@@ -962,8 +1047,8 @@ async function nextNearby(dim, spec, spot, plan) {
   const k = ++state.k;
   let alt, level;
   try {
-    alt = await drawOverworld(spec, plan, dim, centerOf(spec, spot));
-    level = alt ? await chooseLevel(dim, spec, alt, 0) : { reason: "no biome found around it" };
+    alt = await drawOverworld(spec, plan, dim, centerOf(spec, spot), undefined, true);
+    level = alt ? await chooseLevel(dim, spec, alt, 0) : { reason: "no area " + insideText(spec) + " around it" };
     if (level.transient) level = { reason: level.reason }; // an alternative is never waited for
     if (level.y !== undefined && !stillFree(spec, plan, level)) level = { reason: "another spot was planned there meanwhile" };
   } catch (e) {
@@ -978,24 +1063,44 @@ async function nextNearby(dim, spec, spot, plan) {
     }
     level = { reason: "error: " + String(e?.message ?? e).slice(0, 80) }; // other failure: this draw is rejected
   }
-  console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + (alt ? " at " + alt.x + ", " + alt.z : "") + (level.y === undefined ? " rejected: " + level.reason : " usable"));
+  console.warn("[Landmarks] " + spec.key + ": nearby draw " + k + "/" + NEARBY_TRIES + (alt ? " at " + alt.x + ", " + alt.z + " (biome " + alt.biome + "% of the probes)" : "") + (level.y === undefined ? " rejected: " + level.reason : " usable"));
   if (level.y !== undefined) return { ...level, nearby: k };
   if (k < NEARBY_TRIES) return { pending: true };
   return { reason: state.reason + "; " + NEARBY_TRIES + " nearby draws also failed" };
 }
 
+/**
+ * A landmark whose draw found no usable area keeps searching: each draw that finds nothing waits twice as long as the one
+ * before (DRAW_COOLDOWN, up to SEARCH_COOLDOWN_MAX), and plan.searching[key] = { draws, last } keeps the count for
+ * dbe:landmarks ("still searching"). Removed when a spot is drawn.
+ */
+const SEARCH_COOLDOWN_MAX = 9600; // 8 min
+function searchCooldown(draws) {
+  return Math.min(SEARCH_COOLDOWN_MAX, DRAW_COOLDOWN * 2 ** Math.max(0, Math.min(draws - 1, 10)));
+}
+
 /** Draws a spot for a landmark that has none. Runs over several ticks (seed probes), with busy set. */
 async function drawMissing(spec, plan) {
   busy = true;
+  let dirty = false;
   try {
     const rejects = plan.rejects?.[spec.key] ?? 0;
     const near = spec.dim === "overworld" ? plan.redrawNear?.[spec.key] : undefined;
-    let drawn = await draw(spec, plan, dimensionOf(spec), near, near && { min: REDRAW_MIN, max: REDRAW_MAX });
+    const nearTry = (near?.n ?? 0) + 1;
+    let drawn = await draw(spec, plan, dimensionOf(spec), near, near && { min: REDRAW_MIN, max: REDRAW_MAX * nearTry });
     if (near) {
-      delete plan.redrawNear[spec.key]; // one near draw per reject; without a biome there, anywhere
-      if (!Object.keys(plan.redrawNear).length) delete plan.redrawNear;
+      dirty = true; // the count is saved even when nothing is drawn
+      if (drawn || nearTry >= REDRAW_NEAR_TRIES) {
+        delete plan.redrawNear[spec.key];
+        if (!Object.keys(plan.redrawNear).length) delete plan.redrawNear;
+      } else near.n = nearTry;
+      if (!drawn && nearTry < REDRAW_NEAR_TRIES) {
+        drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
+        console.warn("[Landmarks] " + spec.key + ": no area " + insideText(spec) + " within " + REDRAW_MAX * nearTry + " blocks of the rejected spot (near draw " + nearTry + "/" + REDRAW_NEAR_TRIES + "); next one farther in " + Math.round(DRAW_COOLDOWN / 20) + " s");
+        return;
+      }
       if (!drawn) {
-        console.warn("[Landmarks] " + spec.key + ": no biome near the rejected spot; drawing anywhere");
+        console.warn("[Landmarks] " + spec.key + ": no area " + insideText(spec) + " near the rejected spot after " + REDRAW_NEAR_TRIES + " near draws; drawing anywhere");
         drawn = await draw(spec, plan, dimensionOf(spec));
       }
     }
@@ -1004,11 +1109,21 @@ async function drawMissing(spec, plan) {
       return;
     }
     if (!drawn) {
-      drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
+      const searching = ((plan.searching ??= {})[spec.key] ??= { draws: 0 });
+      searching.draws++;
+      searching.last = interiorOnlyOf(spec) && seedSearchUsable() ? "no area " + insideText(spec) + " found" : "no biome found";
+      dirty = true;
+      const wait = searchCooldown(searching.draws);
+      drawAfter.set(spec.key, system.currentTick + wait);
+      console.warn("[Landmarks] " + spec.key + ": still searching, " + searching.last + " (draw " + searching.draws + "); next draw in " + Math.round(wait / 20) + " s");
       return;
     }
+    if (plan.searching?.[spec.key]) {
+      delete plan.searching[spec.key];
+      if (!Object.keys(plan.searching).length) delete plan.searching;
+    }
     plan.spots[spec.key] = rejects ? { ...drawn, rejects, lastReject: plan.lastRejects?.[spec.key] } : drawn;
-    savePlan(plan);
+    dirty = true;
     const c = centerOf(spec, drawn);
     console.log("[Landmarks] " + spec.key + ": planned at X " + Math.round(c.x) + " Z " + Math.round(c.z) + (drawn.biome !== undefined ? " (biome " + drawn.biome + "% of the probes)" : "") + (near ? " near the rejected spot" : "") + (rejects ? ", after " + rejects + " reject(s)" : "") + "; probes so far: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in");
     if (drawn.edge) console.warn("[Landmarks] " + spec.key + ": no footprint fully inside its biome found; using the biome border at " + drawn.x + ", " + drawn.z);
@@ -1016,15 +1131,77 @@ async function drawMissing(spec, plan) {
     drawAfter.set(spec.key, system.currentTick + DRAW_COOLDOWN);
     console.warn("[Landmarks] " + spec.key + ": draw failed: " + e);
   } finally {
+    try {
+      if (dirty) savePlan(plan);
+    } catch (e) {
+      console.warn("[Landmarks] could not save the plan: " + e);
+    }
     busy = false;
   }
 }
 
+/**
+ * A biome-border spot of an overworld landmark, drawn before 1.7.22 (11/12) and not checked yet, is dropped and drawn again
+ * inside the biomes (its ground cannot pass, and it would send the player there for nothing). Its rejects are kept.
+ */
+const uncheckedBorder = (spec, spot) => interiorOnlyOf(spec) && enabled(spec) && !!spot?.edge && !spot.placed && !spot.none && spot.y === undefined && !spot.nearby;
+
+/**
+ * A world where every overworld landmark already has a spot never draws, so the calibration (run by the draws) would never
+ * run and dropBorderSpots would keep the old border spots (Arquiteto, a8a52b6: the test world of 11/12, with the Capsule, the
+ * Tournament and the Yamcha House on borders). With such a spot and no calibration yet, scan calibrates from it: the search
+ * for its first biome from its center, then calibrate. Once a session, with busy set (one search per tick).
+ */
+let borderCalibrated = false;
+async function calibrateFromBorder(plan) {
+  const spec = SPECS.find((s) => uncheckedBorder(s, plan.spots[s.key]));
+  if (!spec) return;
+  borderCalibrated = true;
+  busy = true;
+  try {
+    const dim = dimensionOf(spec);
+    const c = centerOf(spec, plan.spots[spec.key]);
+    const from = { x: Math.round(c.x), y: 64, z: Math.round(c.z) };
+    for (const biome of spec.biomes) {
+      const p = closestBiome(dim, from, biome);
+      await waitTicks(1);
+      if (!p) continue;
+      console.warn("[Landmarks] " + spec.key + ": old biome-border spot and no calibration yet this session; calibrating from it");
+      await calibrate(dim, biome, from, p);
+      break;
+    }
+  } catch (e) {
+    console.warn("[Landmarks] calibration from a border spot: " + e);
+  } finally {
+    busy = false;
+  }
+}
+
+function dropBorderSpots(plan) {
+  let dirty = false;
+  if (!calibration.usableRuns) return; // only once the seed search is known to tell inside from outside (else the same border comes back)
+  for (const spec of SPECS) {
+    const spot = plan.spots[spec.key];
+    if (!uncheckedBorder(spec, spot)) continue;
+    delete plan.spots[spec.key];
+    if (spot.rejects) {
+      (plan.rejects ??= {})[spec.key] = spot.rejects;
+      if (spot.lastReject) (plan.lastRejects ??= {})[spec.key] = spot.lastReject;
+    }
+    console.warn("[Landmarks] " + spec.key + ": biome-border spot " + spot.x + ", " + spot.z + " dropped before any check; drawing one " + insideText(spec));
+    dirty = true;
+  }
+  if (dirty) savePlan(plan);
+}
+
 async function placeLandmark(dim, spec, spot, plan) {
   busy = true;
+  checking = { key: spec.key, since: system.currentTick };
   try {
     if (spot.y === undefined) {
       let level;
+      const where = spec.key + "@" + spot.x + "," + spot.z;
+      if (!spot.nearby && !checkLogged.has(where) && checkLogged.add(where)) console.log("[Landmarks] " + spec.key + ": player near, checking the ground at X " + Math.round(centerOf(spec, spot).x) + " Z " + Math.round(centerOf(spec, spot).z));
       if (spot.nearby) {
         level = await nextNearby(dim, spec, spot, plan);
         if (level.pending) return; // next alternative on a later scan
@@ -1092,13 +1269,15 @@ async function placeLandmark(dim, spec, spot, plan) {
   } catch (e) {
     if (e.stage !== "loading") spot.tries = (spot.tries ?? 0) + 1;
     spot.lastError = String(e?.message ?? e).slice(0, 120);
-    console.warn("[Landmarks] could not place " + spec.key + " (attempt " + spot.tries + "): " + e);
+    // a loading failure is not counted (tried again on a later scan): "attempt undefined" in the log of 11/12
+    console.warn("[Landmarks] could not place " + spec.key + (e.stage === "loading" ? " (area not loaded, tried again later; not counted)" : " (attempt " + spot.tries + "/" + MAX_TRIES + ")") + ": " + e);
   } finally {
     try {
       savePlan(plan);
     } catch (e) {
       console.warn("[Landmarks] could not save the plan: " + e);
     }
+    checking = undefined;
     busy = false;
   }
 }
@@ -1342,11 +1521,13 @@ function guardColumns(spot, mob) {
 
 /**
  * Pad of spec.garrison.pad (1.7.22, item d) under the guards of each entry: the box columns of a point outside the build stand
- * on natural ground, which is seldom level for a 3x3 box. Each column is raised to the highest ground among them, never cut:
- * only air and low plants (SKIRT_SOFT) above natural ground (SKIRT_GROUND) are filled, up to pad.depth blocks per column and
- * at most GARRISON_PAD_LIFT above the landmark floor. An entry over water, leaves, a build or a drop deeper than pad.depth is
- * left as it is. Done once (spot.garrisonPad = version). Returns true when done, false to try again later (a player stands on
- * it or a column is not readable).
+ * on natural ground, which is seldom level for a 3x3 box. Each column is raised to the highest ground among them, and at
+ * least to the landmark floor (version 2, G1 of 11/12: flat ground 4+ blocks below the floor gave "guard pad done, 0 block(s)"
+ * and then "no standing room", since garrisonPoint looks at most 3 below the floor). Never cut: only air and low plants
+ * (SKIRT_SOFT) above natural ground (SKIRT_GROUND) are filled, up to pad.depth blocks per column. An entry over water, leaves,
+ * a build, a drop deeper than pad.depth or ground more than GARRISON_PAD_LIFT above the floor is left as it is, and the log
+ * says why. Done once per version (spot.garrisonPad). Returns true when done, false to try again later (a player stands on it
+ * or a column is not readable).
  */
 function padGarrison(dim, spec, spot) {
   const pad = spec.garrison.pad;
@@ -1360,7 +1541,7 @@ function padGarrison(dim, spec, spot) {
     if (players.some((p) => columns.some((c) => p.x > c.x - 1 && p.x < c.x + 2 && p.z > c.z - 1 && p.z < c.z + 2 && p.y > level - pad.depth - 1 && p.y < level + GARRISON_PAD_LIFT + 3))) return false;
     let why;
     for (const c of columns) {
-      for (let y = level + GARRISON_PAD_LIFT; y >= level - pad.depth; y--) {
+      for (let y = level + GARRISON_PAD_LIFT + 1; y >= level - pad.depth; y--) {
         let block;
         try {
           block = dim.getBlock({ x: c.x, y, z: c.z });
@@ -1373,6 +1554,7 @@ function padGarrison(dim, spec, spot) {
         else c.ground = y;
         break;
       }
+      if (!why && c.ground > level + GARRISON_PAD_LIFT) why = "ground more than " + GARRISON_PAD_LIFT + " above the floor (y " + level + ") at " + c.x + "," + c.z + ", never cut";
       if (why) break;
       if (c.ground === undefined) {
         why = "ground deeper than " + pad.depth + " under " + c.x + "," + c.z;
@@ -1380,7 +1562,7 @@ function padGarrison(dim, spec, spot) {
       }
     }
     if (why) skipped.push("[" + i + "] " + why);
-    else plans.push({ columns, top: Math.max(...columns.map((c) => c.ground)) });
+    else plans.push({ columns, top: Math.max(level, ...columns.map((c) => c.ground)) });
   }
   let blocks = 0;
   for (const { columns, top } of plans) {
@@ -1394,6 +1576,22 @@ function padGarrison(dim, spec, spot) {
   spot.garrisonPad = pad.version;
   console.log("[Landmarks] " + spec.key + ": guard pad done, " + blocks + " block(s)" + (skipped.length ? "; left as is: " + skipped.join("; ") : ""));
   return true;
+}
+
+/** Why a guard of `mob` has no standing room, for the log: the first block under its point, against the floor it should stand on. */
+function standingWhy(dim, spot, mob) {
+  const x = spot.x + mob.at[0], z = spot.z + mob.at[2], floor = spot.y + mob.at[1] - 1;
+  try {
+    for (let y = floor + GARRISON_PAD_LIFT + 3; y >= floor - 12; y--) {
+      const block = dim.getBlock({ x, y, z });
+      if (!block) return "not loaded";
+      if (block.isAir || SKIRT_SOFT.test(block.typeId)) continue;
+      return block.typeId + " at y " + y + " under " + x + "," + z + " (guard floor y " + floor + ", accepted " + (floor - GARRISON_PAD_LIFT) + ".." + (floor + GARRISON_PAD_LIFT) + ")";
+    }
+    return "nothing solid down to y " + (floor - 12) + " under " + x + "," + z;
+  } catch (e) {
+    return "not readable";
+  }
 }
 
 function garrisonPoint(dim, spot, mob) {
@@ -1454,6 +1652,7 @@ function garrisonOf(plan, spec, frozen = false) {
     }
     const scans = ++batch.scans;
     let budget = GARRISON_PER_SCAN, missing = 0;
+    const why = [];
     spec.garrison.mobs.forEach((mob, i) => {
       const tag = "dbe_garrison:" + key + ":" + i;
       let need = mob.n - batch.present[i] - batch.killed[i] - batch.created[i];
@@ -1487,6 +1686,7 @@ function garrisonOf(plan, spec, frozen = false) {
         }
       }
       missing += Math.max(0, need);
+      if (need > 0 && budget > 0) why.push("[" + i + "] " + standingWhy(dim, spot, mob)); // no point found, not just out of budget
     });
     if (missing && scans < GARRISON_MAX_SCANS) return;
     // one line per closed batch, so a test can tell the guards came: there (present + created) of the total
@@ -1494,7 +1694,7 @@ function garrisonOf(plan, spec, frozen = false) {
     const there = spec.garrison.mobs.reduce((a, m, i) => a + Math.min(m.n, batch.present[i] + batch.created[i]), 0);
     const created = batch.created.reduce((a, b) => a + b, 0);
     const killed = spec.garrison.mobs.reduce((a, m, i) => a + Math.min(m.n, batch.killed[i]), 0);
-    const line = "[Landmarks] " + key + ": garrison: " + there + "/" + total + " (" + created + " new)" + (killed ? ", " + killed + " killed (back " + Math.round(spec.garrison.every / 1200) + " min after the kill)" : "") + (missing ? ", " + missing + " missing (no standing room)" : "");
+    const line = "[Landmarks] " + key + ": garrison: " + there + "/" + total + " (" + created + " new)" + (killed ? ", " + killed + " killed (back " + Math.round(spec.garrison.every / 1200) + " min after the kill)" : "") + (missing ? ", " + missing + " missing (no standing room" + (why.length ? ": " + why.join("; ") : "") + ")" : "");
     if (missing) console.warn(line);
     else console.log(line);
     garrisonOpen.delete(key);
@@ -1518,6 +1718,15 @@ function scan() {
     console.warn("[Landmarks] garrison: " + e);
   }
   if (busy) return;
+  try {
+    if (!calibration.runs && !borderCalibrated) {
+      calibrateFromBorder(plan); // sets busy at once when it has a border spot to calibrate from
+      if (busy) return;
+    }
+    dropBorderSpots(plan);
+  } catch (e) {
+    console.warn("[Landmarks] border spots: " + e);
+  }
   try {
     moveLookoutResidents(plan);
   } catch (e) {
@@ -1549,16 +1758,18 @@ function scan() {
     return;
   }
 
-  // one draw at a time, its biome searches spread over ticks; a landmark still without a spot (no usable draw yet) waits
-  // DRAW_COOLDOWN and does not hold back the others
-  const missing = SPECS.filter((s) => enabled(s) && !plan.spots[s.key] && !(system.currentTick < (drawAfter.get(s.key) ?? 0)));
-  if (missing.length) {
-    drawMissing(missing[drawTurn++ % missing.length], plan);
+  // A spot with a player near is checked before any draw (1.7.22, 11/12: the draws of the landmarks without a spot, ~1 min of
+  // biome searches each, came first, and the Capsule was never checked while the player waited on it).
+  const check = unchecked[0];
+  if (check) {
+    placeLandmark(check.dim, check.spec, check.spot, plan);
     return;
   }
 
-  const check = unchecked[0];
-  if (check) placeLandmark(check.dim, check.spec, check.spot, plan);
+  // one draw at a time, its biome searches spread over ticks; a landmark still without a spot (no usable draw yet) waits
+  // (searchCooldown) and does not hold back the others
+  const missing = SPECS.filter((s) => enabled(s) && !plan.spots[s.key] && !(system.currentTick < (drawAfter.get(s.key) ?? 0)));
+  if (missing.length) drawMissing(missing[drawTurn++ % missing.length], plan);
 }
 
 /**
@@ -1582,24 +1793,35 @@ export function landmarkSummary() {
   });
 }
 
+// The chat drops a "%" and the character after it ("77% of" read "77 of", test of 11/12): dbe:landmarks writes "pct".
+const chatText = (text) => text.replace(/%/g, " pct");
+
 function report(player) {
   const plan = loadPlan();
-  if (biomeCost.calls) player.sendMessage("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms; probes: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in" + (probeBounded ? "" : " (open search only)"));
-  player.sendMessage("§e[Landmarks] spots:");
+  const say = (text) => player.sendMessage(chatText(text));
+  if (biomeCost.calls) say("§7[Landmarks] biome searches this session: " + biomeCost.calls + ", average " + (biomeCost.total / biomeCost.calls).toFixed(1) + " ms, max " + biomeCost.max + " ms; probes: bounded " + probeStats.boundedHits + "/" + probeStats.bounded + " in, open " + probeStats.openHits + "/" + probeStats.open + " in" + (probeBounded ? "" : " (open search only)") +
+    "; calibration " + calibration.runs + "/" + CALIBRATE_RUNS + ", probe tolerance " + probeTol() + (seedSearchUsable() ? "" : " §c(seed search not usable here: spots come from the biome border)§7"));
+  say("§e[Landmarks] spots:");
   for (const spec of SPECS) {
     const s = plan.spots[spec.key];
     let state;
     if (!enabled(spec)) state = "§7not used in this world";
-    else if (!s) state = "§7not planned yet" + (plan.rejects?.[spec.key] ? " §7(rejected " + plan.rejects[spec.key] + "x; last: " + (plan.lastRejects?.[spec.key] ?? "?") + (plan.redrawNear?.[spec.key] ? "; next draw near X " + plan.redrawNear[spec.key].x + " Z " + plan.redrawNear[spec.key].z : "") + ")" : "");
+    else if (!s) {
+      const searching = plan.searching?.[spec.key], next = drawAfter.get(spec.key);
+      state = (searching ? "§6still searching: " + searching.last + " in " + searching.draws + " draw(s)" + (next > system.currentTick ? ", next in " + Math.ceil((next - system.currentTick) / 20) + " s" : ", drawing again") : "§7not planned yet") +
+        (plan.rejects?.[spec.key] ? " §7(rejected " + plan.rejects[spec.key] + "x; last: " + (plan.lastRejects?.[spec.key] ?? "?") + (plan.redrawNear?.[spec.key] ? "; next draw near X " + plan.redrawNear[spec.key].x + " Z " + plan.redrawNear[spec.key].z + (plan.redrawNear[spec.key].n ? " (" + plan.redrawNear[spec.key].n + "/" + REDRAW_NEAR_TRIES + " near draws found nothing)" : "") : "") + ")" : "");
+    }
     else if (s.none) state = "§cno usable spot found";
     else if (s.placed) state = "§aplaced";
     else if ((s.tries ?? 0) >= MAX_TRIES) state = "§cgave up: " + s.lastError;
+    else if (checking?.key === spec.key && s.y === undefined) state = "§echecking the ground now §7(" + Math.round((system.currentTick - checking.since) / 20) + " s)" + (s.nearby ? " §7(nearby draws " + s.nearby.k + "/" + NEARBY_TRIES + ")" : "");
+    else if (checking?.key === spec.key) state = "§ebuilding now §7(" + (s.done ?? 0) + "/" + spec.pieces.length + " pieces)";
     else state = "§6waiting for a player nearby" + (s.waits ? " §7(ground not readable " + s.waits + "x)" : "") + (s.nearby ? " §7(nearby draws " + s.nearby.k + "/" + NEARBY_TRIES + ")" : "");
     // the center of the footprint: walking to the corner put the build behind the player
     const c = s && !s.none ? centerOf(spec, s) : undefined;
     const where = c ? " §fX: " + Math.round(c.x) + " Z: " + Math.round(c.z) + (s.y !== undefined ? " Y: " + s.y : "") + (s.edge && !s.placed ? " §7(biome border)" : "") + (s.biome !== undefined && !s.placed ? " §7(biome " + s.biome + "% of the probes)" : "") : "";
     const rejected = s?.rejects ? " §7(rejected " + s.rejects + "x; last: " + (s.lastReject ?? "?") + ")" : "";
-    player.sendMessage(" §b" + spec.key + " §7(" + spec.dim + ")" + where + " " + state + rejected);
+    say(" §b" + spec.key + " §7(" + spec.dim + ")" + where + " " + state + rejected);
   }
 }
 

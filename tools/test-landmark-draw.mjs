@@ -87,7 +87,7 @@ async function load(source, name, realTravel = false) {
     .replace(/from "\.\/(space_planets|namek_dimension|world_residents)\.js"/g, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/data\/tournaments_data\.js"/, 'from "./fake-misc.mjs"')
     .replace(/from "\.\/core\/scheduler\.js"/, 'from "./fake-misc.mjs"')
-    + "\nexport const __t = { drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, reskirt, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX } : undefined, NEARBY_TRIES, MIN_DIST };\n";
+    + "\nexport const __t = { scan: typeof scan === 'function' ? scan : undefined, drawOverworld, chooseOverworldLevel, migratePlan, loadPlan, savePlan, SPECS, placeLandmark, drawMissing, skirtJob, reskirt, typeof_redraw: typeof REDRAW_MAX === 'number' ? { min: REDRAW_MIN, max: REDRAW_MAX, tries: typeof REDRAW_NEAR_TRIES === 'number' ? REDRAW_NEAR_TRIES : 1 } : undefined, NEARBY_TRIES, MIN_DIST };\n";
   fs.writeFileSync(path.join(work, name), text);
   return (await import(href(name))).__t;
 }
@@ -106,7 +106,7 @@ function noise(x, z, s) {
 }
 const fbm = (x, z, s) => (noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 7) * 0.3 + noise(x * 4.3, z * 4.3, s + 13) * 0.1);
 
-function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = false } = {}) {
+function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = false, api } = {}) {
   const vanilla = (x, z) => {
     // limiares pelos quantis do fbm (0,369 = 20%, 0,54 = 60%, 0,605 = 75%, 0,63 = 80%, 0,692 = 90%)
     const v = fbm(x / 700, z / 700, seed);
@@ -194,7 +194,21 @@ function makeDim(seed, { skipWater = true, getBiome = true, boundedBroken = fals
     heightRange: { min: -64, max: 320 },
     biomeAt,
     // boundedBroken: a busca com boundingSize nunca acha nada (o que o log de 10/12 sugere no 26.70: tudo na borda)
-    calculateClosestBiomeFromSeed: (from, biome, options) => (boundedBroken && options?.boundingSize ? undefined : closest(from, biome, options)),
+    // api: o que a busca do 26.70 pode estar fazendo (teste de 11/12, nenhuma sonda acertou): "h2" nunca devolve a própria
+    // origem (a resposta é o vizinho mais próximo da grade, a 16 ou mais); "h1" devolve numa grade de 32 deslocada em 8;
+    // "garbage" devolve um ponto a ~300 blocos sem relação com o bioma
+    calculateClosestBiomeFromSeed: (from, biome, options) => {
+      if (boundedBroken && options?.boundingSize) return undefined;
+      if (api === "garbage") {
+        const a = hash(Math.round(from.x), Math.round(from.z), seed + 31) * Math.PI * 2;
+        return { x: Math.round(from.x + Math.cos(a) * 300), y: 64, z: Math.round(from.z + Math.sin(a) * 300) };
+      }
+      const nudge = api === "h2" && biomeAt(Math.round(from.x), Math.round(from.z)) === biome;
+      const p = nudge ? closest({ x: from.x + 16, z: from.z }, biome, options) : closest(from, biome, options);
+      if (!p || api !== "h1") return p;
+      const snap = (v) => Math.round((v - 8) / 32) * 32 + 8;
+      return { x: snap(p.x), y: 64, z: snap(p.z) };
+    },
     getTopmostBlock: ({ x, z }) => { const y = top(x, z); return y === undefined ? undefined : block(x, y, z); },
     getBlock: ({ x, y, z }) => block(x, y, z),
     getBlocks: () => ({ getCapacity: () => 0, getBlockLocationIterator: function* () {} }),
@@ -225,7 +239,9 @@ async function acceptance(T, key) {
     Math.random = seeded(n * 31 + key.length);
     try {
       const plan = { v: 2, spots: {} };
-      const drawn = await T.drawOverworld(spec, plan, W.dim);
+      // como o jogo: os marcos do Overworld só no interior dos biomas, e os vizinhos sempre (versões antigas ignoram o 6º
+      // argumento e sorteiam como antes)
+      const drawn = await T.drawOverworld(spec, plan, W.dim, undefined, undefined, true);
       if (!drawn) { out.noDraw++; continue; }
       if (drawn.edge) out.edge = (out.edge ?? 0) + 1;
       let level = await T.chooseOverworldLevel(W.dim, spec, drawn);
@@ -234,7 +250,7 @@ async function acceptance(T, key) {
       out.reasons[why] = (out.reasons[why] ?? 0) + 1;
       let ok = false;
       for (let k = 0; k < T.NEARBY_TRIES && !ok; k++) {
-        const alt = await T.drawOverworld(spec, plan, W.dim, center(drawn));
+        const alt = await T.drawOverworld(spec, plan, W.dim, center(drawn), undefined, true);
         if (!alt) continue;
         level = await T.chooseOverworldLevel(W.dim, spec, alt, 0);
         ok = level.y !== undefined;
@@ -328,6 +344,115 @@ try {
     const old = compareRev ? await edgesOf(await load(execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }), "fresh_before.mjs")) : undefined;
     check("busca limitada quebrada", n.interior >= 6 && (!old || old.interior < n.interior),
       "Red Ribbon, 8 mundos: " + n.interior + " dentro do bioma, " + n.edge + " na borda" + (old ? " (antes: " + old.interior + " dentro, " + old.edge + " na borda)" : ""));
+  }
+
+  // ------------------------------------------------------------ busca da seed com outra precisão (teste de 11/12: 0/N sondas)
+  {
+    const drawsOf = async (T, api, key) => {
+      let edge = 0, interior = 0, none = 0;
+      for (let n = 0; n < 8; n++) {
+        W.dim = makeDim(3000 + n * 7919, { api });
+        const realRandom = Math.random;
+        Math.random = seeded(9100 + n);
+        try {
+          const d = await T.drawOverworld(T.SPECS.find((x) => x.key === key), { v: 3, spots: {} }, W.dim);
+          if (d?.edge) edge++;
+          else if (d) interior++;
+          else none++;
+        } finally {
+          Math.random = realRandom;
+        }
+      }
+      return { edge, interior, none };
+    };
+    const src = fs.readFileSync(path.join(ROOT, FILE), "utf8");
+    const before = compareRev && execFileSync("git", ["show", compareRev + ":" + FILE], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
+    for (const api of ["h1", "h2"]) {
+      const n = await drawsOf(await load(src, "api_" + api + ".mjs"), api, "red_ribbon_tower");
+      const old = before ? await drawsOf(await load(before, "api_" + api + "_before.mjs"), api, "red_ribbon_tower") : undefined;
+      check("busca " + api, n.interior >= 6 && (!old || old.interior < n.interior),
+        "Red Ribbon, 8 mundos: " + n.interior + " dentro do bioma, " + n.edge + " na borda" + (old ? " (antes: " + old.interior + " dentro, " + old.edge + " na borda)" : ""));
+    }
+    // respostas sem relação: a calibração diz que a busca não serve, e o sorteio ainda termina (borda), sem travar
+    const logs = [];
+    const realWarn = console.warn;
+    console.warn = (...a) => logs.push(a.join(" "));
+    let g;
+    try {
+      g = await drawsOf(await load(src, "api_garbage.mjs"), "garbage", "red_ribbon_tower");
+    } finally {
+      console.warn = realWarn;
+    }
+    check("busca sem relação", g.none + g.edge + g.interior === 8 && logs.some((l) => /cannot tell inside from outside/.test(l)),
+      g.interior + " dentro, " + g.edge + " na borda, " + g.none + " sem ponto; aviso de busca inútil: " + logs.some((l) => /cannot tell inside from outside/.test(l)));
+  }
+
+  // ------------------------------------------------------------ mundo existente com todos os pontos na borda (Arquiteto, a8a52b6)
+  {
+    // nenhum marco faltando: nenhum sorteio, e antes a calibração nunca rodava; o scan calibra a partir de um ponto de borda
+    W.dim = makeDim(5151, { api: "h2" });
+    W.props = { "dbe:martial_arts_mode": "relative" };
+    const fresh = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "border_world.mjs");
+    const spots = {};
+    for (const spec of fresh.SPECS) spots[spec.key] = { x: 100000, z: 100000, placed: true };
+    // a borda: o canto é um ponto do bioma achado de fora (como drawOverworld fazia)
+    const edge = (key, biome) => {
+      const p = W.dim.calculateClosestBiomeFromSeed({ x: 3000, y: 64, z: key.length * 400 }, biome);
+      spots[key] = { x: p.x, z: p.z, edge: true };
+    };
+    edge("capsule_corp", "minecraft:plains");
+    edge("martial_arts_tournament", "minecraft:plains");
+    edge("yamcha_house", "minecraft:desert");
+    W.props["dbe:world_landmarks"] = JSON.stringify({ v: 3, spots });
+    const logs = [];
+    const realWarn = console.warn, realLog = console.log;
+    console.warn = console.log = (...a) => logs.push(a.join(" "));
+    try {
+      for (let i = 0; i < 40 && !logs.some((l) => /dropped before any check/.test(l)); i++) {
+        fresh.scan();
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      console.warn = realWarn;
+      console.log = realLog;
+    }
+    const calibrated = logs.some((l) => /calibrating from it/.test(l)) && logs.some((l) => /probe tolerance now \d+/.test(l));
+    const dropped = logs.filter((l) => /biome-border spot .* dropped before any check/.test(l)).length;
+    check("bordas antigas", calibrated && dropped === 3, "calibrou pelo ponto de borda: " + calibrated + "; bordas descartadas " + dropped + "/3");
+    await new Promise((r) => setTimeout(r, 300)); // o sorteio que o scan começou termina antes do próximo caso
+  }
+
+  // ------------------------------------------------------------ sem interior perto: a busca continua, com espera crescente
+  {
+    // deserto só em faixas de 40 blocos (nenhuma pegada da Casa do Yamcha cabe inteira com a margem): nada de borda, nada de água
+    const thin = makeDim(77);
+    const biomeAt = (x, z) => (((Math.floor(x / 40) % 6) + 6) % 6 === 0 ? "minecraft:desert" : "minecraft:ocean");
+    const closest = (from, biome) => {
+      if (biome !== "minecraft:desert") return undefined;
+      if (biomeAt(Math.round(from.x), 0) === biome) return { x: Math.round(from.x), y: 64, z: Math.round(from.z) };
+      const k = Math.round((from.x - 20) / 240);
+      return { x: k * 240 + (from.x < k * 240 ? 0 : 39), y: 64, z: Math.round(from.z) };
+    };
+    W.dim = { ...thin, biomeAt, calculateClosestBiomeFromSeed: closest, getBiome: ({ x, z }) => ({ id: biomeAt(Math.floor(x), Math.floor(z)) }) };
+    W.props = {};
+    const fresh = await load(fs.readFileSync(path.join(ROOT, FILE), "utf8"), "searching.mjs");
+    const spec = fresh.SPECS.find((x) => x.key === "yamcha_house");
+    const plan = { v: 3, spots: {} };
+    const realRandom = Math.random;
+    Math.random = seeded(4242);
+    const logs = [];
+    const realWarn = console.warn;
+    console.warn = (...a) => logs.push(a.join(" "));
+    try {
+      for (let t = 0; t < 3; t++) await fresh.drawMissing(spec, plan);
+    } finally {
+      console.warn = realWarn;
+      Math.random = realRandom;
+    }
+    const saved = JSON.parse(W.props["dbe:world_landmarks"] ?? "{}");
+    const waits = logs.filter((l) => /still searching/.test(l)).map((l) => Number(/next draw in (\d+) s/.exec(l)?.[1]));
+    check("busca continua", !plan.spots.yamcha_house && saved.searching?.yamcha_house?.draws === 3 && waits.length === 3 && waits[0] < waits[1] && waits[1] < waits[2],
+      "sem ponto: " + !plan.spots.yamcha_house + "; salvo: " + JSON.stringify(saved.searching) + "; esperas " + waits.join(", ") + " s");
   }
 
   // ------------------------------------------------------------ vizinho com timeout de carga (falha 7)
@@ -506,7 +631,7 @@ try {
     const center = (s) => ({ x: s.x + spec.size.x / 2, z: s.z + spec.size.z / 2 });
     const realRandom = Math.random;
     const dNear = [], dOld = [];
-    let rejectedNear = 0, fallback = 0;
+    let rejectedNear = 0, fallback = 0, nearTries = 0;
     for (let n = 0; n < 12; n++) {
       Math.random = seeded(7000 + n);
       // 1) um ponto no oceano: os vizinhos não acham bioma, a rejeição grava redrawNear
@@ -520,7 +645,11 @@ try {
       // 2) o próximo sorteio, no mundo normal: perto do ponto rejeitado
       W.dim = ocean;
       W.props = {};
-      await now.drawMissing(spec, plan);
+      // até REDRAW_NEAR_TRIES sorteios perto (um por scan no jogo), cada um mais longe, antes de qualquer lugar
+      for (let t = 0; t < now.typeof_redraw.tries && !plan.spots.capsule_corp; t++) {
+        if (t) nearTries++;
+        await now.drawMissing(spec, plan);
+      }
       const drawn = plan.spots.capsule_corp;
       if (drawn && near) dNear.push(Math.hypot(center(drawn).x - near.x, center(drawn).z - near.z));
       if (plan.redrawNear) fallback++;
@@ -531,15 +660,19 @@ try {
     const med = (a) => { const b = [...a].sort((x, y) => x - y); return Math.round(b[b.length >> 1] ?? NaN); };
     // o sorteio vai de REDRAW_MIN a REDRAW_MAX até o 1º ponto do bioma, e o centro entra no bioma até 2,5 meias-diagonais
     const half = Math.hypot(spec.size.x, spec.size.z) / 2 + 24;
-    const limit = now.typeof_redraw.max + 2.5 * half + 200;
+    const limit = now.typeof_redraw.max * now.typeof_redraw.tries + 2.5 * half + 200;
     const ok = rejectedNear === 12 && dNear.length === 12 && Math.max(...dNear) <= limit && med(dNear) < med(dOld) && fallback === 0;
-    check("sorteio perto", ok, "rejeições com redrawNear " + rejectedNear + "/12; distância do ponto rejeitado: mediana " + med(dNear) + " (máx " + Math.round(Math.max(...dNear)) + ", limite " + Math.round(limit) + "), regra antiga " + med(dOld));
+    check("sorteio perto", ok, "rejeições com redrawNear " + rejectedNear + "/12; distância do ponto rejeitado: mediana " + med(dNear) + " (máx " + Math.round(Math.max(...dNear)) + ", limite " + Math.round(limit) + "), regra antiga " + med(dOld) + "; sorteios perto além do 1º: " + nearTries);
     // sem bioma perto: cai para qualquer lugar, e redrawNear sai do plano
     W.dim = { ...makeDim(42), calculateClosestBiomeFromSeed: (from, biome, o) => (Math.hypot(from.x - 5000, from.z) < 1500 ? undefined : makeDim(42).calculateClosestBiomeFromSeed(from, biome, o)) };
     const plan2 = { v: 3, spots: {}, rejects: { capsule_corp: 2 }, redrawNear: { capsule_corp: { x: 5000, z: 0 } } };
-    await now.drawMissing(spec, plan2);
+    const saved2 = [];
+    for (let t = 0; t < now.typeof_redraw.tries && !plan2.spots.capsule_corp; t++) {
+      await now.drawMissing(spec, plan2);
+      saved2.push(JSON.parse(W.props["dbe:world_landmarks"] ?? "{}").redrawNear?.capsule_corp?.n ?? "-");
+    }
     Math.random = realRandom;
-    check("sem bioma perto", !!plan2.spots.capsule_corp && !plan2.redrawNear && plan2.spots.capsule_corp.rejects === 2, JSON.stringify(plan2.spots.capsule_corp));
+    check("sem bioma perto", !!plan2.spots.capsule_corp && !plan2.redrawNear && plan2.spots.capsule_corp.rejects === 2, JSON.stringify(plan2.spots.capsule_corp) + "; redrawNear.n salvo a cada sorteio: " + saved2.join(","));
   }
 } finally {
   loud();

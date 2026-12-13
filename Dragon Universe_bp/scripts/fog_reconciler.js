@@ -45,16 +45,18 @@ export const FOGS = [
   { id: "dbe_mental", mental: true }, // training/mental.js: só sai fora de um treino ativo
 ];
 
-/** Treino mental ativo. Sem o jogador do núcleo (ainda carregando), conta como ativo: na dúvida, não tira. */
-function mentalActive(player) {
+/** Treino mental: "active", "idle" ou "unknown" (sem o jogador do núcleo, ainda carregando). */
+function mentalState(player) {
   try {
     const dbe = late.i0?.get(player.id);
-    if (!dbe) return true;
-    return !!dbe.mentalTraining?.active;
+    if (!dbe) return "unknown";
+    return dbe.mentalTraining?.active ? "active" : "idle";
   } catch {
-    return true;
+    return "unknown";
   }
 }
+/** Treino mental ativo. Sem o jogador do núcleo, conta como ativo: na dúvida, não tira. */
+const mentalActive = (player) => mentalState(player) !== "idle";
 
 /** A névoa vale para este jogador na dimensão dimId? */
 export function fogWanted(fog, dimId, player) {
@@ -66,6 +68,9 @@ export function fogWanted(fog, dimId, player) {
 const ALL = FOGS.map((f) => f.id);
 const BY_ID = new Map(FOGS.map((f) => [f.id, f]));
 const mayHave = new Map(); // id do jogador -> Set dos ids de névoa que podem estar na pilha dele
+// F6 de 11/12 (N sem dizer qual parte falhou): o log diz quando a passada vê um treino mental começar e acabar, e se a névoa
+// dele ainda estava na pilha no fim (o treino tira em finish; "still on the stack" = a saída do treino não tirou).
+const lastMental = new Map(); // id do jogador -> último mentalState visto
 let removedCount = 0; // só para o teste e o log
 
 function dimOf(player) {
@@ -96,6 +101,19 @@ function removeStale(player, ids, why) {
     if ((result?.successCount ?? 0) > 0) removed.push(id);
   }
   if (removed.length && why !== "dimension") console.warn("[Fog] " + player.name + " in " + dimId + ": removed stale fog " + removed.join(", ") + " (" + why + ")");
+  return removed;
+}
+
+/** Log das trocas de estado do treino mental vistas pela passada (só o log: nada aqui muda a pilha). */
+function noteMental(player, state, removed) {
+  const before = lastMental.get(player.id);
+  if (state === before) return;
+  lastMental.set(player.id, state);
+  const name = "[Fog] " + player.name + ": ";
+  if (state === "unknown") console.warn(name + "core player not loaded yet, dbe_mental kept for now");
+  else if (state === "active") console.warn(name + "mental training running, dbe_mental kept until it ends");
+  else if (before === "active") console.warn(name + "mental training ended, " + (removed.includes("dbe_mental") ? "dbe_mental was still on the stack: removed now" : "its fog was already gone"));
+  else if (before === "unknown" && removed.includes("dbe_mental")) console.warn(name + "core player loaded, no training running: dbe_mental removed");
 }
 
 /** Marca as névoas que valem agora para o jogador (podem ter sido postas) e tira as que podem estar na pilha e não valem. */
@@ -109,7 +127,9 @@ export function sweep(player, full = false) {
   const dimId = dimOf(player);
   if (dimId === undefined) return;
   for (const fog of FOGS) if (fogWanted(fog, dimId, player)) set.add(fog.id);
-  removeStale(player, [...set], first ? "first look this session" : full ? "periodic full check" : "check");
+  const state = mentalState(player);
+  const removed = removeStale(player, [...set], first ? "first look this session" : full ? "periodic full check" : "check") ?? [];
+  noteMental(player, state, removed);
 }
 
 /** Troca de dimensão: as névoas da dimensão de onde ele saiu saem já (o Outro Mundo não espera o evento de região). */
@@ -128,6 +148,7 @@ export const _test = { mayHave, removed: () => removedCount, SWEEP_TICKS, FULL_T
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
   mayHave.delete(player.id); // sessão nova deste jogador: tudo pode estar na pilha
+  lastMental.delete(player.id);
   system.run(() => {
     try {
       if (player.isValid) sweep(player);
@@ -145,7 +166,10 @@ world.afterEvents.playerDimensionChange.subscribe(({ player, fromDimension }) =>
   }
 });
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => mayHave.delete(playerId));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+  mayHave.delete(playerId);
+  lastMental.delete(playerId);
+});
 
 let sweeps = 0;
 every(SWEEP_TICKS, "fog.reconcile", () => {
