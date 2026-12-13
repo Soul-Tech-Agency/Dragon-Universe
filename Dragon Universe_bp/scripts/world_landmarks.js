@@ -444,7 +444,19 @@ async function calibrate(dim, biome, from, p) {
   if (calibration.runs >= CALIBRATE_RUNS) return;
   calibration.runs++;
   const len = Math.hypot(p.x - from.x, p.z - from.z);
-  const ux = len > 1 ? (p.x - from.x) / len : 1, uz = len > 1 ? (p.z - from.z) / len : 0;
+  let ux = len > 1 ? (p.x - from.x) / len : 1, uz = len > 1 ? (p.z - from.z) / len : 0;
+  if (len <= 1) {
+    // from already in the biome (a border spot): no way in is known. Of the 4 directions, the one whose point 16 blocks out
+    // gets the closest answer is the one that stays inside (one search per tick).
+    let best = Infinity;
+    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const q = { x: Math.round(p.x + dx * 16), y: 64, z: Math.round(p.z + dz * 16) };
+      const a = closestBiome(dim, q, biome);
+      await waitTicks(1);
+      const d = a ? Math.hypot(a.x - q.x, a.z - q.z) : Infinity;
+      if (d < best) [best, ux, uz] = [d, dx, dz];
+    }
+  }
   const asked = [];
   let worst = 0, answered = 0;
   for (const step of CALIBRATE_STEPS) {
