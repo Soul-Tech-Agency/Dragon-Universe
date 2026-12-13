@@ -3,7 +3,7 @@
 Base: integration/1.7.22 @ _(commit do pacote: o Coordenador preenche)_ (manifests `[1,7,22]`). O resultado da rodada anterior está em `ROTEIRO_RESULTADO_11-12.md`, e o de 10/12 em `ROTEIRO_RESULTADO_10-12.md`.
 
 Entram nesta versão _(preencher quando os commits chegarem)_:
-- **Marco:** _(aguardando: Cápsula e Torneio, Casa do Yamcha na água, guardas da Red Ribbon, névoa do treino mental)_
+- **Marco:** marcos do Overworld só no interior do bioma, com a busca de bioma calibrada na sessão; busca contínua e visível ("still searching"); o marco com jogador perto é conferido antes de novos sorteios; patamar dos guardas da Red Ribbon até o piso; log do início e do fim da névoa do treino mental (0af5944, a8a52b6, dfb4d1b, 3a4cf76).
 - **Aquarela:** _(aguardando: Vegeta SSJ3 conforme o desenho aprovado, prévia nas telas, Battle Jacket)_
 - **Engrenagem:** _(aguardando: confirmação depois da vitória, cabeçalho de Habilidades, Treino x1, névoa do treino mental)_
 
@@ -140,7 +140,7 @@ Use um operador com o Content Log ligado. Para ir até um ponto: `/tp @s X 200 Z
 - [ ] **E5** Se um marco ainda não tem lugar, o `dbe:landmarks` diz claramente que **ainda procura** (não "no usable spot found").
   - Fique perto do último ponto por ~2 min e rode de novo: diga se mudou.
   - **Nenhum** marco pode terminar com "no usable spot found" nas 3 seeds.
-- [ ] **E6** 📜 Copie as linhas `[Landmarks]` de cada marco: `planned at …`, `spot rejected (N): …`, `nearby draw …`, `placed …`. Se aparecer `spot rejected`, o ponto seguinte deve ficar a **no máximo ~600 blocos** do anterior.
+- [ ] **E6** 📜 Copie as linhas `[Landmarks]` de cada marco: `planned at …`, `spot rejected (N): …`, `nearby draw …`, `placed …`. Se aparecer `spot rejected`, o ponto seguinte fica perto do rejeitado: até ~600 blocos no 1º sorteio perto, ~1200 no 2º e ~1800 no 3º (linha `no area … within N blocks of the rejected spot (near draw k/3)` entre eles). Só depois dos 3 ele sorteia em qualquer lugar.
 - [ ] **E7** 📸 Cápsula e Torneio em chão irregular:
   - **rampa no lado baixo** (até 8 blocos, descendo 1 por bloco, com grama em cima), contínua, sem buraco entre trechos;
   - no lado alto, corte reto;
@@ -249,8 +249,40 @@ Saiyajin com o cabelo do **Vegeta** no estilo DMZ.
 ## 14. Itens novos desta rodada
 _(A Sentinela preenche esta seção com os itens de cada commit revisado, quando o Coordenador mandar.)_
 
-### 14a. Marco
-_(aguardando)_
+### 14a. Marco (0af5944, a8a52b6, dfb4d1b, 3a4cf76)
+Content Log ligado. Os itens de estrutura valem para as **3 seeds** da seção 6 (preencha a tabela de lá) e só passam com "placed" e a estrutura inteira.
+
+**Busca de bioma calibrada e interior do bioma**
+- [ ] 📜 Nos primeiros minutos de cada mundo novo: 3 linhas `[Landmarks] biome search calibration k/3 (…): asked again … => farthest N, probe tolerance now T`. Copie as 3. Se alguma disser `not usable`, ou `the seed search cannot tell inside from outside here`, copie inteira.
+- [ ] `/scriptevent dbe:landmarks`: a 1ª linha termina com `calibration 3/3, probe tolerance T`, **sem** o aviso vermelho `seed search not usable here`. O chat mostra `pct` no lugar de `%` (ex.: `biome 92 pct of the probes`).
+- [ ] 📜 Nenhuma linha `using the biome border` para piccolo_house, red_ribbon_tower, capsule_corp, martial_arts_tournament e yamcha_house. Cada `planned at …` vem com `biome N pct of the probes`.
+- [ ] 📸 **Casa do Yamcha** nas 3 seeds: no meio do deserto, sem água em volta e fora da areia da praia.
+
+**Busca contínua ("still searching")**
+- [ ] Se um marco ainda não tem lugar, `dbe:landmarks` mostra `still searching: no area with 85 pct in its biomes found in N draw(s), next in S s` (ou `fully inside its biomes` para os outros marcos). **Nunca** `no usable spot found`. 📜 A linha `still searching, … (draw N); next draw in S s` aparece com esperas crescentes (30, 60, 120 s… até 8 min).
+- [ ] Espere até ~5 min nesse mundo e rode `dbe:landmarks` de novo: o marco passa a `planned at …` (anote quantos sorteios levou). Diga se o jogo engasga a cada novo sorteio.
+
+**Conferência com o jogador perto**
+- [ ] Vá até um marco planejado e ainda não construído (de preferência a Cápsula): 📜 `player near, checking the ground at X … Z …` logo ao chegar a ~160 blocos.
+- [ ] Rode `dbe:landmarks` enquanto espera: `checking the ground now (N s)`, depois `building now (k/n pieces)`, depois `placed`. Ele **não** fica em `waiting for a player nearby` com você parado lá (o caso da Cápsula de 11/12).
+- [ ] 📜 Se a carga das chunks falhar: `could not place … (area not loaded, tried again later; not counted)`. Nunca `attempt undefined`.
+
+**Mundo antigo com ponto de borda** (cópia do mundo de 11/12, em que a Cápsula estava em `X 4206 Z 209 (biome border)`)
+- [ ] 📜 Depois das 3 linhas de calibração: `capsule_corp: biome-border spot 4206, 209 dropped before any check; drawing one with 85% in its biomes` (o log usa `%`). As rejeições anteriores continuam no `dbe:landmarks` (`rejected Nx`).
+- [ ] Em alguns minutos, a Cápsula tem X e Z novos, sem `(biome border)`. Vá até lá: 📸 `placed` e inteira.
+- [ ] Controle: marcos já colocados (`placed`) continuam no lugar; nada é sorteado de novo para eles.
+
+**Guardas da Red Ribbon com patamar até o piso (G1)**
+- [ ] 📸 Mundo novo: os 2 Battle Jackets do lado de fora da porta sul, um de cada lado, em pé sobre um patamar de grama na altura do piso da torre. 📜 `red_ribbon_tower: guard pad done, N block(s)` e depois `garrison: 2/2`.
+- [ ] Se o chão em volta da porta sul for bem mais baixo que o piso (4 a 8 blocos), o patamar sobe até o piso (colunas de terra com grama em cima), sem cortar nada do terreno.
+- [ ] Se o chão for mais de 3 blocos **acima** do piso: nada é cortado, e o log diz `ground more than 3 above the floor (y …) at …, never cut`.
+- [ ] 📜 Se faltar guarda: a linha `garrison: n/2 …, N missing (no standing room: [i] <bloco> at y … under x,z (guard floor y …, accepted a..b))`. Copie inteira.
+- [ ] Cópia de mundo em que a torre já tinha o patamar antigo (1.7.22 de 11/12): ao chegar perto, `guard pad done` aparece **uma** vez (o patamar é refeito até o piso), e não volta depois de reabrir o mundo.
+
+**Névoa do treino mental: linhas do log (F6, seção 4)**
+- [ ] 📜 F6a: ao começar o treino, `[Fog] <nome>: mental training running, dbe_mental kept until it ends`. Ao terminar, `[Fog] <nome>: mental training ended, its fog was already gone` (o esperado). Se vier `… dbe_mental was still on the stack: removed now`, anote a hora: a saída do treino não tirou a névoa, e o conciliador tirou.
+- [ ] 📜 F6b: salvar e sair no meio do treino e reabrir: `[Fog] <nome>: core player not loaded yet, dbe_mental kept for now` e, em seguida, `core player loaded, no training running: dbe_mental removed`. O céu fica normal em até ~2 s depois disso.
+- [ ] Mande as linhas `[Fog]` da sessão inteira junto com o resultado do F6.
 
 ### 14b. Aquarela
 _(aguardando)_
