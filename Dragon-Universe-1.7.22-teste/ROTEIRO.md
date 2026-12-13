@@ -75,27 +75,23 @@ Só olhe. Se estiver certo, não precisa de print.
 - [ ] Abra a **Loja**, os **Desejos do Shenron** e as **Habilidades de um NPC** e role até o fim: os botões aparecem todos. 📜 Nenhum "unsolvable layout".
 
 ## 3. Treino mental: confirmação depois da vitória (Engrenagem)
-Item 8 do BRIEF. O usuário escolhe entre **liberar** (commit 0652c8a, opção b) e **manter** (sem esse commit). O Coordenador diz qual vale para o pacote. Faça só o caso do pacote e marque qual foi.
+Item 8 do BRIEF: o usuário escolheu **liberar** (0652c8a). Vencer uma dificuldade não bloqueia a 1ª vitória da outra no mesmo dia; repetir continua limitado a 1 vez por dia por chefe e ao limite de "Repetidas hoje".
 
 Preparação: um chefe já derrotado na campanha (Raditz serve), sem nenhuma vitória mental nele, e "Repetidas hoje" abaixo de 3.
 
-**Nos dois casos**
+**A vitória**
 - [ ] 🎥 Vencer a **Memória** desse chefe e voltar à confirmação dele. 📸 da tela inteira:
   - os cartões mantêm os títulos MEMÓRIA e DESAFIO e os rótulos "Nível" e "1ª vitória". Em 07/12 (`treinomental-4.png`) eles sumiram, e em 11/12 deu N;
   - a recompensa da Memória mostra ✓ e fica apagada; a do Desafio continua com o ícone de pontos;
   - o cartão passa para ✓ sem pular nem mudar de altura.
 - [ ] A mensagem da vitória diz que a 1ª vitória não conta como repetida, e "Repetidas hoje" não muda.
 
-**Caso "liberar" (com 0652c8a)**
+**Depois da 1ª vitória**
 - [ ] Na mesma tela, logo depois da vitória da Memória: o **Começar do Desafio aparece**, o da Memória não, e o rodapé **não** mostra aviso.
 - [ ] Começar e vencer o **Desafio** no mesmo dia: a recompensa do Desafio entra (pontos, e AP no Desafio). Voltando à confirmação, os **dois** Começar somem, e o rodapé mostra "Você já venceu essa réplica hoje".
 - [ ] Tentar repetir a Memória no mesmo dia: continua bloqueada pela mesma mensagem.
 - [ ] Depois de 1 dia de jogo (ou `/time add 24000`), contado da **1ª** vitória (a da Memória, não a do Desafio): os dois Começar voltam, e vencer de novo conta em "Repetidas hoje" (1/3).
 - [ ] O caminho inverso também vale (vencer o Desafio primeiro: a Memória fica liberada).
-
-**Caso "manter" (sem 0652c8a)**
-- [ ] Logo depois da vitória da Memória: os **dois** Começar somem, e o rodapé mostra "Você já venceu essa réplica hoje". Os títulos, rótulos e recompensas continuam à vista (o defeito de 07/12 era eles sumirem, não o botão).
-- [ ] Depois de 1 dia de jogo (ou `/time add 24000`): os dois Começar voltam, e o Desafio dá a recompensa de 1ª vitória.
 
 ## 4. Névoa do treino mental (Marco + Engrenagem)
 Em 11/12 o F6 deu N sem dizer qual parte falhou. Faça os casos separados e marque cada um.
