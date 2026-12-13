@@ -67,5 +67,15 @@ check("vitória: nenhum outro setCooldown do chefe", (src.match(/setCooldown\(bo
 // save: as mesmas chaves (v, clears, daily) e a mesma SAVE_KEY
 check("save sem mudança: { v: 1, clears, daily }", /this\.data = \{ v: 1, clears: \{\}, daily: 0, \.\.\.saved \};/.test(src));
 
+// tela de confirmação (core/21_menus.js, botão 6): com só uma bloqueada, o aviso diz qual e por quê (nit do Arquiteto)
+const menus = fs.readFileSync(path.join(ROOT, "Dragon Universe_bp", "scripts", "core", "21_menus.js"), "utf8").replace(/\r\n/g, "\n");
+const six = menus.match(/this\.addButton\(\n\s+sM && sN \? (.+)\n\s+: sR \? (.+)\n\s+: "",\n\s+noop,\n\s+\); \/\/ 6\n/);
+check("confirmação: botão 6 com as duas bloqueadas = só o motivo", !!six && six[1].includes('"ui.dbe.training.mental.blocked." + sR'));
+check("confirmação: botão 6 com uma bloqueada = nome da dificuldade + motivo",
+  !!six && six[2].includes('"ui.dbe.training.mental." + (sM ? "memory" : "challenge")') && six[2].includes('"ui.dbe.training.mental.blocked." + sR'));
+const langs = ["pt_BR", "en_US", "es_ES"].map((l) => fs.readFileSync(path.join(ROOT, "Dragon Universe_rp", "texts", l + ".lang"), "utf8"));
+check("chaves memory/challenge/blocked.boss_today/daily_limit nas 3 línguas",
+  langs.every((t) => ["memory", "challenge", "blocked.boss_today", "blocked.daily_limit"].every((k) => t.includes("ui.dbe.training.mental." + k + "="))));
+
 console.log(failed ? "\n" + failed + " falha(s)." : "\nTudo certo.");
 process.exit(failed ? 1 : 0);

@@ -1237,7 +1237,7 @@ var kH = class extends jZ {
     }
   },
   // Treino mental, confirmação (CONTRATO §12.2): 0 Voltar, 1/2 Começar Memória/Desafio ("" quando não pode), 3 nome com
-  // train_mental, 4 melhor tempo, 5 vitórias repetidas hoje, 6 aviso, 7/9 nível de cada dificuldade, 8/10 recompensa da
+  // train_mental, 4 melhor tempo, 5 vitórias repetidas hoje, 6 aviso (o motivo; com uma só bloqueada, "<dificuldade>: <motivo>"), 7/9 nível de cada dificuldade, 8/10 recompensa da
   // 1ª vitória: iconPatch skill_points (a ganhar) ou check (já feita; desde 10/12, no lugar do "*" no texto). Body: ui.dbe.training.mental.desc.
   kHMentalConfirm = class extends jY {
     constructor(sG, sH) {
@@ -1261,7 +1261,14 @@ var kH = class extends jZ {
       this.addButton({ rawtext: [{ translate: "entity." + sH + ".name" }] }, noop, { iconPatch: DU_ICON + "train_mental" }); // 3
       this.addButton(sQ.best ? duFormatTicks(sQ.best) : "", noop); // 4
       this.addButton(sK.dailyDone + "/" + sL.DAILY_REPEATS, noop); // 5
-      this.addButton(sM && sN ? { rawtext: [{ translate: "ui.dbe.training.mental.blocked." + sR }] } : "", noop); // 6
+      // 6 aviso: as duas bloqueadas = o motivo; só uma (desde a opção b do item 8, a outra pode estar livre) = o nome
+      // da dificuldade + o motivo dela, na mesma linha do rodapé (nit do Arquiteto)
+      this.addButton(
+        sM && sN ? { rawtext: [{ translate: "ui.dbe.training.mental.blocked." + sR }] }
+          : sR ? { rawtext: [{ translate: "ui.dbe.training.mental." + (sM ? "memory" : "challenge") }, { text: ": " }, { translate: "ui.dbe.training.mental.blocked." + sR }] }
+          : "",
+        noop,
+      ); // 6
       this.addButton("" + duMemoryLevel(sH), noop); // 7
       this.addButton({ rawtext: [{ translate: "ui.dbe.training.mental.reward_memory" }] }, noop, { iconPatch: DU_ICON + (sQ.memory ? "check" : "skill_points") }); // 8
       this.addButton("" + Math.max(1, Math.round(sI.level.currentLevel * sL.CHALLENGE_LEVEL_MULT)), noop); // 9
