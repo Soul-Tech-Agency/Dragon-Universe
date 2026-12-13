@@ -1,11 +1,11 @@
 # 1.7.22: roteiro de teste no Minecraft (Sentinela), rodada seguinte ao teste de 11/12
 
-Base: integration/1.7.22 @ _(commit do pacote: o Coordenador preenche)_ (manifests `[1,7,22]`). O resultado da rodada anterior está em `ROTEIRO_RESULTADO_11-12.md`, e o de 10/12 em `ROTEIRO_RESULTADO_10-12.md`.
+Base: integration/1.7.22 @ 5469927 (manifests `[1,7,22]`). O resultado da rodada anterior está em `ROTEIRO_RESULTADO_11-12.md`, e o de 10/12 em `ROTEIRO_RESULTADO_10-12.md`.
 
-Entram nesta versão _(preencher quando os commits chegarem)_:
-- **Marco:** marcos do Overworld só no interior do bioma, com a busca de bioma calibrada na sessão; busca contínua e visível ("still searching"); o marco com jogador perto é conferido antes de novos sorteios; patamar dos guardas da Red Ribbon até o piso; log do início e do fim da névoa do treino mental (0af5944, a8a52b6, dfb4d1b, 3a4cf76).
-- **Aquarela:** _(aguardando: Vegeta SSJ3 conforme o desenho aprovado, prévia nas telas, Battle Jacket)_
-- **Engrenagem:** _(aguardando: confirmação depois da vitória, cabeçalho de Habilidades, Treino x1, névoa do treino mental)_
+Entram nesta versão:
+- **Marco:** marcos do Overworld só no interior do bioma, com a busca de bioma calibrada na sessão; busca contínua e visível ("still searching"); o marco com jogador perto é conferido antes de novos sorteios; patamar dos guardas da Red Ribbon até o piso; calibração a partir de um ponto de borda antigo, para trocar esses pontos em mundos antigos; log do início e do fim da névoa do treino mental (0af5944, a8a52b6, dfb4d1b, 3a4cf76, 0c4df1f, 83a5169).
+- **Aquarela:** Battle Jacket com pose de carga, bola de ki na mão e dash estável (33009a2); Vegeta SSJ3 com as mechas de trás deitadas −40° (proposta A, escolha de 12/12, a4dd716). Prévia do Beast: sem mudança (a Engrenagem não achou causa no código; precisa de print).
+- **Engrenagem:** número nos cabeçalhos das listas (Pontos de habilidade, x1, 0/3; 11d9887); treino mental com a 1ª vitória da outra dificuldade liberada no mesmo dia (escolha "liberar" de 13/12, 0652c8a) e o aviso dizendo qual dificuldade está bloqueada (f26d946). Treino x1: sem mudança de código (o x10 vem da dimensão).
 
 Fica **fora** deste roteiro, sem mudança e esperando decisão do usuário: Trunks SSJ3.
 
@@ -261,9 +261,9 @@ Saiyajin com o cabelo do **Vegeta** no estilo DMZ.
 - [ ] PC com controle, se tiver: igual ao item anterior.
 
 ## 14. Itens novos desta rodada
-_(A Sentinela preenche esta seção com os itens de cada commit revisado, quando o Coordenador mandar.)_
+Os itens de cada commit estão nas seções indicadas abaixo.
 
-### 14a. Marco (0af5944, a8a52b6, dfb4d1b, 3a4cf76)
+### 14a. Marco (0af5944, a8a52b6, dfb4d1b, 3a4cf76, 0c4df1f, 83a5169)
 Content Log ligado. Os itens de estrutura valem para as **3 seeds** da seção 6 (preencha a tabela de lá) e só passam com "placed" e a estrutura inteira.
 
 **Busca de bioma calibrada e interior do bioma**
@@ -299,15 +299,18 @@ Content Log ligado. Os itens de estrutura valem para as **3 seeds** da seção 6
 - [ ] 📜 F6b: salvar e sair no meio do treino e reabrir: `[Fog] <nome>: core player not loaded yet, dbe_mental kept for now` e, em seguida, `core player loaded, no training running: dbe_mental removed`. O céu fica normal em até ~2 s depois disso.
 - [ ] Mande as linhas `[Fog]` da sessão inteira junto com o resultado do F6.
 
-### 14b. Aquarela
-_(aguardando)_
+### 14b. Aquarela (33009a2, a4dd716)
+- Battle Jacket (carga do ki, bola na mão, dash estável): itens na **seção 7**.
+- Vegeta SSJ3, proposta A: itens na **seção 8**, comparando com `VEGETA_SSJ3_APLICADO.png`.
+- Prévia do Beast: sem mudança. Se falhar de novo, mande 📸 da prévia nas Estatísticas e no inventário com o Vegeta Beast e com o Vegeta base, e diga o que está errado (cabelo cortado, cabelo de outra forma ou personagem sumido). A tela Transformações não tem prévia.
 
-### 14c. Engrenagem
-_(aguardando)_
+### 14c. Engrenagem (11d9887, 0652c8a, f26d946)
+- Número nos cabeçalhos (Pontos de habilidade, Treino x1, Séries/Repetidas 0/3): itens na **seção 2** (H1, M2).
+- Treino mental, "liberar" e o aviso com o nome da dificuldade: itens na **seção 3**.
 
 ## Pendências e limitações
 - Nenhum item foi executado no Minecraft. Só revisão de código e testes automáticos.
-- Os vídeos de 11/12 (flexão, concentração, menus, tp para Piccolo e Yamcha) ainda não foram analisados quadro a quadro. Os achados deles entram aqui quando o Coordenador mandar. Até lá, J2 fica como item a confirmar. M2 foi reescrito em 13/12: o multiplicador vem da dimensão e da gravidade, não de uma troca no menu (Engrenagem, sem mudança de código).
+- Os vídeos de 11/12 foram vistos quadro a quadro: flexão, concentração e menus funcionam, e o HUD não aparece atrás dos menus (J2 ok). O tp para o Yamcha mostrou o ponto no mar (corrigido em 14a). M2 foi reescrito em 13/12: o multiplicador vem da dimensão e da gravidade, não de uma troca no menu (Engrenagem, sem mudança de código).
 - Seção 6: só passa "placed" com a estrutura inteira no print. Um marco em "biome border" ou "waiting" é anotado com a linha completa do `dbe:landmarks`, para o Marco diagnosticar.
 - Seção 8: o critério do SSJ3 depende do desenho que o usuário aprovar em `VEGETA_SSJ3_PROPOSTAS.png`. Antes da aprovação, o item fica pendente.
 - Seção 8 (prévia): segundo o diagnóstico da Aquarela, a tela Transformações não tem prévia do personagem. O item cobre só Estatísticas e inventário até o Coordenador decidir.

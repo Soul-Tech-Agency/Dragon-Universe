@@ -4,14 +4,39 @@
 
 | Item | Valor |
 |---|---|
-| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.983.847 bytes, 3272 arquivos): **use este para jogar e testar** |
-| Arquivo de depuração | `Dragon-Universe-1.7.22-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE` e o log de tempo das viagens (`DU_TRAVEL_TIMING`) ligados. Use **só** nos itens 🐞 do roteiro |
-| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `39184c1d…1fc8`, depuração `97c0ba65…0bbe`) |
+| Arquivo normal | `Dragon-Universe-1.7.22.mcaddon` (21.990.603 bytes, 3274 arquivos): **use este para jogar e testar** |
+| Arquivo de depuração | `Dragon-Universe-1.7.22-depuracao.mcaddon`: igual ao normal, mas com `DEBUG_PERF`, `DEBUG_DAMAGE`, o log de tempo das viagens (`DU_TRAVEL_TIMING`) e o log das sondas de bioma das estruturas (`DEBUG_PROBES`) ligados. Use **só** nos itens 🐞 do roteiro |
+| SHA-256 | em `Dragon-Universe-1.7.22.sha256` (normal `a828a59a…f9db`, depuração `010bd36e…2d62d`) |
 | Fonte | branch `integration/1.7.22` |
 | Alvo | Minecraft Bedrock **26.70** (também deve abrir na 26.60), PC (Windows) e celular (Android) |
 | Versão dos packs | BP e RP `[1,7,22]`, `min_engine_version` `[1,26,50]`, UUIDs iguais aos da 1.7.11 |
 
 Os dois arquivos têm a mesma versão. **Instale um de cada vez**: remova um antes de instalar o outro.
+
+## O que mudou depois do teste de 11/12 (pacote de 13/12)
+O pacote anterior (`39184c1d…`, de 11/12) não deve mais ser usado.
+
+**Estruturas**
+- **Cápsula, Torneio e Casa do Yamcha não caem mais na água nem na borda do bioma.** Na 26.70, a busca de bioma respondia com uma precisão diferente, e o addon recusava todas as respostas e escolhia o lugar às cegas. Agora ele mede essa precisão em cada sessão e só aceita lugar dentro do bioma. Os limites continuam os mesmos: 85% no bioma e no máximo 10% de água.
+- Sem lugar por perto, a busca continua tentando, com intervalos cada vez maiores (até 8 min). O `/scriptevent dbe:landmarks` mostra "still searching" ou "building now" em vez de ficar parado em "waiting".
+- A estrutura com você perto é conferida primeiro: a Cápsula não fica mais esperando com você lá.
+- Mundos antigos: os lugares ruins na borda do bioma, ainda não construídos, são trocados por um lugar dentro do bioma. O que já foi construído não muda.
+- **Guardas da Red Ribbon:** o chão em frente à porta sul sobe até o piso da torre, só acrescentando blocos, para os 2 guardas nascerem.
+
+**Battle Jacket**
+- Pose de carga do ki com o braço erguido e a bola de ki na mão. A rajada é centro branco com contorno vermelho, como a dos outros inimigos.
+- O dash não pisca mais a cada golpe.
+
+**Visual e menus**
+- **Vegeta SSJ3:** mechas de trás deitadas para trás (proposta A, escolha de 12/12). O Beast não mudou.
+- "Pontos de habilidade" volta a mostrar o número, e "Treino x1" e os contadores "0/3" aparecem já com 0.
+- **Treino mental:** depois de vencer um chefe numa dificuldade, a 1ª vitória da outra fica disponível no mesmo dia (escolha "liberar" de 13/12). Repetir continua limitado. O aviso diz qual dificuldade está bloqueada e por quê.
+- Névoa do treino mental: sem defeito achado no código; o log agora mostra quando ela entra e sai.
+
+**Pontos de atenção desta rodada**
+- Num mundo onde uma estrutura não tem lugar possível, a busca continua para sempre, a cada até 8 min. Diga se o jogo engasga.
+- A frase longa do aviso do treino mental pode aparecer cortada no rodapé (o roteiro pede um print).
+- Prévia do Beast nas Estatísticas: sem mudança, porque não foi achada causa no código. Se falhar, mande o print.
 
 ## O que mudou depois do teste de 10/12 (pacote de 11/12)
 O pacote anterior (`683345b0…`, testado em 10/12) deixava o personagem invisível. Não use mais ele.
