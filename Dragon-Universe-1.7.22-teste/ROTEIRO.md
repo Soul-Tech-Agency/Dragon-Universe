@@ -87,11 +87,12 @@ Preparação: um chefe já derrotado na campanha (Raditz serve), sem nenhuma vit
 - [ ] A mensagem da vitória diz que a 1ª vitória não conta como repetida, e "Repetidas hoje" não muda.
 
 **Depois da 1ª vitória**
-- [ ] Na mesma tela, logo depois da vitória da Memória: o **Começar do Desafio aparece**, o da Memória não, e o rodapé **não** mostra aviso.
-- [ ] Começar e vencer o **Desafio** no mesmo dia: a recompensa do Desafio entra (pontos, e AP no Desafio). Voltando à confirmação, os **dois** Começar somem, e o rodapé mostra "Você já venceu essa réplica hoje".
+- [ ] Na mesma tela, logo depois da vitória da Memória: o **Começar do Desafio aparece**, o da Memória não, e o rodapé diz **"Memória: Você já venceu essa réplica hoje."** (em vermelho, na linha de "Repetidas hoje").
+- [ ] Começar e vencer o **Desafio** no mesmo dia: a recompensa do Desafio entra (pontos, e AP no Desafio). Voltando à confirmação, os **dois** Começar somem, e o rodapé mostra só "Você já venceu essa réplica hoje." (sem o nome da dificuldade).
 - [ ] Tentar repetir a Memória no mesmo dia: continua bloqueada pela mesma mensagem.
 - [ ] Depois de 1 dia de jogo (ou `/time add 24000`), contado da **1ª** vitória (a da Memória, não a do Desafio): os dois Começar voltam, e vencer de novo conta em "Repetidas hoje" (1/3).
 - [ ] O caminho inverso também vale (vencer o Desafio primeiro: a Memória fica liberada).
+- [ ] 📸 **Rodapé com a mensagem longa, no celular e no PC.** Com "Repetidas hoje" em 3/3 e uma dificuldade já vencida antes (a recarga do chefe já passou) e a outra ainda sem vitória, abra a confirmação desse chefe. O rodapé diz "Memória: As vitórias repetidas de hoje já contaram: volte amanhã." (ou "Desafio: …", conforme a vencida). Diga se a frase aparece **inteira** ou cortada, e onde corta. Se der, repita em en ("Memory: Today's repeated victories already counted: come back tomorrow.") e com o "Tamanho da interface" maior. Informe o aparelho.
 
 ## 4. Névoa do treino mental (Marco + Engrenagem)
 Em 11/12 o F6 deu N sem dizer qual parte falhou. Faça os casos separados e marque cada um.
